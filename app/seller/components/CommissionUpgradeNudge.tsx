@@ -3,73 +3,72 @@
 /**
  * CommissionUpgradeNudge
  *
- * Shown on the seller dashboard for free/red plan sellers.
- * Calculates hypothetical savings based on their actual revenue
- * if they upgraded to the next plan.
+ * Shown on the seller dashboard when a higher plan would cost the seller less commission.
+ * NO commission maths here: GET /seller/commission/upgrade-nudge prices the seller's real
+ * last-30-day sales under the current and the next plan with the live commission grid
+ * (CommissionService::upgradeNudge). This component only displays that answer.
  *
- * Usage in app/seller/page.tsx (dashboard):
- *
- *   import CommissionUpgradeNudge from './components/CommissionUpgradeNudge'
- *
- *   // Drop it after the KPI cards section, before the revenue chart:
- *   <CommissionUpgradeNudge
- *     currentPlan={data.seller_plan ?? 'free'}
- *     monthlyRevenue={summary.revenue_this_month}
- *     dark={dark}
- *   />
- *
- * NOTE: requires seller_plan to be added to SellerDashboardController response.
- * See DASHBOARD_CONTROLLER_PATCH.php for the 2-line backend addition.
+ * Usage (app/seller/page.tsx):  <CommissionUpgradeNudge dark={dark} />
  */
 
 import { Flame, Crown, ArrowRight, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { ink } from '@/app/seller/ink';
+import { API_BASE } from '@/lib/constants'
 
 interface CommissionUpgradeNudgeProps {
-  currentPlan:     string
-  monthlyRevenue:  number
-  dark:            boolean
+  dark: boolean
 }
 
-const COMMISSION_RATES: Record<string, number> = {
-  free:  0.15,   // worst case (15%)
-  red:   0.12,   // average with -3% reduction at ~12% tier
-  black: 0.09,   // average with -6% reduction at ~5–10% tier
+interface NudgeData {
+  current_plan:    string
+  next_plan:       { key: string; name: string; cost: number }
+  monthly_revenue: number
+  monthly_saved:   number
+  net_gain:        number
 }
 
-const NEXT_PLAN: Record<string, { key: string; name: string; cost: number; icon: React.ElementType; color: string }> = {
-  free: { key: 'red',   name: 'Red Pepper',   cost: 49,  icon: Flame, color: '#db142e' },
-  red:  { key: 'black', name: 'Black Pepper',  cost: 129, icon: Crown, color: '#f59e0b' },
+// Presentation only: icon + brand colour of the plan that is offered
+const NEXT_PLAN_STYLE: Record<string, { icon: React.ElementType; color: string }> = {
+  red:   { icon: Flame, color: '#db142e' },
+  black: { icon: Crown, color: '#f59e0b' },
 }
 
-export default function CommissionUpgradeNudge({
-  currentPlan, monthlyRevenue, dark,
-}: CommissionUpgradeNudgeProps) {
+export default function CommissionUpgradeNudge({ dark }: CommissionUpgradeNudgeProps) {
   const t = useTranslations('seller.nudge')
   const { price } = useFormat()
   const whole = (n: number) => price(n, { minimumFractionDigits: 0, maximumFractionDigits: 0 })
   const [dismissed, setDismissed] = useState(false)
+  const [data, setData] = useState<NudgeData | null>(null)
 
-  const next = NEXT_PLAN[currentPlan]
-  if (!next || dismissed || monthlyRevenue <= 0) return null
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('ct_auth_token') : null
+        const res = await fetch(`${API_BASE}/seller/commission/upgrade-nudge`, {
+          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        })
+        const json = await res.json()
+        if (!cancelled && json.success) setData(json.data)
+      } catch { /* no nudge when the API is unreachable */ }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
-  // Estimate monthly savings: difference in effective commission rates
-  const currentRate  = COMMISSION_RATES[currentPlan]  ?? 0.15
-  const nextRate     = COMMISSION_RATES[next.key]      ?? 0.07
-  const currentFees  = monthlyRevenue * currentRate
-  const nextFees     = monthlyRevenue * nextRate
-  const monthlySaved = Math.max(0, currentFees - nextFees)
-  const netGain      = monthlySaved - next.cost
+  if (!data || dismissed || data.monthly_revenue <= 0 || data.monthly_saved <= 0) return null
+
+  const { icon: Icon, color } = NEXT_PLAN_STYLE[data.next_plan.key] ?? NEXT_PLAN_STYLE.red
+  const { name, cost } = data.next_plan
+  const monthlyRevenue = data.monthly_revenue
+  const monthlySaved   = data.monthly_saved
+  const netGain        = data.net_gain
 
   const cardBg    = dark ? '#161b27' : '#ffffff'
-  const border    = dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'
   const textMain  = dark ? '#ffffff' : '#0f172a'
   const textMuted = dark ? 'rgba(255,255,255,0.55)' : '#5b6472'
-
-  const { icon: Icon, color, name, cost } = next
 
   return (
     <div style={{
@@ -124,7 +123,7 @@ export default function CommissionUpgradeNudge({
           display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: '8px 16px', borderRadius: 10, border: 'none',
           background: `linear-gradient(135deg, ${color}, ${color}cc)`,
-          color: currentPlan === 'red' ? '#0f172a' : '#fff',
+          color: data.current_plan === 'red' ? '#0f172a' : '#fff',
           fontSize: 12, fontWeight: 800, textDecoration: 'none',
           whiteSpace: 'nowrap', flexShrink: 0,
           boxShadow: `0 4px 12px ${color}40`,

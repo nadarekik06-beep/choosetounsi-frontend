@@ -1154,7 +1154,7 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
               <p style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#5b6472', paddingBottom: 8, borderBottom: '1px solid #f0f0f0', marginBottom: 16 }}>{t('sections.pricing')}</p>
               <div id={priceInVariants ? undefined : 'pf-price'} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
                 {!priceInVariants && priceField}
-                {!priceInVariants && <CommissionPreview price={form.price} />}
+                {!priceInVariants && <CommissionPreview price={form.price} productId={(p as any)?.id ?? null} />}
                 {!hasVariantRows && (
                   <Field label={t('stock')} required error={errors.stock}>
                     <span id="pf-stock" />
@@ -1329,7 +1329,7 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                   <div style={{ background: 'rgba(219,20,46,0.03)', border: '1.5px solid rgba(219,20,46,0.15)', borderRadius: 14, padding: '14px 16px', marginBottom: 18 }}>
                     <div id="pf-price" className="ct-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                       {priceField}
-                      <CommissionPreview price={form.price} />
+                      <CommissionPreview price={form.price} productId={(p as any)?.id ?? null} />
                     </div>
                     <p style={{ fontSize: 12, color: '#475569', margin: '8px 0 0', lineHeight: 1.45 }}>{tv('basePriceHelp')}</p>
                   </div>

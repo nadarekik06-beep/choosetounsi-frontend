@@ -371,7 +371,11 @@ export default function PackModal({ pack, onClose, onSaved }: PackModalProps) {
           </Field>
 
           {/* Commission is calculated on the WHOLE pack_price as one unit (same as ProductModal) */}
-          <CommissionPreviewBlock price={priceValid && !priceTooHigh ? packPrice : ''} />
+          {/* The backend previews exactly what checkout charges the pack: each line at its own product's rate */}
+          <CommissionPreviewBlock
+            price={priceValid && !priceTooHigh ? packPrice : ''}
+            packItems={items.map(r => ({ product_id: r.product.id, quantity: r.quantity }))}
+          />
 
           <SectionLabel>{t('image')}</SectionLabel>
           <div data-field="image">
@@ -478,9 +482,9 @@ function SummaryLine({ label, value, strong }: { label: string; value: string; s
   )
 }
 
-function CommissionPreviewBlock({ price }: { price: string }) {
+function CommissionPreviewBlock({ price, packItems }: { price: string; packItems: Array<{ product_id: number; quantity: number }> }) {
   const tc = useTranslations('seller.commission')
-  return <CommissionPreview price={price} label={tc('perPack')} priceLabel={tc('packPrice')} />
+  return <CommissionPreview price={price} label={tc('perPack')} priceLabel={tc('packPrice')} packItems={packItems} />
 }
 
 function SelectedRow({ row, onChangeAllowedVariants, onChangeQty, onRemove }: {

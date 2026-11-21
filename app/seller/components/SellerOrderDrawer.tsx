@@ -57,6 +57,9 @@ interface DrawerItem {
   paid_total: number
   product_deleted: boolean
   variant_deleted: boolean
+  /** Rate charged on this line (snapshot) and whether an admin special commission set it */
+  commission_percentage?: number | null
+  special_offer?: boolean
 }
 
 interface DrawerData {
@@ -328,6 +331,11 @@ export default function SellerOrderDrawer({ sellerOrderId, orderNumber, onClose 
                           <p style={{ fontSize: 13, fontWeight: 700, color: textMain, margin: 0, wordBreak: 'break-word' }}>{name}</p>
                           {item.product_deleted && <Chip color="#94a3b8">{t('productDeleted')}</Chip>}
                           {item.variant_deleted && <Chip color="#94a3b8">{t('variantDeleted')}</Chip>}
+                          {item.special_offer && (
+                            <Chip color="#db142e">
+                              {item.commission_percentage != null ? `${Number(item.commission_percentage)}% · ` : ''}{tOrders('specialOffer')}
+                            </Chip>
+                          )}
                         </div>
                         {item.variant_options.length > 0 ? (
                           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>

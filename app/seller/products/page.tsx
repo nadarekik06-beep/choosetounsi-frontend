@@ -16,7 +16,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { productsApi, quickStockApi, storageUrl, isNetworkError } from '@/lib/sellerApi';
+import { productsApi, quickStockApi, storageUrl, isNetworkError, commissionOffersApi, type ProductCommissionOffer } from '@/lib/sellerApi';
 import QuickStockEditor, { type QuickStockPayload } from './QuickStockEditor';
 import type { Product, PaginatedResponse } from '@/types/seller';
 import {
@@ -53,8 +53,24 @@ export default function ProductsPage() {
   const router = useRouter();
   const { dark } = useTheme();
   const t = useTranslations('seller.products');
+  const tc = useTranslations('seller.commission');
   const locale = useLocale();
-  const { price } = useFormat();
+  const { price, number: fmtNumber, date: fmtDate } = useFormat();
+
+  // Admin special commissions on my products (badge). Numbers come from the backend.
+  const [offers, setOffers] = useState<Record<number, ProductCommissionOffer>>({});
+  useEffect(() => {
+    let cancelled = false;
+    commissionOffersApi.list()
+      .then(r => { if (!cancelled && r.success) setOffers(Object.fromEntries(r.data.map(o => [o.product_id, o]))); })
+      .catch(() => { /* no badges when the API is unreachable */ });
+    return () => { cancelled = true; };
+  }, []);
+  const offerBadge = (o: ProductCommissionOffer): string => {
+    const rate = fmtNumber(o.rate);
+    if (o.status === 'scheduled' && o.starts_at) return tc('specialBadgeFrom', { rate, date: fmtDate(o.starts_at) });
+    return o.ends_at ? tc('specialBadgeUntil', { rate, date: fmtDate(o.ends_at) }) : tc('specialBadge', { rate });
+  };
 
   const [data,       setData]       = useState<PaginatedResponse<Product> | null>(null);
   const [loading,    setLoading]    = useState(true);
@@ -480,6 +496,11 @@ export default function ProductsPage() {
                                     {/* ── Alert indicator badge ── */}
                                     <AlertIndicator alertData={alertData} dark={dark} />
                                   </div>
+                                  {offers[product.id] && (
+                                    <span style={{ display: 'inline-block', marginTop: 3, fontSize: 9, fontWeight: 800, color: '#db142e', background: 'rgba(219,20,46,0.08)', border: '1px solid rgba(219,20,46,0.22)', padding: '1px 6px', borderRadius: 4 }}>
+                                      {offerBadge(offers[product.id])}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </td>

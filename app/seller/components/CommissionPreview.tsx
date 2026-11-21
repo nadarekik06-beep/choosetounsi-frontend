@@ -41,6 +41,17 @@ interface CommissionData {
   base_rate:              number
   plan_reduction:         number
   saved_with_plan:        number
+  /** Admin special commission live on this product (never carries the admin's note) */
+  special_offer?: {
+    type: 'fixed_rate' | 'reduction_points'
+    value: number
+    rate: number
+    normal_rate: number
+    ends_at: string | null
+  } | null
+  /** Pack mode (/seller/commission/pack-preview): the pack's lines, each at its own product's rate */
+  lines?: Array<{ product_id: number; product_name: string; rate: number; override_id: number | null }>
+  special_offer_in_pack?: boolean
   upgrade_suggestions: Array<{
     plan:              string
     plan_name:         string
@@ -82,6 +93,10 @@ interface CommissionPreviewProps {
   label?:      string
   /** Shown in the breakdown line: "X% of {priceLabel}" */
   priceLabel?: string
+  /** An existing product of the seller: its live special commission (if any) applies to the preview */
+  productId?:  number | null
+  /** Pack form: the pack's items. The backend previews exactly what checkout will charge the pack. */
+  packItems?:  Array<{ product_id: number; quantity: number; variant_id?: number | null }>
 }
 
 export default function CommissionPreview({
@@ -89,9 +104,13 @@ export default function CommissionPreview({
   quantity   = 1,
   label,
   priceLabel,
+  productId  = null,
+  packItems,
 }: CommissionPreviewProps) {
   const t = useTranslations('seller.commission')
-  const { price: fmt, currency, number } = useFormat()
+  const { price: fmt, currency, number, date } = useFormat()
+  const dateText = (iso: string) => date(iso)
+  const packKey = packItems ? packItems.map(i => `${i.product_id}x${i.quantity}:${i.variant_id ?? ''}`).join(',') : ''
   const dt = (n: number) => fmt(n, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   const bare = (n: number) => fmt(n, { minimumFractionDigits: 3, maximumFractionDigits: 3, bare: true })
   const [data,    setData]    = useState<CommissionData | null>(null)
@@ -115,18 +134,23 @@ export default function CommissionPreview({
       setError(false)
       try {
         const token = getToken()
-        const res = await fetch(`${API_BASE}/seller/commission/calculate`, {
+        // Pack form → what checkout charges the pack; anything else → the product/price preview.
+        // The numbers always come from the backend: nothing is calculated in the browser.
+        const isPack = !!packItems && packItems.length > 0
+        const res = await fetch(`${API_BASE}/seller/commission/${isPack ? 'pack-preview' : 'calculate'}`, {
           method:  'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept:         'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ price: numericPrice, quantity }),
+          body: JSON.stringify(isPack
+            ? { pack_price: numericPrice, quantity: 1, items: packItems }
+            : { price: numericPrice, quantity, ...(productId ? { product_id: productId } : {}) }),
         })
         const json = await res.json()
         if (json.success) {
-          setData(json.data)
+          setData(isPack ? { ...json.data, special_offer_in_pack: !!json.data.special_offer, special_offer: null } : json.data)
         } else {
           setError(true)
         }
@@ -138,7 +162,8 @@ export default function CommissionPreview({
     }, 400)
 
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
-  }, [numericPrice, quantity])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [numericPrice, quantity, productId, packKey])
 
   if (!numericPrice || numericPrice <= 0) return null
 
@@ -240,8 +265,39 @@ export default function CommissionPreview({
           </div>
         </div>
 
-        {/* "You saved X TND with [Plan]" — only for paid plans */}
-        {data.plan_reduction > 0 && data.saved_with_plan > 0 && (
+        {/* Admin special commission on this product: the rate above already includes it */}
+        {data.special_offer && (
+          <div style={{
+            padding: '7px 12px', borderTop: '1px solid #f0f0f0', background: '#db142e08',
+            display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap',
+          }}>
+            <span style={{ fontSize: 10, fontWeight: 800, color: '#db142e', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+              {t('specialOffer')}
+            </span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: '#374151' }}>
+              {t('specialLine', { rate: number(data.special_offer.rate), normal: number(data.special_offer.normal_rate) })}
+              {data.special_offer.ends_at ? ` · ${t('specialUntil', { date: dateText(data.special_offer.ends_at) })}` : ''}
+            </span>
+          </div>
+        )}
+
+        {/* Pack: each line at its own product's rate (one of them has a special commission) */}
+        {data.special_offer_in_pack && data.lines && (
+          <div style={{ padding: '7px 12px', borderTop: '1px solid #f0f0f0', background: '#db142e08' }}>
+            <p style={{ margin: '0 0 3px', fontSize: 10, fontWeight: 800, color: '#db142e', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+              {t('packTitle')}
+            </p>
+            {data.lines.map(l => (
+              <p key={l.product_id} style={{ margin: 0, fontSize: 11, fontWeight: l.override_id ? 800 : 500, color: l.override_id ? '#db142e' : '#5b6472' }}>
+                {t('packLine', { name: l.product_name, rate: number(l.rate) })}
+              </p>
+            ))}
+            <p style={{ margin: '3px 0 0', fontSize: 10, color: '#5b6472' }}>{t('specialPacks')}</p>
+          </div>
+        )}
+
+        {/* "You saved X TND with [Plan]" — only for paid plans, and not when a special commission sets the rate */}
+        {!data.special_offer && data.plan_reduction > 0 && data.saved_with_plan > 0 && (
           <div style={{
             padding: '7px 12px',
             borderTop: '1px solid #f0f0f0',
@@ -260,7 +316,7 @@ export default function CommissionPreview({
       </div>
 
       {/* ── Upgrade nudges (only for free plan) ── */}
-      {data.upgrade_suggestions.length > 0 && (
+      {!data.special_offer && data.upgrade_suggestions.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {data.upgrade_suggestions.map(suggestion => {
             const Icon  = PLAN_ICONS[suggestion.plan] ?? Flame

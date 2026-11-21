@@ -2835,7 +2835,7 @@
     },
     "nudge": {
       "title": "Passez à {plan} et gardez une plus grande part de vos ventes",
-      "body": "Sur la base de votre chiffre d'affaires de ce mois ({revenue}), vous économiseriez <hl>~{saved}/mois</hl> de commissions par rapport à votre plan actuel.",
+      "body": "Sur la base de vos ventes des 30 derniers jours ({revenue}), vous économiseriez <hl>~{saved}/mois</hl> de commissions par rapport à votre plan actuel.",
       "netGain": "Gain net après le coût du plan ({cost}) : +{gain}.",
       "cta": "Passer au plan supérieur",
       "dismiss": "Masquer"
@@ -3405,7 +3405,18 @@
       "vsFree": "par rapport au plan gratuit ({from} % → {to} %)",
       "upgradeTo": "Passer à {plan}",
       "perMonth": "({amount}/mois)",
-      "upgradeLine": "La commission passe à {rate} % → vous gagneriez <hl>{earn}</hl> (soit {save} de plus par vente)"
+      "upgradeLine": "La commission passe à {rate} % → vous gagneriez <hl>{earn}</hl> (soit {save} de plus par vente)",
+      "specialOffer": "Commission spéciale",
+      "specialRate": "{rate} % — offre spéciale",
+      "specialLine": "Commission spéciale : {rate} % au lieu de {normal} %",
+      "specialUntil": "jusqu'au {date}",
+      "specialBadge": "Commission spéciale : {rate} %",
+      "specialBadgeUntil": "Commission spéciale : {rate} % jusqu'au {date}",
+      "specialBadgeFrom": "Commission spéciale : {rate} % à partir du {date}",
+      "specialPoints": "−{points} pts",
+      "specialPacks": "Un des produits de ce pack a une commission spéciale : sa part est facturée à son propre taux.",
+      "packTitle": "Commission du pack (telle que facturée à la commande)",
+      "packLine": "{name} : {rate} %"
     },
     "restock": {
       "variantFallback": "Variante #{id}",
@@ -3620,6 +3631,7 @@
     "orders": {
       "fee": "Commission {pct} %",
       "couponLine": "Code promo −{discount} · commission sur {net}",
+      "specialOffer": "Offre spéciale",
       "youReceive": "Vous recevez",
       "returned": "↩ Retourné",
       "exchanged": "↔ Échangé",

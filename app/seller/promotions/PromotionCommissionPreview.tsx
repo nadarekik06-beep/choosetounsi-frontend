@@ -75,6 +75,7 @@ interface CommissionLineData {
   commission_amount:     number
   seller_amount:         number
   plan_used:             string
+  special_offer?:        { rate: number; normal_rate: number } | null
 }
 
 const PLAN_COLORS: Record<string, string> = {
@@ -103,6 +104,7 @@ export default function PromotionCommissionPreview({
   serverPrices:  Record<number, ServerPrice>
 }) {
   const t  = useTranslations('seller.promotionForm')
+  const tc = useTranslations('seller.commission')
   const dt = useDt()
   const { number } = useFormat()
   const [results, setResults] = useState<Record<number, CommissionLineData>>({})
@@ -143,7 +145,8 @@ export default function PromotionCommissionPreview({
           // Commission bracket from the original price, rate on the final price (AUDIT M-7)
           const res  = await fetch(`${API_BASE}/seller/commission/calculate`, {
             method: 'POST', headers,
-            body: JSON.stringify({ price: effectivePrice, quantity: 1, tier_price: originalOf(p) }),
+            // product_id: a live admin special commission on that product applies to the figures
+            body: JSON.stringify({ price: effectivePrice, quantity: 1, tier_price: originalOf(p), product_id: p.id }),
           })
           const json = await res.json()
           return { id: p.id, data: json.success ? json.data as CommissionLineData : null }
@@ -242,6 +245,7 @@ export default function PromotionCommissionPreview({
                 <>
                   <p style={{ fontSize: 9, color: '#5b6472', margin: '0 0 1px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     {t('fee', { pct: number(result.commission_percentage) })}
+                    {result.special_offer ? ` · ${tc('specialOffer')}` : ''}
                   </p>
                   <p style={{ fontSize: 12, fontWeight: 800, color: '#b91c1c', margin: 0 }}>
                     −{dt(result.commission_amount)}

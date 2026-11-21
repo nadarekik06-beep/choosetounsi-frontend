@@ -2835,7 +2835,7 @@
     },
     "nudge": {
       "title": "Upgrade to {plan} and keep more of your revenue",
-      "body": "Based on this month's revenue of {revenue} — you'd save <hl>~{saved}/month</hl> in fees vs your current plan.",
+      "body": "Based on your last 30 days of sales ({revenue}) — you'd save <hl>~{saved}/month</hl> in fees vs your current plan.",
       "netGain": "Net gain after {cost} plan cost: +{gain}.",
       "cta": "Upgrade",
       "dismiss": "Dismiss"
@@ -3405,7 +3405,18 @@
       "vsFree": "vs free plan ({from}% → {to}%)",
       "upgradeTo": "Upgrade to {plan}",
       "perMonth": "({amount}/mo)",
-      "upgradeLine": "Fee drops to {rate}% → you'd earn <hl>{earn}</hl> (save {save} per sale)"
+      "upgradeLine": "Fee drops to {rate}% → you'd earn <hl>{earn}</hl> (save {save} per sale)",
+      "specialOffer": "Special commission",
+      "specialRate": "{rate}% — special offer",
+      "specialLine": "Special commission: {rate}% instead of {normal}%",
+      "specialUntil": "until {date}",
+      "specialBadge": "Special commission: {rate}%",
+      "specialBadgeUntil": "Special commission: {rate}% until {date}",
+      "specialBadgeFrom": "Special commission: {rate}% from {date}",
+      "specialPoints": "−{points} pts",
+      "specialPacks": "One of the products of this pack has a special commission: its share is charged at its own rate.",
+      "packTitle": "Pack commission (as charged at checkout)",
+      "packLine": "{name}: {rate}%"
     },
     "restock": {
       "variantFallback": "Variant #{id}",
@@ -3620,6 +3631,7 @@
     "orders": {
       "fee": "Fee {pct}%",
       "couponLine": "Coupon −{discount} · fee on {net}",
+      "specialOffer": "Special offer",
       "youReceive": "You receive",
       "returned": "↩ Returned",
       "exchanged": "↔ Exchanged",

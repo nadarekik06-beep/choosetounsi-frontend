@@ -366,11 +366,7 @@ export default function SellerDashboardPage() {
 
         {/* ─── UPGRADE NUDGE (free/red plan sellers only) ─── */}
         <div className={`fade-up ${visible?'show':''}`}>
-          <CommissionUpgradeNudge
-            currentPlan={sellerPlan}
-            monthlyRevenue={summary.revenue_this_month ?? 0}
-            dark={dark}
-          />
+          <CommissionUpgradeNudge dark={dark} />
         </div>
 
         {/* ─── REVENUE CHART + WILAYAS ─── */}

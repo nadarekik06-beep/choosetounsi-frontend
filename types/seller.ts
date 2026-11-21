@@ -284,6 +284,8 @@ export interface OrderItem {
   commission_amount: number | null;      // platform fee in TND
   seller_amount: number | null;          // what seller receives in TND
   plan_used: 'free' | 'red' | 'black' | null;
+  /** An admin special commission set this line's rate when the order was placed (snapshot) */
+  special_offer?: boolean;
   is_returned?: boolean
   // Refunded returns take their units off the line: quantity = kept
   item_status?: 'returned' | 'partially_returned' | null

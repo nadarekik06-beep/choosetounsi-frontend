@@ -326,6 +326,25 @@ export const dashboardApi = {
 }
 
 
+// ─── Special commissions (admin incentives on my products) ────────────────────
+
+/** A live or scheduled admin special commission on one of the seller's products. Never carries the admin's note. */
+export interface ProductCommissionOffer {
+  product_id: number
+  type: 'fixed_rate' | 'reduction_points'
+  value: number
+  /** The rate at the product's current price (backend-computed) */
+  rate: number
+  starts_at: string | null
+  ends_at: string | null
+  status: 'active' | 'scheduled' | string
+}
+
+export const commissionOffersApi = {
+  list: () => jsonRequest<{ success: boolean; data: ProductCommissionOffer[] }>('GET', '/seller/commission/offers'),
+}
+
+
 // ─── Seller Orders API ────────────────────────────────────────────────────────
 
 export const ordersApi = {

@@ -2835,7 +2835,7 @@
     },
     "nudge": {
       "title": "انتقل إلى {plan} واحتفظ بجزء أكبر من مداخيلك",
-      "body": "بناءً على مداخيلك هذا الشهر ({revenue})، ستوفّر <hl>حوالي {saved} شهرياً</hl> من العمولات مقارنة بخطتك الحالية.",
+      "body": "بناءً على مبيعاتك خلال آخر 30 يومًا ({revenue})، ستوفّر <hl>حوالي {saved} شهرياً</hl> من العمولات مقارنة بخطتك الحالية.",
       "netGain": "الربح الصافي بعد كلفة الخطة ({cost}): +{gain}.",
       "cta": "ترقية",
       "dismiss": "إخفاء"
@@ -3405,7 +3405,18 @@
       "vsFree": "مقارنة بالخطة المجانية ({from}% ← {to}%)",
       "upgradeTo": "الترقية إلى {plan}",
       "perMonth": "({amount} شهرياً)",
-      "upgradeLine": "تنخفض العمولة إلى {rate}% ← ستربح <hl>{earn}</hl> (أي {save} إضافية في كل عملية بيع)"
+      "upgradeLine": "تنخفض العمولة إلى {rate}% ← ستربح <hl>{earn}</hl> (أي {save} إضافية في كل عملية بيع)",
+      "specialOffer": "عمولة خاصة",
+      "specialRate": "{rate}% — عرض خاص",
+      "specialLine": "عمولة خاصة: {rate}% بدلًا من {normal}%",
+      "specialUntil": "حتى {date}",
+      "specialBadge": "عمولة خاصة: {rate}%",
+      "specialBadgeUntil": "عمولة خاصة: {rate}% حتى {date}",
+      "specialBadgeFrom": "عمولة خاصة: {rate}% ابتداءً من {date}",
+      "specialPoints": "−{points} نقاط",
+      "specialPacks": "أحد منتجات هذه الباقة له عمولة خاصة: تُحتسب حصته بنسبته الخاصة.",
+      "packTitle": "عمولة الباقة (كما تُحتسب عند الطلب)",
+      "packLine": "{name}: {rate}%"
     },
     "restock": {
       "variantFallback": "الخيار #{id}",
@@ -3620,6 +3631,7 @@
     "orders": {
       "fee": "عمولة {pct}%",
       "couponLine": "قسيمة −{discount} · العمولة على {net}",
+      "specialOffer": "عرض خاص",
       "youReceive": "تحصل على",
       "returned": "↩ مُرجع",
       "exchanged": "↔ مُستبدل",

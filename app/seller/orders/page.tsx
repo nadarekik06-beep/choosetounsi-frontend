@@ -152,6 +152,11 @@ function CommissionItemBadge({ item }: { item: OrderItem; dark: boolean }) {
         <span style={{ fontSize: 9, fontWeight: 700, color: planColor, background: `${planColor}10`, border: `1px solid ${planColor}25`, padding: '1px 6px', borderRadius: 4 }}>
           {t(`plan.${item.plan_used === 'red' || item.plan_used === 'black' ? item.plan_used : 'free'}`)}
         </span>
+        {item.special_offer && (
+          <span style={{ fontSize: 9, fontWeight: 800, color: '#db142e', background: 'rgba(219,20,46,0.08)', border: '1px solid rgba(219,20,46,0.22)', padding: '1px 6px', borderRadius: 4 }}>
+            {t('specialOffer')}
+          </span>
+        )}
       </div>
       {Number(item.discount_amount ?? 0) > 0 && (
         <span style={{ fontSize: 10, color: '#f59e0b', fontWeight: 700 }}>
