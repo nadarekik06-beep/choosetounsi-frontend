@@ -706,7 +706,8 @@ export default function ProductDetailPage() {
                   <span style={{ fontWeight: 700 }}>{t('packContents')}:</span> {product.pack_contents}
                 </p>
               )}
-              <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free={product.free_delivery} charge={product.delivery_charge} /></div>
+              {/* Product page: only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
+              {product.free_delivery && <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free /></div>}
               <div style={{ marginTop: 12 }}>
                 {product.is_made_to_order && product.preparation_days ? <MadeToOrderInfo preparationDays={product.preparation_days} /> : null}
                 <DeliveryEstimateBox preparationDays={product.is_made_to_order ? product.preparation_days : null} />
