@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { Layers } from 'lucide-react';
 import type { StockBreakdown, StockBreakdownVariant, StockState } from '@/types/seller';
 import { useFormat } from '@/lib/i18n/useFormat';
+import { sortBySize } from '@/lib/sizes';
 
 const STATE_STYLE: Record<StockState, { row: string; num: string; badge: string }> = {
   out:      { row: 'border-s-red-500 bg-red-50/60',      num: 'text-red-600',     badge: 'bg-red-50 text-red-600 border border-red-200' },
@@ -73,7 +74,7 @@ export default function StockByVariant({ breakdown }: { breakdown: StockBreakdow
       </p>
 
       <ul className="space-y-1.5" aria-label={t('stockByVariant')}>
-        {breakdown.variants.map((v) => {
+        {sortBySize(breakdown.variants, (row) => row.options.map((o) => ({ attribute: { slug: o.attribute }, value: o.value }))).map((v) => {
           const st = STATE_STYLE[v.state];
           return (
             <li

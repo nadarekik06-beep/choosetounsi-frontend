@@ -8,6 +8,7 @@
 
 import { Attribute, AttributeValues } from '@/types/Attributes'
 import { useTranslations } from 'next-intl'
+import { sortSizeOptions } from '@/lib/sizes'
 
 interface Props {
   attr: Attribute
@@ -35,6 +36,7 @@ export default function AttributeField({ attr, values, onChange, disabled }: Pro
   const value = values[attr.slug]
 
   const required = attr.is_required
+  const options = sortSizeOptions(attr, attr.options)
 
   // ── SELECT (single) ─────────────────────────────────────────────────────
   if (attr.type === 'select') {
@@ -47,7 +49,7 @@ export default function AttributeField({ attr, values, onChange, disabled }: Pro
         required={required}
       >
         <option value=''>{t('select', { name: attr.name })}</option>
-        {attr.options.map(opt => (
+        {options.map(opt => (
           <option key={opt.id} value={opt.id}>{opt.value}</option>
         ))}
       </select>
@@ -66,7 +68,7 @@ export default function AttributeField({ attr, values, onChange, disabled }: Pro
 
     return (
       <div className='flex flex-wrap gap-2'>
-        {attr.options.map(opt => {
+        {options.map(opt => {
           const on = selected.includes(opt.id)
           return (
             <button
@@ -98,7 +100,7 @@ export default function AttributeField({ attr, values, onChange, disabled }: Pro
 
     return (
       <div className='flex flex-wrap gap-2'>
-        {attr.options.map(opt => {
+        {options.map(opt => {
           const on = selected.includes(opt.id)
           return (
             <button

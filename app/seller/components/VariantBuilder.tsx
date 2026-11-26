@@ -24,6 +24,7 @@ import { Info, AlertCircle, Plus, Trash2, ChevronDown } from 'lucide-react'
 import type { Attribute, AttributeOption } from '@/types/Attributes'
 import { useTranslations, useLocale } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
+import { sortByOptionIds, sortSizeOptions, sortSizes, isSizeAttribute } from '@/lib/sizes'
 
 // ─── Public types (unchanged) ─────────────────────────────────────────────────
 
@@ -428,6 +429,10 @@ export default function VariantBuilder({
   const hasStockErrors = Object.keys(mergedStockErrors).length > 0
   const totalCombinations = rows.length
 
+  // Display order only: sizes sorted, each row keeps its index (edits and errors use it).
+  // The rows sent to the server keep the order they were created in.
+  const displayRows = sortByOptionIds(rows.map((row, rowIdx) => ({ row, rowIdx })), ({ row }) => row.option_ids, axes)
+
   // "Noir (38, 39), Blanc (38, 39)"
   const summary = useMemo(() => {
     if (!colorAxis) return ''
@@ -442,7 +447,8 @@ export default function VariantBuilder({
       byColor.set(key, entry)
     })
     return Array.from(byColor.values()).map(({ ids, others }) => {
-      const detail = others.filter(o => o.length).map(o => o.join(sep)).join(' · ')
+      const detail = others.map((o, i) => (isSizeAttribute(nonColorAxes[i]) ? sortSizes(o) : o))
+        .filter(o => o.length).map(o => o.join(sep)).join(' · ')
       return detail ? `${colorNameOf(ids)} (${detail})` : colorNameOf(ids)
     }).join(sep)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -741,7 +747,7 @@ export default function VariantBuilder({
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {axis.options.map(opt => {
+                  {sortSizeOptions(axis, axis.options).map(opt => {
                     const isSelected = selected.includes(opt.id)
                     return (
                       <button
@@ -942,7 +948,7 @@ export default function VariantBuilder({
             ))}
           </div>
 
-          {rows.map((row, rowIdx) => {
+          {displayRows.map(({ row, rowIdx }, position) => {
             const colorOptIds = colorIdsOf(row)
             const otherOptIds = row.option_ids.filter(id => !isColorId(id))
             // "Blanc – S": the color is repeated on each row (clearer on phones)
@@ -950,10 +956,10 @@ export default function VariantBuilder({
             const label       = colorAxis && colorOptIds.length
               ? (others ? `${colorNameOf(colorOptIds)} – ${others}` : colorNameOf(colorOptIds))
               : others
-            const isLast      = rowIdx === rows.length - 1
+            const isLast      = position === displayRows.length - 1
             const stockError  = mergedStockErrors[rowIdx]
             const key         = colorKeyOf(row)
-            const newColor    = !!colorAxis && colorOptIds.length > 0 && (rowIdx === 0 || colorKeyOf(rows[rowIdx - 1]) !== key)
+            const newColor    = !!colorAxis && colorOptIds.length > 0 && (position === 0 || colorKeyOf(displayRows[position - 1].row) !== key)
             const priceBad    = customPrices && row.price_override !== '' && !(Number(row.price_override) > 0)
 
             return (
@@ -963,7 +969,7 @@ export default function VariantBuilder({
                   <div className="vb-color" style={{
                     display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
                     padding: '6px 12px', background: '#fff7f7',
-                    border: '1px solid #e5e7eb', borderTop: rowIdx === 0 ? '1px solid #e5e7eb' : 'none',
+                    border: '1px solid #e5e7eb', borderTop: position === 0 ? '1px solid #e5e7eb' : 'none',
                   }}>
                     {colorOptIds.map(id => <span key={id} style={{ display: 'inline-flex' }}>{dot(colorOpt(id), 12)}</span>)}
                     <span style={{ fontSize: 12, fontWeight: 800, color: '#111' }}>{colorNameOf(colorOptIds)}</span>

@@ -26,6 +26,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { API_BASE, STORAGE_URL } from '@/lib/constants'
+import { sortSizeOptions } from '@/lib/sizes'
 
 function resolveImg(path: string | null | undefined): string | null {
   if (!path) return null
@@ -241,7 +242,7 @@ function VariantSelector({
               </div>
             ) : (
               <div role="radiogroup" aria-label={axis.name} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {axis.options.map(opt => {
+                {sortSizeOptions(axis, axis.options).map(opt => {
                   const selectionKey = String(opt.id)
                   const chosen       = selKey === selectionKey
                   const available    = isOptionAvailable(axis.slug, selectionKey)

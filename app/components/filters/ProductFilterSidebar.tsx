@@ -25,6 +25,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { OCCASIONS, DEFAULT_OCCASION, useOccasionCategories } from '@/lib/occasions'
 import { PepperShape } from '@/app/components/home/illustrations/AnimatedPepper'
 import { API_BASE } from '@/lib/constants'
+import { sortSizeOptions } from '@/lib/sizes'
 
 
 export type Sort = 'created_at' | 'views' | 'price_asc' | 'price_desc' | 'rating'
@@ -310,6 +311,7 @@ export default function ProductFilterSidebar({
       ))}
       {!aLoad && shownAttrs.map(a => {
         const isOpen = open.has(a.slug); const sel = f.attrs[a.slug] ?? []
+        const options = sortSizeOptions(a, a.options)
         return (
           <div key={a.id} className="pfs-acc">
             <button className="pfs-head" onClick={() => tog(a.slug)} aria-expanded={isOpen}>
@@ -328,14 +330,14 @@ export default function ProductFilterSidebar({
                   </button>
                 ))}</div>
               ) : a.type === 'multiselect' ? (
-                <div className="pfs-checks">{a.options.map(o => { const on = sel.includes(o.id); return (
+                <div className="pfs-checks">{options.map(o => { const on = sel.includes(o.id); return (
                   <label key={o.id} className={`pfs-chk${on ? ' on' : ''}`} onClick={() => togA(a.slug, o.id)}>
                     <div className={`pfs-cb${on ? ' on' : ''}`}>{on && <svg width="8" height="8" fill="none" stroke="#fff" strokeWidth="3" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>}</div>
                     {o.value}
                   </label>
                 )})}</div>
               ) : (
-                <div className="pfs-pills">{a.options.map(o => (
+                <div className="pfs-pills">{options.map(o => (
                   <button key={o.id} className={`pfs-pill${sel.includes(o.id) ? ' on' : ''}`} onClick={() => setA1(a.slug, o.id)}>{o.value}</button>
                 ))}</div>
               )}

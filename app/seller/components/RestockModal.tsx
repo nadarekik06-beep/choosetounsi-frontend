@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 
 import BrandLoader from '@/components/brand/BrandLoader'
+import { sortByOptionMap } from '@/lib/sizes'
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface OptionEntry {
@@ -265,7 +266,7 @@ export default function RestockModal({ product, onClose, onRestocked }: Props) {
   const updateNewVariant = (key: string, field: keyof NewVariantRow, value: any) =>
     setNewVariants(prev => prev.map(r => r.key === key ? { ...r, [field]: value } : r))
 
-  const variants    = product.variants ?? []
+  const variants    = sortByOptionMap(product.variants ?? [])
   const hasVariants = product.has_variants && variants.length > 0
 
   return (

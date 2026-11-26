@@ -17,6 +17,7 @@ import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { API_BASE, STORAGE_URL } from '@/lib/constants'
 import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
+import { sortByOptionMap } from '@/lib/sizes'
 
 function resolveImg(path: string | null | undefined): string | null {
   if (!path) return null
@@ -308,7 +309,7 @@ function PackItemRow({
             {t('chooseVariant')}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {item.available_variants.map(v => {
+            {sortByOptionMap(item.available_variants).map(v => {
               const chosen     = selectedVariantId === v.id
               const outOfStock = v.stock === 0
               const colorEntry = v.option_map?.['color']

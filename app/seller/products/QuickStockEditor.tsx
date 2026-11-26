@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { Minus, Plus, X, Layers, Loader2 } from 'lucide-react';
 import { productsApi } from '@/lib/sellerApi';
 import { ink } from '@/app/seller/ink';
+import { sortByOptionMap } from '@/lib/sizes';
 
 const MAX_STOCK = 99999;
 const LOW_MAX = 5;
@@ -37,6 +38,7 @@ interface Row {
   active: boolean;
   orig: number;
   val: number | '';
+  option_map: Record<string, { id?: number; value: string }>;
 }
 
 interface Props {
@@ -85,6 +87,7 @@ export default function QuickStockEditor({ product, dark, sheet, onSave, onClose
           Object.entries(map).forEach(([slug, o]) => { if (slug !== 'color') parts.push(o.value); });
           return {
             id: v.id,
+            option_map: map,
             label: parts.length ? parts.join(' · ') : (v.label || `#${v.id}`),
             hex: map.color?.color_hex ?? null,
             image: Array.isArray(v.image_urls) && v.image_urls.length ? v.image_urls[0] : null,
@@ -270,7 +273,7 @@ export default function QuickStockEditor({ product, dark, sheet, onSave, onClose
               </button>
             </div>
 
-            {rows.map(r => {
+            {sortByOptionMap(rows).map(r => {
               const st = stateOf(num(r.val));
               const changed = num(r.val) !== r.orig;
               return (
