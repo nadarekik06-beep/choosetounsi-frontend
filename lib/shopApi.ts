@@ -120,6 +120,9 @@ export interface CartItem {
   seller_id?: number | null
   seller_name?: string | null
   is_sponsored?: boolean
+  /** false: delivery_charge is charged once per shop parcel at checkout */
+  free_delivery?: boolean
+  delivery_charge?: number
   // ── Pack fields ─────────────────────────────────────────────────────────────
   is_pack?: boolean
   pack_id?: number | null
@@ -138,6 +141,9 @@ export interface CartShopSummary {
   multi_item_discount: number
   /** Exactly one item from this shop: the least a second one would save (else null) */
   upsell_min_saving: number | null
+  /** Both present only when some shop of the cart charges delivery apart (absent = free) */
+  free_delivery?: boolean
+  delivery_fee?: number
 }
 
 /** Cart totals for a set of rows (all of them, or the selected ones): server figures only. */
@@ -145,6 +151,9 @@ export interface CartSummary {
   shops: CartShopSummary[]
   subtotal: number
   multi_item_discount: number
+  /** false: total includes the shops' separate delivery fees (delivery_fee = their sum) */
+  free_delivery?: boolean
+  delivery_fee?: number
   total: number
 }
 
@@ -226,8 +235,8 @@ export interface BuyNowPayload {
 }
 
 /**
- * One seller = one parcel with its own cash-on-delivery amount. Delivery is free
- * (included in the displayed prices): delivery_fee is 0 and is_free_delivery true.
+ * One seller = one parcel with its own cash-on-delivery amount. Delivery is either
+ * free (delivery_fee 0, is_free_delivery true) or the shop's fee (already in total).
  */
 export interface QuoteParcel {
   seller_id: number | null

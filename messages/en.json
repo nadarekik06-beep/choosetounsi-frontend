@@ -119,7 +119,6 @@
   "nav": {
     "announcement": "🇹🇳 100% Tunisian sellers, all over Tunisia",
     "announcementTail": " — ChooseTounsi",
-    "announcementFreeDelivery": "🚚 Free delivery all over Tunisia",
     "helpSupport": "Help & Support",
     "myOrders": "My Orders",
     "myComplaints": "My Complaints",
@@ -405,10 +404,12 @@
     "discountLine": "Multi-item discount",
     "deliveryLabel": "Delivery",
     "deliveryFree": "Free",
+    "deliveryShop": "Delivery · {shop}",
     "thisShop": "this shop"
   },
   "productCard": {
     "freeDelivery": "Free delivery",
+    "deliveryCharge": "+ {amount} delivery",
     "sponsored": "Sponsored",
     "hot": "🔥 Hot",
     "trending": "⚡ Trending",
@@ -617,6 +618,7 @@
     "ownProduct": "This is your product",
     "trustDelivery": "Delivery",
     "trustFreeDeliveryDesc": "All over Tunisia, nothing to add at checkout: delivery is free.",
+    "trustDeliveryFeesDesc": "Any delivery fees are shown before you place your order.",
     "trustDeliveryDesc": "Delivery all over Tunisia",
     "trustFreeDeliveryPackDesc": "This bundle ships for free — no delivery fee at checkout!",
     "trustPayment": "Secure payment",
@@ -3113,8 +3115,8 @@
       "lowStockThresholdShop": "Shop: {n}",
       "lowStockThresholdDefault": "Shop threshold",
       "lowStockThresholdHint": "Empty = threshold set in your shop settings.",
-      "deliveryIncludedInfo": "The price shown to the customer includes delivery, handled by ChooseTounsi. You receive your price minus the commission.",
-      "parcelSizeConfirm": "Please confirm this product's parcel size (currently: {size}). It sets the delivery included in the price shown to the customer.",
+      "deliveryIncludedInfo": "Delivery is handled by ChooseTounsi. You receive your price minus the commission.",
+      "parcelSizeConfirm": "Please confirm this product's parcel size (currently: {size}). It sets the delivery fee.",
       "parcelSize": "Parcel size",
       "parcelSizeSelect": "Choose the size of the packed item",
       "parcelSizeHint": "S: fits in a shoebox (clothes, jewelry, cosmetics). L: a large box (shoes, small appliances, bags). XL: bulky or heavy (furniture, large appliances, carpets). The delivery price depends on it.",
@@ -3863,7 +3865,7 @@
         "paidOn": "Paid On",
         "receipt": "Receipt"
       },
-      "deliveryIncludedInfo": "The price shown to the customer includes delivery, handled by ChooseTounsi. You receive your price minus the commission."
+      "deliveryIncludedInfo": "Delivery is handled by ChooseTounsi. You receive your price minus the commission."
     },
     "receipt": {
       "generating": "Generating earnings report…",
@@ -4394,7 +4396,8 @@
       "fromRadar": "Pre-filled by Growth Radar — adjust anything before saving.",
       "perCustomer": "Max per customer",
       "perCustomerHint": "Units one customer (account or phone) can buy at the flash price.",
-      "clientWillSee": "The customer will see −{percent}% ({price}, delivery included)",
+      "clientWillSee": "The customer will see −{percent}% ({price})",
+      "clientDeliveryCharge": "+ {amount} delivery",
       "pickIntro": "First, choose the products this promotion applies to.",
       "typeFlashRule": "Max {max}% · 1 h to 72 h · countdown shown on the card",
       "typeDiscountRule": "Max {max}% · 1 to 90 days",
@@ -5258,7 +5261,7 @@
       "shipping": "Shipping",
       "shippingYou": "Delivery paid by you (free shipping)",
       "shippingYouNote": "You offered free shipping, so your share of the delivery company's cost is deducted from your earnings.",
-      "shippingCustomer": "The delivery cost is added automatically to the displayed price; you receive your price minus the commission.",
+      "shippingCustomer": "Delivery is handled by ChooseTounsi; you receive your price minus the commission.",
       "shippingPlatform": "Paid by ChooseTounsi — this doesn't affect your earnings.",
       "shippingNone": "No delivery cost was charged to you.",
       "adjustment": "Adjustment",
@@ -6371,7 +6374,7 @@
     "trust": {
       "label": "Shopping with confidence",
       "delivery": "Delivery across Tunisia",
-      "deliveryFree": "Free all over Tunisia",
+      "deliveryFree": "All over Tunisia. Any delivery fees are shown before you place your order.",
       "freeCount": "{count, plural, one {# product ships free} other {# products ship free}}",
       "cod": "Cash on delivery",
       "codBody": "Pay when your order arrives.",

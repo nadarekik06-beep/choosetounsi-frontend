@@ -10,9 +10,9 @@ import { SOCIAL_HANDLE, SUPPORT_GMAIL, WHATSAPP_DISPLAY } from '@/lib/contactInf
 // Facts it relies on (check them when the platform changes): cash on delivery only, complaints
 // within 48 h of the real delivered date (Complaint::COMPLAINT_WINDOW_HOURS), 2-3 photos, exchange first,
 // cash refund at pickup (amount fixed before), return fee deducted only when the buyer changes their mind,
-// changed-mind exclusions per category, delivery free everywhere (included in the prices).
+// changed-mind exclusions per category, delivery fees (if any) shown before the order is confirmed.
 
-const UPDATED = '22/10/2026'
+const UPDATED = '26/11/2026'
 
 /** Keeps phone numbers, e-mails and handles left-to-right inside Arabic text. */
 const ltr = (s: string) => `⁦${s}⁩`
@@ -45,7 +45,7 @@ const fr: LegalDoc = {
       id: 'commander', heading: '3. Commander',
       items: [
         'Les prix sont affichés en dinars tunisiens (DT).',
-        'Avant de confirmer, vous voyez le total de votre commande. La livraison est gratuite.',
+        'Avant de confirmer, vous voyez le total de votre commande.',
         'Une fois votre commande confirmée, le vendeur la prépare et la remet à notre partenaire de livraison.',
         'Si vous commandez dans plusieurs boutiques, vous recevez un colis par boutique.',
         'Vous suivez chaque étape dans « Mes commandes » et par e-mail.',
@@ -64,7 +64,8 @@ const fr: LegalDoc = {
       id: 'livraison', heading: '5. Livraison',
       items: [
         'Nous livrons partout en Tunisie, à l’adresse indiquée dans votre commande.',
-        'La livraison est gratuite partout en Tunisie.',
+        'Les frais de livraison éventuels sont affichés avant la validation de la commande.',
+        'Les frais de livraison facturés à part ne sont pas remboursés, sauf retour complet du colis pour un article erroné ou défectueux.',
         'Restez joignable : le livreur peut vous appeler.',
         'Vous recevez un message quand le colis part et quand il est livré.',
         'Les délais sont donnés à titre indicatif.',
@@ -184,7 +185,7 @@ const en: LegalDoc = {
       id: 'commander', heading: '3. Ordering',
       items: [
         'Prices are shown in Tunisian dinars (DT).',
-        'Before you confirm, you see your order total. Delivery is free.',
+        'Before you confirm, you see your order total.',
         'Once your order is confirmed, the seller prepares it and hands it to our delivery partner.',
         'If you order from several shops, you get one parcel per shop.',
         'You can follow every step in “My orders” and by e-mail.',
@@ -203,7 +204,8 @@ const en: LegalDoc = {
       id: 'livraison', heading: '5. Delivery',
       items: [
         'We deliver all over Tunisia, to the address given in your order.',
-        'Delivery is free all over Tunisia.',
+        'Any delivery fees are shown before you place your order.',
+        'Delivery fees charged separately are not refunded, except when the whole parcel is returned because an item is wrong or defective.',
         'Keep your phone close: the courier may call you.',
         'You get a message when your parcel leaves and when it is delivered.',
         'Delivery times are an estimate.',
@@ -323,7 +325,7 @@ const ar: LegalDoc = {
       id: 'commander', heading: '3. الطلب',
       items: [
         'الأسعار معروضة بالدينار التونسي (DT).',
-        'قبل التأكيد، ترى المبلغ الجملي لطلبك. التوصيل مجاني.',
+        'قبل التأكيد، ترى المبلغ الجملي لطلبك.',
         'بعد تأكيد طلبك، يحضّره البائع ويسلّمه إلى شريك التوصيل.',
         'إذا طلبت من عدّة متاجر، تتسلّم طردًا من كل متجر.',
         'تتابع كل مرحلة في «طلباتي» وعبر البريد الإلكتروني.',
@@ -342,7 +344,8 @@ const ar: LegalDoc = {
       id: 'livraison', heading: '5. التوصيل',
       items: [
         'نوصّل إلى كامل تراب الجمهورية، إلى العنوان المذكور في طلبك.',
-        'التوصيل مجاني في كامل أنحاء تونس.',
+        'تظهر معاليم التوصيل، إن وجدت، قبل تأكيد الطلب.',
+        'معاليم التوصيل المفوترة على حدة لا تُسترجع، إلا عند إرجاع الطرد كاملاً بسبب منتج خاطئ أو معيب.',
         'ابقَ متاحًا على هاتفك: قد يتصل بك عون التوصيل.',
         'تصلك رسالة عند خروج الطرد وعند توصيله.',
         'آجال التوصيل تقريبية.',

@@ -268,7 +268,7 @@ export default function ProductCard({
         <div className="sp-card__price">
           {isDeal ? <ProductPrice product={product} size="md" pack /> : <CardPrice product={product} />}
         </div>
-        <FreeDeliveryBadge style={{ marginTop: 3 }} />
+        <FreeDeliveryBadge free={product.free_delivery} charge={product.delivery_charge} style={{ marginTop: 3 }} />
         {isDeal && savings > 0.0005 && <p className="sp-card__save">{tc('save', { amount: fmt.price(savings) })}</p>}
         {!soldOut && product.stock <= 5 && <p className="sp-card__low">{t('onlyLeft', { count: product.stock })}</p>}
         {footer}

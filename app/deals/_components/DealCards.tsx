@@ -10,6 +10,7 @@ import { resolveImageUrl } from '@/lib/dealsApi'
 import type { ShopProduct } from '@/lib/shopPageApi'
 import { DiscountBadge, promoPricing } from '@/app/components/promotions/ProductPrice'
 import ProductCard from '@/app/components/product/ProductCard'
+import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
 import { ShopAvatar, TimeLeft } from '@/app/shop/_components/primitives'
 import type { DealItem } from './model'
 
@@ -131,6 +132,7 @@ export function PackCard({ item, index }: { item: DealItem; index: number }) {
             {pack.original_price > pack.pack_price && <span className="dl-price__was">{fmt.price(pack.original_price)}</span>}
           </div>
         </div>
+        <FreeDeliveryBadge free={pack.free_delivery} charge={pack.delivery_charge} style={{ marginTop: 3 }} />
         {pack.savings > 0 && <p className="sp-card__save">{tc('save', { amount: fmt.price(pack.savings) })}</p>}
         <Link href={href} prefetch={false} className="sp-card__cta sp-card__cta--dark">
           {t('viewBundle')} <ArrowRight className="rtl-flip" size={14} aria-hidden="true" />

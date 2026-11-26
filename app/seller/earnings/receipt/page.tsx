@@ -24,7 +24,6 @@ interface BatchRow {
   orders_count: number
   total_orders_gross: number
   total_commission: number
-  total_delivery_fees: number
   total_seller_payout: number
   status: string
   paid_at: string | null
@@ -247,7 +246,6 @@ export default function FullReceiptPage() {
                     { label: t('cols.orders'),     align: 'end'   },
                     { label: t('cols.gross'),      align: 'end'   },
                     { label: t('cols.commission'), align: 'end'   },
-                    { label: t('cols.delivery'),   align: 'end'   },
                     { label: t('cols.payout'),     align: 'end'   },
                     { label: t('cols.paidOn'),     align: 'end'   },
                   ].map(col => (
@@ -260,7 +258,7 @@ export default function FullReceiptPage() {
               <tbody>
                 {batches.length === 0 && (
                   <tr>
-                    <td colSpan={8} style={{ padding: '32px', textAlign: 'center', color: '#5b6472', fontSize: 13 }}>
+                    <td colSpan={7} style={{ padding: '32px', textAlign: 'center', color: '#5b6472', fontSize: 13 }}>
                       {t('noneConfirmed')}
                     </td>
                   </tr>
@@ -272,7 +270,6 @@ export default function FullReceiptPage() {
                     <td style={{ padding: '10px 12px', textAlign: 'end', color: '#64748b' }}>{b.orders_count}</td>
                     <td style={{ padding: '10px 12px', textAlign: 'end', color: '#475569', fontWeight: 600 }}>{fmt(b.total_orders_gross)}</td>
                     <td style={{ padding: '10px 12px', textAlign: 'end', color: '#db142e', fontWeight: 700 }}>−{fmt(b.total_commission)}</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'end', color: '#1d4ed8', fontWeight: 600 }}>{fmt(b.total_delivery_fees)}</td>
                     <td style={{ padding: '10px 12px', textAlign: 'end', color: '#047857', fontWeight: 800 }}>{fmt(b.total_seller_payout)}</td>
                     <td style={{ padding: '10px 12px', textAlign: 'end', color: '#64748b', fontSize: 11 }}>
                       {b.paid_at ? d(b.paid_at) : '—'}
@@ -292,9 +289,6 @@ export default function FullReceiptPage() {
                   </td>
                   <td style={{ padding: '11px 12px', textAlign: 'end', color: '#b91c1c', fontSize: 11 }}>
                     −{fmt(batches.reduce((s, b) => s + Number(b.total_commission), 0))}
-                  </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#1d4ed8', fontSize: 11 }}>
-                    {fmt(batches.reduce((s, b) => s + Number(b.total_delivery_fees), 0))}
                   </td>
                   <td style={{ padding: '11px 12px', textAlign: 'end', color: '#047857', fontSize: 13 }}>
                     {fmt(batches.reduce((s, b) => s + Number(b.total_seller_payout), 0))}

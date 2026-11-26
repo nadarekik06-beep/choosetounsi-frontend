@@ -209,7 +209,7 @@ export default function OrderConfirmModal({
                   {Number(p.multi_item_discount ?? 0) > 0.0005 && row(tm('discountLine'), `-${fmt(Number(p.multi_item_discount))}`, '#198f41')}
                   {row(
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Truck size={12} /> {t('delivery')}</span>,
-                    <FreeDeliveryValue small />,
+                    p.is_free_delivery ? <FreeDeliveryValue small /> : fmt(p.delivery_fee),
                   )}
                   {row(<strong style={{ color: '#0f172a' }}>{t('parcelTotal')}</strong>, <span style={{ color: '#0f172a' }}>{fmt(p.total)}</span>)}
                   <ShopSavings shop={p} style={{ marginTop: 4 }} />
@@ -239,7 +239,7 @@ export default function OrderConfirmModal({
           {row(t('subtotal'), fmt(quote.subtotal))}
           {quote.discount_amount > 0 && row(t('couponDiscounts'), `-${fmt(quote.discount_amount)}`, '#059669')}
           {Number(quote.multi_item_discount ?? 0) > 0.0005 && row(tm('discountLine'), `-${fmt(Number(quote.multi_item_discount))}`, '#198f41')}
-          {row(tm('deliveryLabel'), <FreeDeliveryValue small />)}
+          {row(tm('deliveryLabel'), quote.delivery_fee > 0 ? fmt(quote.delivery_fee) : <FreeDeliveryValue small />)}
           {promoSavings > 0 && (
             <p style={{ fontSize: 11.5, fontWeight: 700, color: '#198f41', margin: 0 }}>{t('promoSavings', { amount: fmt(promoSavings) })}</p>
           )}

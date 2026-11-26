@@ -42,6 +42,9 @@ export interface PricedProduct {
   // Multi-pack (products.is_pack / pack_quantity); quantity is null for legacy packs
   is_pack?: boolean | null
   pack_quantity?: number | null
+  // Delivery (backend PricingService): free_delivery false = delivery_charge is added at checkout
+  free_delivery?: boolean | null
+  delivery_charge?: number | null
 }
 
 export interface PromoPricing {

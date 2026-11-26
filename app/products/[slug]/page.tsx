@@ -104,6 +104,8 @@ interface Product {
   })[]
   color_images: Record<string, string[]>
   is_free_delivery?: boolean
+  free_delivery?: boolean
+  delivery_charge?: number
   /** "Sur commande": business days to make it (null for regular products) */
   is_made_to_order?: boolean
   preparation_days?: number | null
@@ -704,7 +706,7 @@ export default function ProductDetailPage() {
                   <span style={{ fontWeight: 700 }}>{t('packContents')}:</span> {product.pack_contents}
                 </p>
               )}
-              <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" /></div>
+              <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free={product.free_delivery} charge={product.delivery_charge} /></div>
               <div style={{ marginTop: 12 }}>
                 {product.is_made_to_order && product.preparation_days ? <MadeToOrderInfo preparationDays={product.preparation_days} /> : null}
                 <DeliveryEstimateBox preparationDays={product.is_made_to_order ? product.preparation_days : null} />
@@ -794,8 +796,9 @@ export default function ProductDetailPage() {
               {[
                 {
                   icon: <Truck size={18} color="#10b981" />,
-                  title: t('freeDelivery'),
-                  desc: t('trustFreeDeliveryDesc'),
+                  // "Free" only for a product whose delivery really is free
+                  title: product.free_delivery === false ? t('trustDelivery') : t('freeDelivery'),
+                  desc: product.free_delivery === false ? t('trustDeliveryFeesDesc') : t('trustFreeDeliveryDesc'),
                 },
                 { icon: <Shield size={18} color="#f59e0b" />,      title: t('trustPayment'),  desc: t('trustPaymentDesc') },
                 { icon: <CheckCircle size={18} color="#dc2626" />, title: t('trustSeller'),   desc: t('trustSellerDesc') },

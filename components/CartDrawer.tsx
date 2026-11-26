@@ -20,6 +20,7 @@ import {
 import { useCart } from '@/context/CartContext'
 import { cartApi, type CartItem as BaseCartItem, type CartSummary } from '@/lib/shopApi'
 import { ShopSavings, FreeDeliveryValue } from '@/app/components/cart/ShopSavings'
+import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
 import AdStrip from '@/components/ads/AdStrip'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
@@ -161,6 +162,10 @@ function CartRow({
           <p role="status" style={{ fontSize: 11, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '5px 8px', margin: '6px 0 0', fontWeight: 600, lineHeight: 1.35 }}>
             {t('promoEnded', { price: fmt(item.promo_ended_price ?? 0) })}
           </p>
+        )}
+
+        {item.free_delivery === false && (
+          <FreeDeliveryBadge free={false} charge={item.delivery_charge} style={{ marginTop: 4 }} />
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
@@ -420,6 +425,32 @@ export default function CartDrawer() {
     if (last && !shopNoteAfter.has(last.id)) shopNoteAfter.set(last.id, shop)
   }
 
+  // Some shop charges delivery apart: the rows are grouped by shop, each under its name
+  const charging = cartSummary?.free_delivery === false
+  const shopIndex = (id: number) => {
+    const i = cartSummary?.shops.findIndex(s => s.item_ids.includes(id)) ?? -1
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const listed = charging ? [...items].sort((a, b) => shopIndex(a.id) - shopIndex(b.id)) : items
+  const shopTitleBefore = new Map<number, string>()
+  if (charging) {
+    listed.forEach((item, i) => {
+      const at = shopIndex(item.id)
+      if (at !== Number.MAX_SAFE_INTEGER && (i === 0 || shopIndex(listed[i - 1].id) !== at)) {
+        shopTitleBefore.set(item.id, cartSummary!.shops[at].seller_name)
+      }
+    })
+  }
+  if (charging) {
+    shopNoteAfter.clear()
+    for (const shop of summary?.shops ?? []) {
+      const last = [...listed].reverse().find(i => shop.item_ids.includes(i.id))
+      if (last && !shopNoteAfter.has(last.id)) shopNoteAfter.set(last.id, shop)
+    }
+  }
+  // The footer's total line: whenever it differs from the subtotal
+  const showTotal = !!summary && (summary.multi_item_discount > 0.0005 || summary.free_delivery === false)
+
   const selectedItems    = items.filter(i => selectedIds.has(i.id))
   const selectedSubtotal = selectedItems.reduce((sum, i) => sum + i.line_total, 0)
   const selectedSavings  = (selectedIds.size > 0 ? selectedItems : items).reduce((sum, i) => sum + (i.line_savings ?? 0), 0)
@@ -530,8 +561,13 @@ export default function CartDrawer() {
             </div>
           ) : (
             <>
-              {items.map(item => (
+              {listed.map(item => (
                 <div key={(item as CartItem).is_pack ? `pack-${item.id}` : `${item.id}-${item.variant_id ?? 'base'}`}>
+                  {shopTitleBefore.has(item.id) && (
+                    <p dir="auto" style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b', margin: '12px 0 0' }}>
+                      {shopTitleBefore.get(item.id) || tm('thisShop')}
+                    </p>
+                  )}
                   {/* Route to the correct row component based on is_pack flag */}
                   {(item as CartItem).is_pack
                     ? (
@@ -583,7 +619,7 @@ export default function CartDrawer() {
                   : t('subtotal', { count })
                 }
               </span>
-              <span style={{ fontSize: summary && summary.multi_item_discount > 0.0005 ? 14 : 18, fontWeight: 900, color: summary && summary.multi_item_discount > 0.0005 ? '#0f172a' : '#dc2626' }}>
+              <span style={{ fontSize: showTotal ? 14 : 18, fontWeight: 900, color: showTotal ? '#0f172a' : '#dc2626' }}>
                 {fmt(selectedIds.size > 0 ? selectedSubtotal : subtotal)}
               </span>
             </div>
@@ -593,11 +629,26 @@ export default function CartDrawer() {
                 <span style={{ fontSize: 13, color: '#198f41', fontWeight: 800 }}>−{fmt(summary.multi_item_discount)}</span>
               </div>
             )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>{tm('deliveryLabel')}</span>
-              <FreeDeliveryValue small />
-            </div>
-            {summary && summary.multi_item_discount > 0.0005 && (
+            {summary?.free_delivery === false ? (
+              // One delivery line per shop: free, or its fee
+              summary.shops.map(shop => (
+                <div key={shop.seller_id ?? 'platform'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <span dir="auto" style={{ fontSize: 12, color: '#64748b', fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {tm('deliveryShop', { shop: shop.seller_name || tm('thisShop') })}
+                  </span>
+                  {shop.free_delivery === false
+                    ? <span style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(shop.delivery_fee ?? 0)}</span>
+                    : <FreeDeliveryValue small />}
+                </div>
+              ))
+            ) : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>{tm('deliveryLabel')}</span>
+                {/* While the selection is being priced, never promise a free delivery */}
+                {!summary && charging ? <span style={{ fontSize: 12, color: '#94a3b8' }}>…</span> : <FreeDeliveryValue small />}
+              </div>
+            )}
+            {showTotal && summary && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6, paddingTop: 6, borderTop: '1px dashed #e5e7eb' }}>
                 <span style={{ fontSize: 13, color: '#0f172a', fontWeight: 800 }}>{tm('total')}</span>
                 <span style={{ fontSize: 18, fontWeight: 900, color: '#dc2626' }}>{fmt(summary.total)}</span>

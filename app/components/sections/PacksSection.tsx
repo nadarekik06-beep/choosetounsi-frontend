@@ -26,6 +26,9 @@ interface Pack {
   savings: number
   /** Real "-X %" between the two displayed prices (server) */
   discount_percent?: number
+  /** false: delivery_charge is added at checkout (absent = free) */
+  free_delivery?: boolean
+  delivery_charge?: number
   items_count: number
   items: PackItem[]
   seller: { name: string } | null
@@ -192,7 +195,7 @@ function PackCard({ pack }: { pack: Pack }) {
               {t('youSave', { amount: fmt(pack.savings) })}
             </p>
           )}
-          <FreeDeliveryBadge style={{ marginTop: 4 }} />
+          <FreeDeliveryBadge free={pack.free_delivery} charge={pack.delivery_charge} style={{ marginTop: 4 }} />
         </div>
       </div>
     </Link>

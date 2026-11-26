@@ -119,7 +119,6 @@
   "nav": {
     "announcement": "🇹🇳 Des vendeurs 100 % tunisiens, partout en Tunisie",
     "announcementTail": " — ChooseTounsi",
-    "announcementFreeDelivery": "🚚 Livraison gratuite partout en Tunisie",
     "helpSupport": "Aide & support",
     "myOrders": "Mes commandes",
     "myComplaints": "Mes réclamations",
@@ -405,10 +404,12 @@
     "discountLine": "Remise multi-articles",
     "deliveryLabel": "Livraison",
     "deliveryFree": "Gratuite",
+    "deliveryShop": "Livraison · {shop}",
     "thisShop": "cette boutique"
   },
   "productCard": {
     "freeDelivery": "Livraison gratuite",
+    "deliveryCharge": "+ {amount} livraison",
     "sponsored": "Sponsorisé",
     "hot": "🔥 Top",
     "trending": "⚡ Tendance",
@@ -617,6 +618,7 @@
     "ownProduct": "C'est votre produit",
     "trustDelivery": "Livraison",
     "trustFreeDeliveryDesc": "Partout en Tunisie, sans frais à la commande : la livraison est gratuite.",
+    "trustDeliveryFeesDesc": "Les frais de livraison éventuels sont affichés avant la validation de la commande.",
     "trustDeliveryDesc": "Livraison partout en Tunisie",
     "trustFreeDeliveryPackDesc": "Ce pack est livré gratuitement — aucun frais de livraison à la commande !",
     "trustPayment": "Paiement sécurisé",
@@ -3113,8 +3115,8 @@
       "lowStockThresholdShop": "Boutique : {n}",
       "lowStockThresholdDefault": "Seuil de la boutique",
       "lowStockThresholdHint": "Vide = seuil défini dans les paramètres de la boutique.",
-      "deliveryIncludedInfo": "Le prix affiché au client inclut la livraison, gérée par ChooseTounsi. Vous recevez votre prix moins la commission.",
-      "parcelSizeConfirm": "Merci de confirmer la taille du colis de ce produit (actuellement : {size}). Elle détermine la livraison incluse dans le prix affiché au client.",
+      "deliveryIncludedInfo": "La livraison est gérée par ChooseTounsi. Vous recevez votre prix moins la commission.",
+      "parcelSizeConfirm": "Merci de confirmer la taille du colis de ce produit (actuellement : {size}). Elle détermine les frais de livraison.",
       "parcelSize": "Taille du colis",
       "parcelSizeSelect": "Choisissez la taille de l’article emballé",
       "parcelSizeHint": "S : tient dans une boîte à chaussures (vêtements, bijoux, cosmétiques). L : un grand carton (chaussures, petit électroménager, sacs). XL : volumineux ou lourd (meubles, gros électroménager, tapis). Le prix de la livraison en dépend.",
@@ -3863,7 +3865,7 @@
         "paidOn": "Payé le",
         "receipt": "Reçu"
       },
-      "deliveryIncludedInfo": "Le prix affiché au client inclut la livraison, gérée par ChooseTounsi. Vous recevez votre prix moins la commission."
+      "deliveryIncludedInfo": "La livraison est gérée par ChooseTounsi. Vous recevez votre prix moins la commission."
     },
     "receipt": {
       "generating": "Génération du rapport de gains…",
@@ -4394,7 +4396,8 @@
       "fromRadar": "Pré-rempli par Radar de croissance — ajustez ce que vous voulez avant d'enregistrer.",
       "perCustomer": "Maximum par client",
       "perCustomerHint": "Nombre d'articles qu'un même client (compte ou téléphone) peut acheter au prix flash.",
-      "clientWillSee": "Le client verra −{percent} % ({price}, livraison incluse)",
+      "clientWillSee": "Le client verra −{percent} % ({price})",
+      "clientDeliveryCharge": "+ {amount} livraison",
       "pickIntro": "Choisissez d'abord les produits concernés par la promotion.",
       "typeFlashRule": "{max} % max. · de 1 h à 72 h · compte à rebours affiché sur la carte",
       "typeDiscountRule": "{max} % max. · de 1 à 90 jours",
@@ -5258,7 +5261,7 @@
       "shipping": "Livraison",
       "shippingYou": "Livraison payée par vous (livraison gratuite)",
       "shippingYouNote": "Vous avez offert la livraison : votre part du coût de la société de livraison est déduite de vos gains.",
-      "shippingCustomer": "Le coût de livraison est ajouté automatiquement au prix affiché ; vous recevez votre prix moins la commission.",
+      "shippingCustomer": "La livraison est gérée par ChooseTounsi ; vous recevez votre prix moins la commission.",
       "shippingPlatform": "Payée par ChooseTounsi — cela n'affecte pas vos gains.",
       "shippingNone": "Aucun frais de livraison ne vous a été facturé.",
       "adjustment": "Ajustement",
@@ -6371,7 +6374,7 @@
     "trust": {
       "label": "Acheter en confiance",
       "delivery": "Livraison partout en Tunisie",
-      "deliveryFree": "Gratuite partout en Tunisie",
+      "deliveryFree": "Partout en Tunisie. Les frais de livraison éventuels sont affichés avant la validation de la commande.",
       "freeCount": "{count, plural, one {# produit livré gratuitement} other {# produits livrés gratuitement}}",
       "cod": "Paiement à la livraison",
       "codBody": "Payez à la réception de votre commande.",

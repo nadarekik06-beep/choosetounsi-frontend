@@ -14,7 +14,6 @@ interface SettlementOrder {
   subtotal: number
   commission_amount: number
   seller_net_amount: number
-  delivery_fee: number
   seller_shipping_charge?: number   // free-shipping orders: deducted from the seller
   status: string
   money_received_at: string | null
@@ -28,9 +27,7 @@ interface SettlementBatch {
   orders_count: number
   total_orders_gross: number
   total_commission: number
-  total_delivery_fees: number
   total_seller_payout: number
-  total_platform_profit: number
   status: string
   paid_at: string | null
   created_at: string

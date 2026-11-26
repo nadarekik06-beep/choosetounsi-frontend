@@ -33,6 +33,9 @@ export interface DealsPack {
   original_price: number
   savings: number
   discount_percent: number
+  /** false: delivery_charge is added at checkout (absent = free) */
+  free_delivery?: boolean
+  delivery_charge?: number
   items_count: number
   available_stock: number
   category_id: number | null

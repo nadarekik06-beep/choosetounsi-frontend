@@ -119,7 +119,6 @@
   "nav": {
     "announcement": "🇹🇳 بائعون تونسيون 100٪، في كامل تراب الجمهورية",
     "announcementTail": " — ChooseTounsi",
-    "announcementFreeDelivery": "🚚 توصيل مجاني لكل تونس",
     "helpSupport": "المساعدة والدعم",
     "myOrders": "طلباتي",
     "myComplaints": "شكاواي",
@@ -405,10 +404,12 @@
     "discountLine": "تخفيض متعدد المنتجات",
     "deliveryLabel": "التوصيل",
     "deliveryFree": "مجانية",
+    "deliveryShop": "التوصيل · {shop}",
     "thisShop": "هذا المتجر"
   },
   "productCard": {
     "freeDelivery": "توصيل مجاني",
+    "deliveryCharge": "+ {amount} توصيل",
     "sponsored": "مُموَّل",
     "hot": "🔥 رائج",
     "trending": "⚡ رائج",
@@ -617,6 +618,7 @@
     "ownProduct": "هذا منتجك",
     "trustDelivery": "التوصيل",
     "trustFreeDeliveryDesc": "لكل تونس، بدون أي مصاريف عند الطلب: التوصيل مجاني.",
+    "trustDeliveryFeesDesc": "تظهر معاليم التوصيل، إن وجدت، قبل تأكيد الطلب.",
     "trustDeliveryDesc": "توصيل إلى كامل تراب الجمهورية",
     "trustFreeDeliveryPackDesc": "هذه الباقة تُوصَّل مجاناً — بدون رسوم توصيل عند الطلب!",
     "trustPayment": "دفع آمن",
@@ -3113,8 +3115,8 @@
       "lowStockThresholdShop": "المتجر: {n}",
       "lowStockThresholdDefault": "حد المتجر",
       "lowStockThresholdHint": "فارغ = الحد المحدد في إعدادات المتجر.",
-      "deliveryIncludedInfo": "السعر المعروض للحريف يشمل التوصيل، وتتكفّل به ChooseTounsi. تتحصّل على سعرك ناقص العمولة.",
-      "parcelSizeConfirm": "يرجى تأكيد حجم طرد هذا المنتج (حاليًا: {size}). يحدّد التوصيل المضمَّن في السعر المعروض للحريف.",
+      "deliveryIncludedInfo": "تتكفّل ChooseTounsi بالتوصيل. تتحصّل على سعرك ناقص العمولة.",
+      "parcelSizeConfirm": "يرجى تأكيد حجم طرد هذا المنتج (حاليًا: {size}). يحدّد معاليم التوصيل.",
       "parcelSize": "حجم الطرد",
       "parcelSizeSelect": "اختر حجم المنتج بعد التغليف",
       "parcelSizeHint": "S: يتسع في علبة أحذية (ملابس، مجوهرات، مستحضرات تجميل). L: كرتونة كبيرة (أحذية، أجهزة منزلية صغيرة، حقائب). XL: ضخم أو ثقيل (أثاث، أجهزة كبيرة، زرابي). سعر التوصيل يتبع الحجم.",
@@ -3863,7 +3865,7 @@
         "paidOn": "تاريخ الدفع",
         "receipt": "الوصل"
       },
-      "deliveryIncludedInfo": "السعر المعروض للحريف يشمل التوصيل، وتتكفّل به ChooseTounsi. تتحصّل على سعرك ناقص العمولة."
+      "deliveryIncludedInfo": "تتكفّل ChooseTounsi بالتوصيل. تتحصّل على سعرك ناقص العمولة."
     },
     "receipt": {
       "generating": "جارٍ إعداد تقرير الأرباح…",
@@ -4394,7 +4396,8 @@
       "fromRadar": "معبّأ مسبقًا من رادار النمو — عدّل ما تريد قبل الحفظ.",
       "perCustomer": "الحد الأقصى لكل حريف",
       "perCustomerHint": "عدد القطع التي يمكن لنفس الحريف (حساب أو هاتف) شراؤها بسعر التخفيض السريع.",
-      "clientWillSee": "سيرى الحريف ‎−{percent}% ({price}، التوصيل مشمول)",
+      "clientWillSee": "سيرى الحريف ‎−{percent}% ({price})",
+      "clientDeliveryCharge": "+ {amount} توصيل",
       "pickIntro": "اختر أولاً المنتجات التي يشملها العرض.",
       "typeFlashRule": "{max}% كحد أقصى · من ساعة إلى 72 ساعة · عدّاد تنازلي على البطاقة",
       "typeDiscountRule": "{max}% كحد أقصى · من يوم إلى 90 يوماً",
@@ -5258,7 +5261,7 @@
       "shipping": "الشحن",
       "shippingYou": "التوصيل على حسابك (شحن مجاني)",
       "shippingYouNote": "لقد عرضت شحنًا مجانيًا، لذلك تُخصم حصتك من تكلفة شركة التوصيل من أرباحك.",
-      "shippingCustomer": "تكلفة التوصيل تُضاف تلقائيًا إلى السعر المعروض، وتتحصّل على سعرك ناقص العمولة.",
+      "shippingCustomer": "تتكفّل ChooseTounsi بالتوصيل؛ تتحصّل على سعرك ناقص العمولة.",
       "shippingPlatform": "دفعته ChooseTounsi — لا يؤثر ذلك على أرباحك.",
       "shippingNone": "لم تُحتسب عليك أي تكلفة توصيل.",
       "adjustment": "تعديل",
@@ -6371,7 +6374,7 @@
     "trust": {
       "label": "تسوّق بثقة",
       "delivery": "توصيل لكل تونس",
-      "deliveryFree": "مجاني لكل تونس",
+      "deliveryFree": "في كامل تونس. تظهر معاليم التوصيل، إن وجدت، قبل تأكيد الطلب.",
       "freeCount": "{count, plural, zero {لا منتجات بتوصيل مجاني} one {منتج واحد بتوصيل مجاني} two {منتجان بتوصيل مجاني} few {# منتجات بتوصيل مجاني} many {# منتجاً بتوصيل مجاني} other {# منتج بتوصيل مجاني}}",
       "cod": "الدفع عند الاستلام",
       "codBody": "ادفع عند وصول طلبك.",

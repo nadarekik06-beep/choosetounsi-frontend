@@ -26,8 +26,10 @@ export interface ServerPrice {
   original: number; final: number; valid: boolean
   /** Seller-side reduction, percent (server figure) */
   percent?: number
-  /** What the client will see: delivery is included in the displayed price and never discounted */
+  /** What the client will see (server figures); delivery is never discounted */
   clientOriginal?: number; clientFinal?: number; clientPercent?: number
+  /** Set when this shop's delivery is charged apart */
+  clientCharge?: number
 }
 
 function useDt() {

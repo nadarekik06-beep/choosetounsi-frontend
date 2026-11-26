@@ -60,7 +60,9 @@ interface PackDetail {
   pack_price: number; original_price: number; savings: number
   discount_percent?: number
   is_active: boolean
-  /** Every product in the pack ships free (absent on older API responses). */
+  /** false: delivery_charge is added at checkout (absent on older API responses = free). */
+  free_delivery?: boolean
+  delivery_charge?: number
   seller: { id: number; name: string } | null
   items: PackItemData[]
   items_count: number
@@ -664,7 +666,7 @@ export default function PackDetailPage() {
                   {t('saveWithPct', { amount: fmt(pack.savings), pct: savingsPct })}
                 </div>
               )}
-              <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" /></div>
+              <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free={pack.free_delivery} charge={pack.delivery_charge} /></div>
             </div>
 
             {/* Pack items — variant selectors */}
@@ -761,7 +763,7 @@ export default function PackDetailPage() {
             {/* Trust badges */}
             <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #f1f5f9', overflow: 'hidden', marginBottom: 20 }}>
               {[
-                { icon: <Truck size={17} color="#198f41" />,       title: tp('freeDelivery'),  desc: tp('trustFreeDeliveryDesc') },
+                { icon: <Truck size={17} color="#198f41" />,       title: pack.free_delivery === false ? tp('trustDelivery') : tp('freeDelivery'),  desc: pack.free_delivery === false ? tp('trustDeliveryFeesDesc') : tp('trustFreeDeliveryDesc') },
                 { icon: <Shield size={17} color="#f59e0b" />,      title: tp('trustPayment'),  desc: tp('trustPaymentDesc') },
                 { icon: <CheckCircle size={17} color="#db142e" />, title: t('verifiedBundle'), desc: tp('trustSellerDesc') },
               ].map(({ icon, title, desc }) => (

@@ -1415,13 +1415,25 @@ export default function CheckoutPage() {
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#198f41' }}>−{fmt(multiItemDiscount)}</span>
                   </div>
                 )}
-                {/* Delivery is free everywhere: it is included in the displayed prices */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Truck size={13} /> {t('delivery')}
-                  </span>
-                  <FreeDeliveryValue />
-                </div>
+                {/* The server's delivery: one line per shop when any shop charges it, else "free" */}
+                {parcels.some(p => !p.is_free_delivery) ? parcels.map(p => (
+                  <div key={p.seller_id ?? 'platform'} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <Truck size={13} style={{ flexShrink: 0 }} />
+                      <span dir="auto" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tm('deliveryShop', { shop: p.seller_name || tm('thisShop') })}</span>
+                    </span>
+                    {p.is_free_delivery
+                      ? <FreeDeliveryValue />
+                      : <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', flexShrink: 0 }}>{fmt(p.delivery_fee)}</span>}
+                  </div>
+                )) : (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Truck size={13} /> {t('delivery')}
+                    </span>
+                    {quote ? <FreeDeliveryValue /> : <span style={{ fontSize: 13, color: '#94a3b8' }}>…</span>}
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 8, borderTop: '1px dashed #e5e7eb' }}>
                   <span style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{tc('total')}</span>
                   <span style={{ fontSize: 19, fontWeight: 900, color: '#db142e' }}>{summaryTotal !== null ? fmt(summaryTotal) : '…'}</span>

@@ -121,11 +121,11 @@ async function fetchServerPrices(ids: number[], discountType: 'percentage' | 'fi
     const out: Record<number, ServerPrice> = {}
     for (const row of (json?.data ?? []) as Array<{
       product_id: number; original_price: number; final_price: number; valid: boolean; discount_percent?: number
-      client_original_price?: number; client_final_price?: number; client_percent?: number
+      client_original_price?: number; client_final_price?: number; client_percent?: number; client_delivery_charge?: number
     }>) {
       out[row.product_id] = {
         original: row.original_price, final: row.final_price, valid: row.valid, percent: row.discount_percent,
-        clientOriginal: row.client_original_price, clientFinal: row.client_final_price, clientPercent: row.client_percent,
+        clientOriginal: row.client_original_price, clientFinal: row.client_final_price, clientPercent: row.client_percent, clientCharge: row.client_delivery_charge,
       }
     }
     return out
@@ -439,6 +439,9 @@ export default function PromotionModal({ promotion, prefill, onClose, onSaved }:
       original_price: base,
       final_price: sp?.clientFinal ?? base,
       discount_percent: sp?.clientPercent ?? 0,
+      // The server's delivery for this product (unknown until priced: no badge)
+      free_delivery: sp?.clientFinal != null ? !sp.clientCharge : undefined,
+      delivery_charge: sp?.clientCharge,
       promo_type: type === 'flash_sale' ? 'flash_sale' : 'promotion',
       ends_at: endsAtIso,
       primary_image_url: p.primary_image_url,
@@ -650,6 +653,7 @@ export default function PromotionModal({ promotion, prefill, onClose, onSaved }:
                       {serverPrices[p.id]?.valid && serverPrices[p.id]?.clientPercent != null && (
                         <p style={{ margin: '3px 0 0', fontSize: 11, fontWeight: 700, color: '#198f41' }}>
                           {t('clientWillSee', { percent: serverPrices[p.id]!.clientPercent!, price: dt(serverPrices[p.id]!.clientFinal ?? 0) })}
+                          {serverPrices[p.id]!.clientCharge ? ` ${t('clientDeliveryCharge', { amount: dt(serverPrices[p.id]!.clientCharge!) })}` : ''}
                         </p>
                       )}
                       {c && <p style={{ margin: '3px 0 0', fontSize: 11.5, fontWeight: 700, color: '#92400e' }}>{t('conflictPromo', { name: c.promotion.name, date: fmtIso(c.promotion.ends_at) })}</p>}

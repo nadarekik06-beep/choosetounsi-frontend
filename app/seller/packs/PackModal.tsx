@@ -58,6 +58,7 @@ const ACCEPTED_IMAGES = ['image/jpeg', 'image/png', 'image/webp']
 
 interface ClientPrices {
   pack_price: number; original_price: number; savings: number; discount_percent: number
+  free_delivery?: boolean; delivery_charge?: number
 }
 
 // ─── Wizard ───────────────────────────────────────────────────────────────────
@@ -202,6 +203,7 @@ export default function PackModal({ pack, onClose, onSaved }: PackModalProps) {
       id: 0, name: name.trim(), slug: 'preview', short_description: shortDescription.trim() || null,
       image_url: imagePreview, pack_price: client.pack_price, original_price: client.original_price,
       savings: client.savings, discount_percent: client.discount_percent, items_count: items.length,
+      free_delivery: client.free_delivery, delivery_charge: client.delivery_charge,
       available_stock: 0, category_id: null, created_at: null, seller: null,
       items: items.map((r, i) => ({ id: i, quantity: r.quantity, product: { name: r.product.name, primary_image_url: r.product.primary_image_url } })),
     }
