@@ -126,7 +126,6 @@ function Detail({ id, onChanged, onClose }: { id: number; onChanged: () => void;
             <div style={box}>
               <p style={{ ...small, color: c.text }}><strong>{t('reason')}</strong> {types.has(x.complaint_type) ? types(x.complaint_type) : x.complaint_type}{x.reason_type === 'seller_fault' ? ` · ${t('sellerFault')}` : ''}</p>
               <p style={small}>{x.description}</p>
-              <p style={small}>{x.client_name}{x.wilaya ? ` · ${x.wilaya}` : ''}</p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {x.image_urls?.map(u => (
                   <a key={u} href={u} target="_blank" rel="noreferrer">

@@ -9,6 +9,8 @@ import ChatProductCard, { CHAT_PRODUCT_CARD_CSS, type ChatLang, type ChatProduct
 import ChatStepsCard, { type ChatStep } from './chat/ChatStepsCard'
 import ChatActions, { CHAT_ACTIONS_CSS, sanitizeActions, type ChatAction } from './chat/ChatActions'
 import { useLocale, useTranslations } from 'next-intl'
+import { useExchangeInfo } from '@/hooks/useExchangeInfo'
+import { exchangeFee } from '@/lib/exchangeInfo'
 import { isLocale } from '@/i18n/config'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { API_BASE } from '@/lib/constants'
@@ -275,13 +277,16 @@ const FAQ_TREE: { group: string; questions: { id: string; actions: { key: string
   ] },
 ]
 
-function buildQuestionGroups(t: FaqTranslator): QuestionGroup[] {
+/** Answers that also state the exchange rules (added from the admin settings). */
+const EXCHANGE_ANSWERS = ['missing-damaged', 'return-order']
+
+function buildQuestionGroups(t: FaqTranslator, exchangeNote = ''): QuestionGroup[] {
   return FAQ_TREE.map(g => ({
     title: t(`groups.${g.group}`),
     questions: g.questions.map(q => ({
       id:       q.id,
       label:    t(`q.${q.id}.label`),
-      response: t(`q.${q.id}.response`),
+      response: t(`q.${q.id}.response`) + (exchangeNote && EXCHANGE_ANSWERS.includes(q.id) ? ` ${exchangeNote}` : ''),
       actions:  q.actions.map(a => ({ label: t(`a.${a.key}`), href: a.href })),
     })),
   }))
@@ -604,7 +609,11 @@ function Bubble({ msg, onRetry, onQuickReply, onNavigate, onOpenCart, busy }: { 
 ───────────────────────────────────────────────────────────── */
 function QuestionMenu({ onSelect }: { onSelect: (q: Question) => void }) {
   const t = useTranslations('chat.faq')
-  const QUESTION_GROUPS = buildQuestionGroups(t)
+  const locale = useLocale()
+  const rules = useExchangeInfo()
+  const exchangeNote = !rules?.enabled ? '' : t('exchange.line', { hours: rules.window_hours, fee: exchangeFee(rules.exchange_fee, locale) })
+    + (rules.waive_fee_seller_fault ? ` ${t('exchange.free')}` : '')
+  const QUESTION_GROUPS = buildQuestionGroups(t, exchangeNote)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
 
   return (

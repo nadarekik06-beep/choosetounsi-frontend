@@ -17,7 +17,9 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { isAuthenticated } from '@/lib/auth'
 import ComplaintForm from '@/app/components/ComplaintForm'
-import { useTranslations } from 'next-intl'
+import { useExchangeInfo } from '@/hooks/useExchangeInfo'
+import { exchangeFee } from '@/lib/exchangeInfo'
+import { useLocale, useTranslations } from 'next-intl'
 
 const RED   = '#db142e'
 const GREEN = '#198f41'
@@ -25,6 +27,8 @@ const GREEN = '#198f41'
 export default function NewComplaintPage() {
   const t            = useTranslations('complaints')
   const tc           = useTranslations('common')
+  const locale       = useLocale()
+  const exchange     = useExchangeInfo()
   const router       = useRouter()
   const searchParams = useSearchParams()
   const preOrderId   = searchParams.get('order_id')
@@ -93,6 +97,10 @@ export default function NewComplaintPage() {
                 </p>
                 <p style={{ fontSize: 12, color: '#3b82f6', margin: 0, lineHeight: 1.6 }}>
                   {t.rich('policyBody', { b: c => <strong>{c}</strong> })}
+                  {exchange?.enabled && (
+                    <> {t.rich('policyExchange', { hours: exchange.window_hours, fee: exchangeFee(exchange.exchange_fee, locale), b: c => <strong>{c}</strong> })}
+                      {exchange.waive_fee_seller_fault ? ` ${t('policyExchangeFree')}` : ''}</>
+                  )}
                 </p>
               </div>
             </div>

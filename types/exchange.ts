@@ -13,6 +13,25 @@ export interface ExchangeMarker {
   new_label: string | null
 }
 
+/** Public rules in force (GET /api/exchange-info). */
+export interface ExchangeInfo {
+  enabled: boolean
+  window_hours: number
+  exchange_fee: number
+  waive_fee_seller_fault: boolean
+  refund_window_hours: number
+  min_photos: number
+  max_photos: number
+}
+
+/** An order with something exchangeable now (the general form's list). */
+export interface ExchangeableOrder {
+  id: number
+  order_number: string
+  delivered_at: string
+  hours_left: number
+}
+
 export interface ExchangeItem {
   order_item_id: number
   name: string

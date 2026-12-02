@@ -12,6 +12,8 @@ import { complaintApi } from '@/lib/complaintApi'
 import type { AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, ReturnPolicyInfo } from '@/types/complaint'
 import ComplaintRequestForm from '@/app/components/returns/ComplaintRequestForm'
 import NeedHelp from '@/app/components/NeedHelp'
+import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
+import type { ExchangeableOrder, ExchangeInfo } from '@/types/exchange'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
@@ -34,6 +36,7 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
   const { date } = useFormat()
 
   const [orders,      setOrders]      = useState<EligibleOrder[]>([])
+  const [exchange,    setExchange]    = useState<(ExchangeInfo & { orders: ExchangeableOrder[] }) | null>(null)
   const [fees,        setFees]        = useState<AfterSaleFees | null>(null)
   const [sellerFault, setSellerFault] = useState<ComplaintType[] | undefined>(undefined)
   const [policy,      setPolicy]      = useState<ReturnPolicyInfo | null>(null)
@@ -48,13 +51,19 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
         setFees(res.after_sale_fees ?? null)
         setSellerFault(res.seller_fault_types)
         setPolicy(res.policy ?? null)
-        if (res.data.length === 0) setNoEligible(true)
+        setExchange(res.exchange ?? null)
+        if (res.data.length === 0 && !res.exchange?.orders.length) setNoEligible(true)
       })
       .catch(() => setNoEligible(true))
       .finally(() => setLoading(false))
   }, [])
 
   const order = orders.find(o => o.id === orderId) ?? null
+  // Refund period over (or nothing left to return) but the exchange window is still open
+  const exchangeOnly = (exchange?.orders ?? []).filter(x => !orders.some(o => o.id === x.id))
+  const swap = exchangeOnly.find(o => o.id === orderId) ?? null
+  const shown = order ?? swap
+  const exchangeHint = exchange?.enabled ? t.rich('noEligibleExchange', { hours: exchange.window_hours, b: c => <strong>{c}</strong> }) : null
 
   if (!loading && noEligible) {
     return (
@@ -66,7 +75,7 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
         }}>📦</div>
         <p style={{ fontSize: 16, fontWeight: 900, color: TEXT, margin: '0 0 10px' }}>{t('noEligibleTitle')}</p>
         <p style={{ fontSize: 13, color: TEXT_SEC, maxWidth: 320, margin: '0 auto 24px', lineHeight: 1.7 }}>
-          {t.rich('noEligibleBody', { b: c => <strong>{c}</strong> })}
+          {t.rich('noEligibleBody', { b: c => <strong>{c}</strong> })} {exchangeHint}
         </p>
         {onCancel && (
           <button onClick={onCancel} style={{
@@ -96,8 +105,8 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
         ) : prefilledOrderId ? (
           <div style={{ ...field, display: 'flex', alignItems: 'center', gap: 10, color: TEXT_SEC, background: '#f1f5f9' }}>
             <span style={{ fontSize: 10, padding: '2px 7px', borderRadius: 5, background: '#e2e8f0', color: MUTED, fontWeight: 800 }}>{t('locked')}</span>
-            {order
-              ? t('orderWithDate', { number: order.order_number, date: date(order.delivered_at, 'medium') || order.delivered_at })
+            {shown
+              ? t('orderWithDate', { number: shown.order_number, date: date(shown.delivered_at, 'medium') || shown.delivered_at })
               : t('orderN', { number: prefilledOrderId })}
           </div>
         ) : (
@@ -109,6 +118,11 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
                 #{o.order_number} · {date(o.delivered_at, 'medium') || o.delivered_at} · {t('hoursLeft', { hours: o.hours_left })}
               </option>
             ))}
+            {exchangeOnly.map(o => (
+              <option key={o.id} value={o.id}>
+                #{o.order_number} · {date(o.delivered_at, 'medium') || o.delivered_at} · {t('exchangeHoursLeft', { hours: o.hours_left })}
+              </option>
+            ))}
           </select>
         )}
         {order && (
@@ -117,6 +131,14 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
           </p>
         )}
       </section>
+
+      {swap && (
+        <>
+          <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#b45309' }}>{t('exchangeOnly')}</p>
+          <ExchangeFlow key={swap.id} orderId={swap.id} />
+          <NeedHelp orderNumber={swap.order_number} />
+        </>
+      )}
 
       {order && (
         // key: a new order starts a fresh form

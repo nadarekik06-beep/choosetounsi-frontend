@@ -7,7 +7,7 @@ import type {
   AfterSaleFees, BuyerComplaint, ClosedReturnOrder, Complaint, ComplaintFormPayload, ComplaintType, EligibleOrder, RefundPreview, ReturnPolicyInfo,
 } from '@/types/complaint'
 import { API_BASE } from '@/lib/constants'
-import type { ExchangeChoice, ExchangeItems, ExchangeQuote, ExchangeSubmit, ExchangeSuggestions } from '@/types/exchange'
+import type { ExchangeableOrder, ExchangeChoice, ExchangeInfo, ExchangeItems, ExchangeQuote, ExchangeSubmit, ExchangeSuggestions } from '@/types/exchange'
 
 
 function getToken(): string | null {
@@ -87,6 +87,8 @@ function buyerComplaintClient(base: '/client' | '/guest', headers: Headers) {
     getEligibleOrders: () =>
       jsonRequest<{
         success: boolean; window_hours: number; window_days: number; return_shipping_fee: number; data: EligibleOrder[]
+        /** Exchange rules and the orders exchangeable now (their window is the admin's, not window_hours) */
+        exchange?: ExchangeInfo & { orders: ExchangeableOrder[] }
         /** Per parcel size; one fee per shop parcel, at its largest size */
         after_sale_fees?: AfterSaleFees
         seller_fault_types?: ComplaintType[]

@@ -15,8 +15,6 @@ export interface SellerExchange {
   reason_type: 'client' | 'seller_fault'
   new_item: { label: string; image_url: string | null; same_item: boolean; preparation_days: number | null }
   old_item: { label: string; image_url: string | null }
-  client_name: string | null
-  wilaya: string | null
   can_prepare: boolean
   awaiting_admin: boolean
   can_confirm_return: boolean

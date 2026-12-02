@@ -1505,7 +1505,8 @@
     },
     "shippingSeller": "✓ Return shipping is paid by the shop for this reason.",
     "shippingClient": "Return shipping ({fee} DT) is deducted from your refund for this reason.",
-    "track": "Track my return"
+    "track": "Track my return",
+    "next4Exchange": "You can then report a problem: refund within 48 hours, exchange within {hours} hours."
   },
   "complaints": {
     "metaTitle": "My returns",
@@ -1529,7 +1530,7 @@
     "rejectionReason": "Rejection reason",
     "filedOn": "Filed on {date}",
     "policyTitle": "Returns & exchanges",
-    "policyBody": "Within <b>48 hours</b> of delivery, for the whole order or some items, with at least one photo. <b>Return</b>: refund (in cash by the delivery agent for cash-on-delivery orders). <b>Exchange</b>: another item from the same shop of equal or higher value, delivered by the delivery agent who collects the old one. Wrong or defective item: no exchange fees.",
+    "policyBody": "At least one photo is needed. <b>Return</b>, within <b>48 hours</b> of delivery, for the whole order or some items: refund (in cash by the delivery agent for cash-on-delivery orders).",
     "successTitle": "Request sent!",
     "successBody": "The shop has <b>48 hours</b> to answer, then ChooseTounsi validates and organises the courier.",
     "successNotice": "You will be notified (app + e-mail) at every step until the refund.",
@@ -1589,7 +1590,9 @@
     },
     "newMetaTitle": "Request a return",
     "items": "Returned item(s)",
-    "qty": "Qty: {count}"
+    "qty": "Qty: {count}",
+    "policyExchange": "<b>Exchange</b>, within <b>{hours} hours</b>: any item in stock from the same shop at the same price or higher. You pay the difference and a {fee} exchange fee in cash to the delivery agent.",
+    "policyExchangeFree": "No exchange fee for a wrong or defective item."
   },
   "complaintForm": {
     "qty": "Qty: {count}",
@@ -1645,7 +1648,10 @@
       "submit": "Failed to submit. Please try again."
     },
     "shippingSeller": "✓ Wrong or defective item: return shipping is paid by the shop.",
-    "shippingClient": "Change of mind: return shipping ({fee} DT) is deducted from your refund."
+    "shippingClient": "Change of mind: return shipping ({fee} DT) is deducted from your refund.",
+    "noEligibleExchange": "An exchange is possible within <b>{hours} hours</b> of delivery.",
+    "exchangeHoursLeft": "exchange: {hours}h left",
+    "exchangeOnly": "The refund period is over for this order: an exchange is still possible."
   },
   "favorites": {
     "metaTitle": "My favorites",
@@ -1962,7 +1968,7 @@
         },
         "missing-damaged": {
           "label": "Order missing / damaged / incorrect",
-          "response": "We sincerely apologise. Request a return within 48 hours of delivery: choose the items, the reason (wrong product, size, color, damaged…), describe the problem and add a photo. Want another item? Simply place a new order."
+          "response": "We sincerely apologise. Request a return within 48 hours of delivery: choose the items, the reason (wrong product, size, color, damaged…), describe the problem and add a photo."
         },
         "return-order": {
           "label": "How can I return my order?",
@@ -2008,6 +2014,10 @@
         "resetPassword": "🔑 Reset password",
         "contactPage": "📝 Contact page",
         "whatsapp": "💬 WhatsApp"
+      },
+      "exchange": {
+        "line": "Exchange: within {hours} hours of delivery, for any item in stock from the same shop at the same price or higher, unused and in its original packaging. You pay the price difference plus a {fee} exchange fee in cash to the delivery agent.",
+        "free": "No exchange fee if the item is wrong or defective."
       }
     }
   },
@@ -7050,7 +7060,7 @@
       "unused": "Please confirm the item is new, unworn and still has its tags.",
       "photoRange": "Add {min} to {max} photos of the item."
     },
-    "promise": "Easy exchange within 48h. Refund if the product is defective, not as described, or if the exchange is impossible.",
+    "promise": "Easy exchange within {hours}h. Refund if the product is defective, not as described, or if the exchange is impossible.",
     "policyLink": "Exchange and refund policy",
     "recommended": "Recommended",
     "refund": "Refund",

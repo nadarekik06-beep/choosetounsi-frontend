@@ -1505,7 +1505,8 @@
     },
     "shippingSeller": "✓ Pour ce motif, les frais de retour sont payés par la boutique.",
     "shippingClient": "Pour ce motif, les frais de retour ({fee} DT) sont déduits de votre remboursement.",
-    "track": "Suivre mon retour"
+    "track": "Suivre mon retour",
+    "next4Exchange": "Vous pourrez alors signaler un problème : remboursement sous 48 h, échange sous {hours} h."
   },
   "complaints": {
     "metaTitle": "Mes retours",
@@ -1529,7 +1530,7 @@
     "rejectionReason": "Motif du refus",
     "filedOn": "Déposée le {date}",
     "policyTitle": "Retours et échanges",
-    "policyBody": "Dans les <b>48 heures</b> après la livraison, pour toute la commande ou certains articles, avec au moins une photo. <b>Retour</b> : remboursement (en espèces par le livreur si paiement à la livraison). <b>Échange</b> : un autre article de la même boutique, de valeur égale ou supérieure, apporté par le livreur qui reprend l’ancien. Article non conforme ou défectueux : aucuns frais d’échange.",
+    "policyBody": "Au moins une photo est demandée. <b>Retour</b>, dans les <b>48 heures</b> après la livraison, pour toute la commande ou certains articles : remboursement (en espèces par le livreur si paiement à la livraison).",
     "successTitle": "Demande envoyée !",
     "successBody": "La boutique a <b>48 heures</b> pour répondre, puis ChooseTounsi valide et organise le passage du livreur.",
     "successNotice": "Vous serez prévenu(e) (appli + e-mail) à chaque étape jusqu'au remboursement.",
@@ -1589,7 +1590,9 @@
     },
     "newMetaTitle": "Demander un retour",
     "items": "Article(s) retourné(s)",
-    "qty": "Qté : {count}"
+    "qty": "Qté : {count}",
+    "policyExchange": "<b>Échange</b>, dans les <b>{hours} heures</b> : tout article en stock de la même boutique, au même prix ou plus cher. Vous payez la différence et {fee} de frais d’échange en espèces au livreur.",
+    "policyExchangeFree": "Aucuns frais d’échange pour un article erroné ou défectueux."
   },
   "complaintForm": {
     "qty": "Qté : {count}",
@@ -1645,7 +1648,10 @@
       "submit": "L'envoi a échoué. Veuillez réessayer."
     },
     "shippingSeller": "✓ Article non conforme ou défectueux : les frais de retour sont payés par la boutique.",
-    "shippingClient": "Changement d'avis : les frais de retour ({fee} DT) sont déduits de votre remboursement."
+    "shippingClient": "Changement d'avis : les frais de retour ({fee} DT) sont déduits de votre remboursement.",
+    "noEligibleExchange": "Un échange est possible dans les <b>{hours} heures</b> suivant la livraison.",
+    "exchangeHoursLeft": "échange : {hours} h restantes",
+    "exchangeOnly": "Le délai de remboursement est passé pour cette commande : un échange reste possible."
   },
   "favorites": {
     "metaTitle": "Mes favoris",
@@ -1962,7 +1968,7 @@
         },
         "missing-damaged": {
           "label": "Commande manquante / endommagée / incorrecte",
-          "response": "Toutes nos excuses. Demandez un retour dans les 48 heures suivant la livraison : choisissez les articles, le motif (mauvais produit, taille, couleur, endommagé…), décrivez le problème et ajoutez une photo. Vous voulez un autre article ? Repassez simplement commande."
+          "response": "Toutes nos excuses. Demandez un retour dans les 48 heures suivant la livraison : choisissez les articles, le motif (mauvais produit, taille, couleur, endommagé…), décrivez le problème et ajoutez une photo."
         },
         "return-order": {
           "label": "Comment retourner ma commande ?",
@@ -2008,6 +2014,10 @@
         "resetPassword": "🔑 Réinitialiser le mot de passe",
         "contactPage": "📝 Page Contact",
         "whatsapp": "💬 WhatsApp"
+      },
+      "exchange": {
+        "line": "Échange : dans les {hours} heures après la livraison, contre tout article en stock de la même boutique au même prix ou plus cher, article inutilisé et dans son emballage d’origine. Vous payez la différence de prix et {fee} de frais d’échange en espèces au livreur.",
+        "free": "Aucuns frais d’échange si l’article est erroné ou défectueux."
       }
     }
   },
@@ -7050,7 +7060,7 @@
       "unused": "Confirmez que l’article est neuf, non porté et avec ses étiquettes.",
       "photoRange": "Ajoutez {min} à {max} photos de l’article."
     },
-    "promise": "Échange facile sous 48h. Remboursement si le produit est défectueux, non conforme ou si l’échange est impossible.",
+    "promise": "Échange facile sous {hours} h. Remboursement si le produit est défectueux, non conforme ou si l’échange est impossible.",
     "policyLink": "Politique d’échange et de remboursement",
     "recommended": "Recommandé",
     "refund": "Remboursement",

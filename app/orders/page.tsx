@@ -74,6 +74,8 @@ interface OrderItem {
   ordered_quantity?: number            // as bought (quantity = kept after refunded returns)
   returned_quantity?: number
   return_state?: 'returned' | 'partially_returned' | null
+  /** The admin's exchange window is still open on this line */
+  exchange_open?: boolean
   /** Smart exchange of this line, when there is one */
   exchange?: import('@/types/exchange').ExchangeMarker | null
 }
@@ -441,7 +443,7 @@ function ItemRow({ item, groupStatus, reviewed, onRate, onExchange }: {
           <a href={`/complaints?id=${item.exchange.complaint_id}`} style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 800, color: item.exchange.exchanged ? '#198f41' : '#1d4ed8', textDecoration: 'none' }}>
             🔁 {tx(`marker.${item.exchange.exchanged ? 'exchanged' : 'pending'}`, { ref: item.exchange.reference })}
           </a>
-        ) : isDelivered && !isReturned && (
+        ) : isDelivered && !isReturned && item.exchange_open && (
           <button type="button" onClick={() => onExchange(item)}
             style={{ marginTop: 6, minHeight: 36, padding: '6px 12px', borderRadius: 8, border: '1.5px solid rgba(219,20,46,0.3)', background: '#fff', color: '#db142e', fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
             🔁 {tx('itemButton')}

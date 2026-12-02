@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, CheckCircle, Clock } from 'lucide-react'
 import NeedHelp from '@/app/components/NeedHelp'
+import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { guestComplaintApi } from '@/lib/complaintApi'
 import type { AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, ReturnPolicyInfo } from '@/types/complaint'
@@ -28,6 +29,7 @@ interface Props {
 export default function GuestReturns({ token, orderNumber, canRequest, returnsCount }: Props) {
   const t  = useTranslations('orderTrack')
   const tx = useTranslations('exchange')
+  const tf = useTranslations('complaintForm')
   const api = useMemo(() => guestComplaintApi(token), [token])
 
   const [loading, setLoading]       = useState(true)
@@ -39,6 +41,8 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
   const [formOpen, setFormOpen]     = useState(false)
   const [submitted, setSubmitted]   = useState(false)
   const [exchangeFiled, setExchangeFiled] = useState(false)
+  /** The order id while its exchange window is open */
+  const [exchangeOrder, setExchangeOrder] = useState<number | null>(null)
 
   // State is only written after the requests (first render already shows the loader)
   const load = useCallback(async () => {
@@ -54,6 +58,7 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
         setSellerFault(elig.seller_fault_types)
         setPolicy(elig.policy ?? null)
         setEligible(elig.data?.[0] ?? null)
+        setExchangeOrder(elig.exchange?.orders[0]?.id ?? null)
       }
     } catch { /* the section stays empty; WhatsApp help remains */ }
     setLoading(false)
@@ -93,7 +98,15 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
         <div>{complaints.map(c => <ComplaintCard key={c.id} complaint={c} api={api} />)}</div>
       )}
 
-      {!loading && canRequest && !formOpen && (eligible ? (
+      {/* Refund period over, exchange window still open */}
+      {!loading && canRequest && !eligible && exchangeOrder && (
+        <>
+          <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#b45309' }}>{tf('exchangeOnly')}</p>
+          <ExchangeFlow orderId={exchangeOrder} api={api} onSubmitted={() => setExchangeFiled(true)} />
+        </>
+      )}
+
+      {!loading && canRequest && !formOpen && (eligible || !exchangeOrder) && (eligible ? (
         <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>{t('view.requestReturnBody')}</p>
           {eligible.days_left > 0 && (

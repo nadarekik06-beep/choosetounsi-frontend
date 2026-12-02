@@ -17,6 +17,7 @@ import { complaintApi } from '@/lib/complaintApi'
 import ComplaintRequestForm from '@/app/components/returns/ComplaintRequestForm'
 import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
 import NeedHelp from '@/app/components/NeedHelp'
+import { useExchangeInfo } from '@/hooks/useExchangeInfo'
 
 const RED     = '#db142e'
 const GREEN   = '#198f41'
@@ -53,6 +54,8 @@ export default function ComplaintModal({
   const [sellerFault,   setSellerFault]   = useState<ComplaintType[] | undefined>(undefined)
   const [policy,        setPolicy]        = useState<ReturnPolicyInfo | null>(null)
   const [closedReason,  setClosedReason]  = useState<string | null>(null)
+  const [exchangeOpen,  setExchangeOpen]  = useState(false)
+  const exchangeInfo = useExchangeInfo()
   const hoursLeft = eligibleOrder?.hours_left ?? null
 
   const isEligible      = orderStatuses.some(s => ELIGIBLE_STATUSES.includes(s))
@@ -71,6 +74,7 @@ export default function ComplaintModal({
       setPolicy(json.policy ?? null)
       setClosedReason((json.closed_orders ?? []).find(o => o.id === orderId)?.closed_reason ?? null)
       setEligibleOrder((json.data ?? []).find(o => o.id === orderId) ?? null)
+      setExchangeOpen(!!json.exchange?.orders.some(o => o.id === orderId))
     } catch {
       // Non-critical
     } finally {
@@ -94,7 +98,7 @@ export default function ComplaintModal({
   useEffect(() => {
     if (!isOpen) {
       const t = setTimeout(() => {
-        setSuccess(false); setCreatedId(null); setEligibleOrder(null)
+        setSuccess(false); setCreatedId(null); setEligibleOrder(null); setExchangeOpen(false)
       }, 350)
       return () => clearTimeout(t)
     }
@@ -379,7 +383,7 @@ export default function ComplaintModal({
                   { icon: '📦', text: t('next1') },
                   { icon: '🚴', text: t('next2') },
                   { icon: '✅', text: t('next3') },
-                  { icon: '🛡️', text: t('next4') },
+                  { icon: '🛡️', text: exchangeInfo?.enabled ? t('next4Exchange', { hours: exchangeInfo.window_hours }) : t('next4') },
                 ].map((step, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: i < 3 ? 8 : 0 }}>
                     <span style={{ fontSize: 14, lineHeight: 1.5, flexShrink: 0 }}>{step.icon}</span>
@@ -429,11 +433,18 @@ export default function ComplaintModal({
                     <BrandLoader variant="inline" size={14} style={{ color: RED }} />
                     {t('loadingItems')}
                   </div>
+                ) : !eligibleOrder && exchangeOpen ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: '#b45309' }}>{tf('exchangeOnly')}</p>
+                    <ExchangeFlow orderId={orderId} />
+                    <NeedHelp orderNumber={orderNumber} />
+                  </div>
                 ) : !eligibleOrder ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.65, margin: 0 }}>
                       {closedReason && <strong style={{ display: 'block', color: '#b45309', marginBottom: 6 }}>⏱ {closedReason}</strong>}
                       {tf.rich('noEligibleBody', { b: c => <strong style={{ color: '#374151' }}>{c}</strong> })}
+                      {exchangeInfo?.enabled && <> {tf.rich('noEligibleExchange', { hours: exchangeInfo.window_hours, b: c => <strong style={{ color: '#374151' }}>{c}</strong> })}</>}
                     </p>
                     <NeedHelp orderNumber={orderNumber} />
                   </div>

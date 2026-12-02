@@ -28,6 +28,7 @@ import ReturnItemsPicker, { returnLines } from '@/app/components/returns/ReturnI
 import ProofPhotosInput from '@/app/components/returns/ProofPhotosInput'
 import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
 import NeedHelp from '@/app/components/NeedHelp'
+import { useExchangeInfo } from '@/hooks/useExchangeInfo'
 import BrandLoader from '@/components/brand/BrandLoader'
 
 const RED       = '#db142e'
@@ -74,6 +75,7 @@ export default function ComplaintRequestForm({
   order, fees, sellerFaultTypes = SELLER_FAULT_TYPES, layout = 'page', onSubmitted, onCancel, api = complaintApi, policy = null, onExchangeFiled,
 }: ComplaintRequestFormProps) {
   const t = useTranslations('complaintRequest')
+  const rules = useExchangeInfo()
   const drawer = layout === 'drawer'
   const v2 = !!policy?.v2
   const minPhotos = v2 ? (policy?.min_photos ?? 2) : 1
@@ -252,9 +254,9 @@ export default function ComplaintRequestForm({
         </div>
       )}
 
-      {v2 && (
+      {v2 && rules?.enabled && (
         <p style={{ margin: 0, padding: '10px 14px', borderRadius: 10, background: 'rgba(79,70,229,0.06)', border: '1px solid rgba(79,70,229,0.2)', fontSize: 12.5, fontWeight: 700, color: INDIGO, lineHeight: 1.5 }}>
-          🔁 {t('promise')} <Link href="/returns-policy" style={{ color: INDIGO, textDecoration: 'underline', fontWeight: 800 }}>{t('policyLink')}</Link>
+          🔁 {t('promise', { hours: rules.window_hours })} <Link href="/returns-policy" style={{ color: INDIGO, textDecoration: 'underline', fontWeight: 800 }}>{t('policyLink')}</Link>
         </p>
       )}
 
