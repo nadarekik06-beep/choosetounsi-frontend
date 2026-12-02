@@ -231,6 +231,7 @@ function OrderItemCard({ item, dark, border, textMain, textMuted, bgSub }: {
   item: OrderItem; dark: boolean; border: string; textMain: string; textMuted: string; bgSub: string;
 }) {
   const t = useTranslations('seller.orders');
+  const tx = useTranslations('exchange');
   const tm = useTranslations('deliveryEstimate');
   const { dt, bare } = useDt();
   const { currency } = useFormat();
@@ -267,6 +268,11 @@ function OrderItemCard({ item, dark, border, textMain, textMuted, bgSub }: {
             </span>
           ) : null}
           {item.item_status === 'returned' && <span style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'rgba(219,20,46,0.15)', color: '#db142e', border: '1px solid rgba(219,20,46,0.35)' }}>{t('returned')}</span>}
+          {item.exchange && (
+            <a href={`/seller/exchanges?id=${item.exchange.complaint_id}`} onClick={e => e.stopPropagation()} style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'rgba(99,102,241,0.12)', color: ink('#6366f1', dark), border: '1px solid rgba(99,102,241,0.35)', textDecoration: 'none' }}>
+              {tx(item.exchange.exchanged ? 'marker.exchanged' : 'marker.pending', { ref: item.exchange.reference })}
+            </a>
+          )}
           {item.item_status === 'partially_returned' && <span style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: 'rgba(217,70,239,0.15)', color: ink('#d946ef', dark), border: '1px solid rgba(217,70,239,0.35)' }}>{t('returnedQty', { count: item.returned_quantity ?? 0 })}</span>}
         </div>
 

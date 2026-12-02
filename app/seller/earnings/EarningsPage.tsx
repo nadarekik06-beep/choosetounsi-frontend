@@ -288,6 +288,15 @@ export default function EarningsPage() {
                       </p>
                     </div>
 
+                    {/* Exchange price differences to be paid with the next settlement */}
+                    {Number(kpis.pending_credits ?? 0) > 0 && (
+                      <div style={{ background: cardBg, border: '1px solid #10b98128', borderRadius: 14, padding: '16px 18px' }}>
+                        <span style={{ display: 'block', fontSize: 9, fontWeight: 800, color: textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>{t('kpi.exchangeCredits')}</span>
+                        <p style={{ fontSize: 18, fontWeight: 900, color: ink('#10b981', dark), margin: '0 0 6px' }}>{fmt(kpis.pending_credits ?? 0)}</p>
+                        <p style={{ fontSize: 9, color: textMuted, margin: 0, lineHeight: 1.5 }}>{t('kpi.exchangeCreditsNote')}</p>
+                      </div>
+                    )}
+
                     {/* Return debits not settled yet (refunds after a payout, return shipping) */}
                     {Number(kpis.pending_deductions ?? 0) !== 0 && (
                       <div style={{ background: cardBg, border: '1px solid #ef444428', borderRadius: 14, padding: '16px 18px' }}>

@@ -4,13 +4,15 @@
  * The after-sale request form, shared by /complaints/new (ComplaintForm) and
  * the drawer opened from an order (ComplaintModal) so the two never diverge.
  *
- *   1. Return (refund) or Exchange (another size / color of the same product)
- *   2. Which items (whole order or items × quantity) — exchange: the
- *      replacement of each line, from in-stock variants at the same price
- *   3. Reason → who pays: the shop when it is at fault, else the client
- *   4. The fee, shown before confirming: one per shop parcel at its largest
- *      size — return: deducted from the refund; exchange: cash to the courier
- *   5. Description + proof photos, submit
+ * First: Exchange or Return (refund).
+ *   Exchange → ExchangeFlow (item, reason, replacement from the same shop,
+ *   summary, confirmation); hidden when exchanges are switched off.
+ *   Return:
+ *   1. Which items (whole order or items × quantity)
+ *   2. Reason → who pays: the shop when it is at fault, else the client
+ *   3. The fee, deducted from the refund, shown before confirming
+ *   4. Description + proof photos, submit
+ * "Need help?" closes both.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -18,12 +20,14 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { complaintApi, type BuyerComplaintClient } from '@/lib/complaintApi'
 import type {
-  AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, EligibleOrderItem, ParcelSize, PolicyReason, ReasonOptions,
+  AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, ParcelSize, PolicyReason, ReasonOptions,
   RefundPreview, ResolutionType, ReturnPolicyInfo,
 } from '@/types/complaint'
 import { SELLER_FAULT_TYPES } from '@/types/complaint'
 import ReturnItemsPicker, { returnLines } from '@/app/components/returns/ReturnItemsPicker'
 import ProofPhotosInput from '@/app/components/returns/ProofPhotosInput'
+import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
+import NeedHelp from '@/app/components/NeedHelp'
 import BrandLoader from '@/components/brand/BrandLoader'
 
 const RED       = '#db142e'
@@ -62,10 +66,12 @@ export interface ComplaintRequestFormProps {
   api?:              BuyerComplaintClient
   /** Exchange-first policy (from eligible-orders): when v2 is on the form follows the server's options */
   policy?:           ReturnPolicyInfo | null
+  /** An exchange was filed (its confirmation stays on screen) */
+  onExchangeFiled?:  () => void
 }
 
 export default function ComplaintRequestForm({
-  order, fees, sellerFaultTypes = SELLER_FAULT_TYPES, layout = 'page', onSubmitted, onCancel, api = complaintApi, policy = null,
+  order, fees, sellerFaultTypes = SELLER_FAULT_TYPES, layout = 'page', onSubmitted, onCancel, api = complaintApi, policy = null, onExchangeFiled,
 }: ComplaintRequestFormProps) {
   const t = useTranslations('complaintRequest')
   const drawer = layout === 'drawer'
@@ -78,7 +84,6 @@ export default function ComplaintRequestForm({
   const [unused,       setUnused]       = useState(false)
   const [returnAll,    setReturnAll]    = useState(true)
   const [quantities,   setQuantities]   = useState<Record<number, number>>({})
-  const [replacements, setReplacements] = useState<Record<number, number>>({})
   const [type,         setType]         = useState<ComplaintType | ''>('')
   const [otherReason,  setOtherReason]  = useState('')
   const [description,  setDescription]  = useState('')
@@ -87,14 +92,18 @@ export default function ComplaintRequestForm({
   const [errors,       setErrors]       = useState<Record<string, string>>({})
   const [serverError,  setServerError]  = useState('')
 
-  const exchange = resolution === 'exchange'
+  // Exchanges switched off by the admin: the option is not shown at all
+  const [exchangeOn, setExchangeOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    let stale = false
+    api.exchange.items(order.id)
+      .then(r => { if (!stale) { setExchangeOn(r.data.enabled); if (!r.data.enabled) setResolution('return_refund') } })
+      .catch(() => { if (!stale) setExchangeOn(true) })
+    return () => { stale = true }
+  }, [api, order.id])
+  const exchange = resolution === 'exchange' && exchangeOn !== false
   const lines    = returnLines(order.items, returnAll, quantities)
   const chosen   = order.items.filter(i => lines.some(l => l.order_item_id === i.id))
-
-  /** Exchange: what each chosen line can become, and lines that can't be exchanged at all. */
-  const canExchange = (i: EligibleOrderItem) => !!i.exchange_same_product || (i.exchange_options?.length ?? 0) > 0
-  const blocked     = exchange ? chosen.filter(i => !canExchange(i)) : []
-  const missing     = exchange ? chosen.filter(i => canExchange(i) && !i.exchange_same_product && !replacements[i.id]) : []
 
   // ── Fee: one per shop parcel (seller_order), at its largest size ─────────
   const fee = useMemo(() => {
@@ -107,18 +116,18 @@ export default function ComplaintRequestForm({
       if (!prev || SIZE_RANK[size] > SIZE_RANK[prev]) parcels.set(key, size)
     }
     let total = 0
-    parcels.forEach(size => { total += exchange ? fees[size].exchange : fees[size].return })
+    parcels.forEach(size => { total += fees[size].return })
     const items = lines.reduce((s, l) => {
       const i = order.items.find(x => x.id === l.order_item_id)
       return s + l.quantity * (i?.paid_unit_price ?? i?.unit_price ?? 0)
     }, 0)
     return { total: round3(total), parcels: parcels.size, items: round3(items) }
-  }, [fees, chosen, lines, exchange, order.items])
+  }, [fees, chosen, lines, order.items])
 
   // The refund is the server's figure (delivery is included in the prices, so it is not a
   // sum of unit prices). The local estimate above only shows if the preview cannot be reached.
   const previewType = type || (v2 ? 'changed_mind' : 'damaged_product')
-  const previewKey = (v2 || !exchange) && lines.length > 0
+  const previewKey = !exchange && lines.length > 0
     ? JSON.stringify([order.id, previewType, v2 ? resolution : '', returnAll, lines.map(l => [l.order_item_id, l.quantity])])
     : ''
   const [preview, setPreview] = useState<({ key: string } & RefundPreview) | null>(null)
@@ -158,14 +167,11 @@ export default function ComplaintRequestForm({
   const validate = (): boolean => {
     const e: Record<string, string> = {}
     if (lines.length === 0) e.items = t('errors.items')
-    else if (blocked.length) e.items = t('errors.noOption', { item: blocked[0].product_name })
-    else if (missing.length) e.items = t('errors.replacement', { item: missing[0].product_name })
     if (!type) e.type = t('errors.type')
     if (type === 'other' && !otherReason.trim()) e.other = t('errors.specify')
     if (description.trim().length < MIN_CHARS) e.description = t('charsNeeded', { count: MIN_CHARS - description.trim().length })
     if (v2 && opts?.disabled) e.type = opts.disabled_reason ?? t('errors.type')
-    else if (v2 && opts && exchange && !opts.exchange_allowed) e.type = t('exchangeUnavailable')
-    else if (v2 && opts && !exchange && !opts.refund_allowed) e.type = opts.refund_note ?? t('refundNotAllowed')
+    else if (v2 && opts && !opts.refund_allowed) e.type = opts.refund_note ?? t('refundNotAllowed')
     if (v2 && opts?.unused_required && !unused) e.unused = t('errors.unused')
     if (v2 ? (photos.length < minPhotos || photos.length > maxPhotos) : photos.length === 0) e.photos = v2 ? t('errors.photoRange', { min: minPhotos, max: maxPhotos }) : t('errors.photo')
     setErrors(e)
@@ -187,9 +193,9 @@ export default function ComplaintRequestForm({
         other_reason:    type === 'other' ? otherReason.trim() : undefined,
         description:     description.trim(),
         images:          photos,
-        return_all:      !exchange && returnAll,
+        return_all:      returnAll,
         item_unused_confirmed: v2 && type === 'changed_mind' ? unused : undefined,
-        items:           lines.map(l => ({ ...l, replacement_variant_id: exchange ? replacements[l.order_item_id] ?? null : undefined })),
+        items:           lines,
       })
       onSubmitted(res.data)
     } catch (err) {
@@ -252,8 +258,8 @@ export default function ComplaintRequestForm({
         </p>
       )}
 
-      {/* 1 — Exchange first (highlighted), refund second when the reason allows it */}
-      <section style={card}>
+      {/* Exchange first (highlighted), refund second when the reason allows it */}
+      {exchangeOn !== false && <section style={card}>
         <p style={title}>{t('resolutionTitle')}</p>
         {(() => {
           const exchangeBtn = (
@@ -280,51 +286,33 @@ export default function ComplaintRequestForm({
         {v2 && opts && !opts.disabled && exchangeBlocked && (
           <span style={{ fontSize: 12, color: TEXT_SEC, lineHeight: 1.5 }}>ℹ️ {t('exchangeUnavailable')}</span>
         )}
-      </section>
+      </section>}
+
+      {exchange ? (
+        <>
+          <ExchangeFlow orderId={order.id} api={api} onSubmitted={onExchangeFiled}
+            onRefund={() => { setResolution('return_refund'); setType('damaged_product') }} />
+          {onCancel && (
+            <button type="button" onClick={onCancel} style={{ padding: '12px 22px', borderRadius: 11, border: `1.5px solid ${BORDER}`, background: '#fff', color: TEXT_SEC, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+              {t('cancel')}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
 
       {/* 2 — Items (+ replacement for an exchange) */}
       <section style={card} data-cr-error={errors.items ? 'true' : undefined}>
-        <p style={title}>{exchange ? t('itemsExchange') : t('itemsReturn')} <span style={{ color: RED }}>*</span></p>
+        <p style={title}>{t('itemsReturn')} <span style={{ color: RED }}>*</span></p>
         <ReturnItemsPicker
           items={order.items}
           returnAll={returnAll}
           onReturnAll={v => { setReturnAll(v); if (!v) setQuantities({}); clear('items') }}
           quantities={quantities}
           onChange={q => { setQuantities(q); clear('items') }}
-          showEstimate={!exchange}
+          showEstimate
           serverEstimate={previewKey ? (served ? served.items_amount : null) : undefined}
         />
-        {exchange && chosen.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {chosen.map(i => {
-              const options = i.exchange_options ?? []
-              return (
-                <div key={i.id} style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${BORDER}`, background: '#fff' }}>
-                  <p style={{ margin: '0 0 6px', fontSize: 12.5, fontWeight: 800, color: TEXT }}>
-                    {i.product_name}{i.variant_label ? ` · ${i.variant_label}` : ''} → {t('replacementLabel')}
-                  </p>
-                  {i.exchange_same_product ? (
-                    <p style={{ margin: 0, fontSize: 12, color: TEXT_SEC }}>{t('sameProduct')}</p>
-                  ) : options.length === 0 ? (
-                    <p style={{ margin: 0, fontSize: 12, color: RED, fontWeight: 700 }}>{t('noOption')}</p>
-                  ) : (
-                    <select value={replacements[i.id] ?? ''} aria-label={t('replacementLabel')}
-                      onChange={e => { setReplacements(r => ({ ...r, [i.id]: Number(e.target.value) })); clear('items') }}
-                      style={{ ...input, cursor: 'pointer' }}>
-                      <option value="">{t('chooseVariant')}</option>
-                      {options.map(o => (
-                        <option key={o.id} value={o.id}>
-                          {o.current ? t('currentVariant', { label: o.label }) : o.label} · {t('stockLeft', { count: o.stock })}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {i.exchange_other_price && <p style={{ margin: '6px 0 0', fontSize: 11, color: MUTED }}>{t('otherPrice')}</p>}
-                </div>
-              )
-            })}
-          </div>
-        )}
         {errText('items')}
       </section>
 
@@ -375,14 +363,12 @@ export default function ComplaintRequestForm({
       {chosen.length > 0 && (
         <section aria-live="polite" style={{
           padding: '12px 14px', borderRadius: 12, fontSize: 13, lineHeight: 1.6,
-          background: !type ? '#f8fafc' : shopPays ? 'rgba(16,185,129,0.07)' : exchange ? 'rgba(79,70,229,0.07)' : 'rgba(245,158,11,0.08)',
-          border: `1.5px solid ${!type ? BORDER : shopPays ? 'rgba(16,185,129,0.3)' : exchange ? 'rgba(79,70,229,0.3)' : 'rgba(245,158,11,0.35)'}`,
+          background: !type ? '#f8fafc' : shopPays ? 'rgba(16,185,129,0.07)' : 'rgba(245,158,11,0.08)',
+          border: `1.5px solid ${!type ? BORDER : shopPays ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.35)'}`,
           color: TEXT,
         }}>
           {!type || !fee ? (
             <span style={{ color: TEXT_SEC }}>{t('feeChooseReason')}</span>
-          ) : exchange ? (
-            <b>{shopPays ? t('exchangeFeeShop') : t('exchangeFeeClient', { fee: tnd(clientFee) })}</b>
           ) : (
             <>
               <b>{shopPays ? t('returnFeeShop') : t('returnFeeClient', { fee: tnd(clientFee) })}</b>
@@ -424,7 +410,7 @@ export default function ComplaintRequestForm({
 
       {/* How it goes */}
       <p style={{ margin: 0, padding: '10px 14px', borderRadius: 10, background: 'rgba(219,20,46,0.04)', border: '1px solid rgba(219,20,46,0.12)', fontSize: 12, color: TEXT_SEC, lineHeight: 1.6 }}>
-        {exchange ? t('exchangeNote') : (v2 ? t('returnNoteV2') : t('returnNote'))}
+        {v2 ? t('returnNoteV2') : t('returnNote')}
       </p>
 
       {/* Submit */}
@@ -435,12 +421,12 @@ export default function ComplaintRequestForm({
         <button type="button" onClick={submit} disabled={submitting}
           style={{
             flex: 1, padding: '13px 20px', borderRadius: 11, border: 'none', cursor: submitting ? 'not-allowed' : 'pointer',
-            background: `linear-gradient(135deg, ${exchange ? INDIGO : RED} 0%, ${exchange ? '#3730a3' : RED_DARK} 100%)`,
+            background: `linear-gradient(135deg, ${RED} 0%, ${RED_DARK} 100%)`,
             color: '#fff', fontSize: 14, fontWeight: 900, fontFamily: 'inherit', opacity: submitting ? 0.7 : 1,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: '0 4px 16px rgba(15,23,42,0.18)',
           }}>
-          {submitting ? <><BrandLoader variant="inline" size={15} /> {t('submitting')}</> : (exchange ? t('submitExchange') : t('submitReturn'))}
+          {submitting ? <><BrandLoader variant="inline" size={15} /> {t('submitting')}</> : t('submitReturn')}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} disabled={submitting}
@@ -451,6 +437,10 @@ export default function ComplaintRequestForm({
       </div>
       <p style={{ fontSize: 11, color: MUTED, textAlign: 'center', margin: 0, lineHeight: 1.6 }}>{t('disclaimer')}</p>
       {v2 && <p style={{ fontSize: 11, textAlign: 'center', margin: 0 }}><Link href="/returns-policy" style={{ color: INDIGO, fontWeight: 700 }}>{t('policyLink')}</Link></p>}
+        </>
+      )}
+
+      <NeedHelp orderNumber={order.order_number} />
     </div>
   )
 }

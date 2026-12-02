@@ -7,6 +7,7 @@ import type {
   AfterSaleFees, BuyerComplaint, ClosedReturnOrder, Complaint, ComplaintFormPayload, ComplaintType, EligibleOrder, RefundPreview, ReturnPolicyInfo,
 } from '@/types/complaint'
 import { API_BASE } from '@/lib/constants'
+import type { ExchangeChoice, ExchangeItems, ExchangeQuote, ExchangeSubmit, ExchangeSuggestions } from '@/types/exchange'
 
 
 function getToken(): string | null {
@@ -59,7 +60,30 @@ async function formRequest<T>(path: string, data: FormData, headers: Headers = a
  * endpoints, same payloads, so the form and the tracking are shared.
  */
 function buyerComplaintClient(base: '/client' | '/guest', headers: Headers) {
+  const query = (params: object) => new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => [k, String(v)])
+  ).toString()
+
   return {
+    /** Smart exchange: choose a replacement from the same shop (guest: same paths). */
+    exchange: {
+      items: (orderId: number) =>
+        jsonRequest<{ success: boolean; data: ExchangeItems }>('GET', `${base}/exchanges/items?order_id=${orderId}`, undefined, headers),
+      suggestions: (choice: ExchangeChoice & { search?: string; category_id?: number | null; page?: number }) =>
+        jsonRequest<{ success: boolean; data: ExchangeSuggestions }>('GET', `${base}/exchanges/suggestions?${query(choice)}`, undefined, headers),
+      quote: (choice: ExchangeChoice & { new_product_id: number; new_variant_id: number | null }) =>
+        jsonRequest<{ success: boolean; data: ExchangeQuote }>('POST', `${base}/exchanges/quote`, choice, headers),
+      submit: (payload: ExchangeSubmit) => {
+        const { images, ...fields } = payload
+        const fd = new FormData()
+        Object.entries(fields).forEach(([k, v]) => {
+          if (v !== undefined && v !== null) fd.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v))
+        })
+        images.forEach(f => fd.append('images[]', f))
+        return formRequest<{ success: boolean; message: string; data: BuyerComplaint }>(`${base}/exchanges`, fd, headers)
+      },
+    },
+
     getEligibleOrders: () =>
       jsonRequest<{
         success: boolean; window_hours: number; window_days: number; return_shipping_fee: number; data: EligibleOrder[]

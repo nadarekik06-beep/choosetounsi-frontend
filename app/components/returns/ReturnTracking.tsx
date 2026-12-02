@@ -6,6 +6,7 @@ import { complaintApi, type BuyerComplaintClient } from '@/lib/complaintApi'
 import type { BuyerComplaint, TimelineStep } from '@/types/complaint'
 import { statusConfig } from '@/types/complaint'
 import { useFormat } from '@/lib/i18n/useFormat'
+import ExchangeProgress from '@/app/components/exchange/ExchangeProgress'
 
 const RED   = '#db142e'
 const GREEN = '#10b981'
@@ -39,6 +40,7 @@ export function ReturnStatusBadge({ status, resolution }: { status: string; reso
  */
 export default function ReturnTracking({ complaint, onChanged, api = complaintApi }: { complaint: BuyerComplaint; onChanged?: (c: BuyerComplaint) => void; api?: BuyerComplaintClient }) {
   const t   = useTranslations('returns')
+  const tx  = useTranslations('exchange')
   const fmt = useFormat()
   const [busy, setBusy]       = useState<null | 'escalate' | 'cancel' | 'switch'>(null)
   const [unused, setUnused]   = useState(false)
@@ -78,6 +80,22 @@ export default function ReturnTracking({ complaint, onChanged, api = complaintAp
     } finally {
       setBusy(null)
     }
+  }
+
+  // Smart exchange: its own tracker, amounts and reason
+  if (complaint.exchange) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <ExchangeProgress exchange={complaint.exchange} />
+        {error && <p role="alert" style={{ margin: 0, fontSize: 12.5, color: RED, fontWeight: 700 }}>{error}</p>}
+        {complaint.exchange.can_cancel && (
+          <button type="button" disabled={busy !== null} onClick={() => run('cancel')}
+            style={{ alignSelf: 'flex-start', minHeight: 44, padding: '10px 16px', borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', color: '#475569', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {tx('cancel')}
+          </button>
+        )}
+      </div>
+    )
   }
 
   return (

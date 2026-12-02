@@ -23,6 +23,7 @@ export default function ComplaintCard({ complaint: initial, focused = false, api
 }) {
   const t   = useTranslations('complaints')
   const tr  = useTranslations('returns')
+  const tx  = useTranslations('exchange')
   const fmt = useFormat()
   const [complaint, setComplaint] = useState(initial)
   const [expanded, setExpanded] = useState(focused)
@@ -83,7 +84,9 @@ export default function ComplaintCard({ complaint: initial, focused = false, api
           {/* Status description bar */}
           <div style={{ padding: '8px 20px 10px', background: cfg.bg, borderTop: `1px solid ${cfg.color}20` }}>
             <p style={{ fontSize: 12, color: cfg.color, fontWeight: 600, margin: 0 }}>
-              {exchange && tr.has(`hintExchange.${complaint.status}`)
+              {complaint.exchange
+                ? tx(`hint.${complaint.exchange.stage}`, { amount: fmt.price(complaint.exchange.total_to_pay, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })
+                : exchange && tr.has(`hintExchange.${complaint.status}`)
                 ? tr(`hintExchange.${complaint.status}`, { amount: fmt.price(Number(complaint.client_fee ?? 0)) })
                 : complaint.cash_refund && tr.has(`hintCash.${complaint.status}`)
                 ? tr(`hintCash.${complaint.status}`, { amount: fmt.price(Number(complaint.refund_amount ?? 0)) })
@@ -94,7 +97,7 @@ export default function ComplaintCard({ complaint: initial, focused = false, api
           {/* Tracking + details */}
           {expanded && (
             <div style={{ padding: '16px 20px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <ReturnTracking complaint={complaint} onChanged={setComplaint} api={api} />
+              <ReturnTracking key={complaint.status} complaint={complaint} onChanged={setComplaint} api={api} />
 
               <p style={{ fontSize: 13, color: '#374151', margin: 0, lineHeight: 1.6 }}>
                 <strong>{t('description')}</strong> {complaint.description}

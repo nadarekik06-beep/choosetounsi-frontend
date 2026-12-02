@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, LogOut, Home, Sun, Moon,
   AlertTriangle, BarChart2, Brain, Lock, Crown,
   Tag, Package2, TrendingUp, Eye, Star, DollarSign,
-  Users, Megaphone, ChevronDown, ChevronUp, CreditCard, Wallet, X, Store, Globe, Radar,
+  Users, Megaphone, Repeat, ChevronDown, ChevronUp, CreditCard, Wallet, X, Store, Globe, Radar,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useLanguage } from '@/components/i18n/LanguageSwitcher';
@@ -22,6 +22,7 @@ const STORE_NAV = [
   { href: '/seller/products',     label: 'products',     icon: Package },
   { href: '/seller/packs',        label: 'packs',        icon: Package2 },
   { href: '/seller/orders',       label: 'orders',       icon: ShoppingBag },
+  { href: '/seller/exchanges',    label: 'exchanges',    icon: Repeat },
   { href: '/seller/earnings',     label: 'earnings',     icon: Wallet },
   { href: '/seller/subscription', label: 'subscription', icon: CreditCard },
 ];

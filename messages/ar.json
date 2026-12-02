@@ -1336,7 +1336,7 @@
     "order": "الطلب",
     "date": "التاريخ",
     "multipleStatuses": "حالات متعددة",
-    "reportIssue": "الإبلاغ عن مشكلة",
+    "reportIssue": "الإبلاغ عن مشكلة / تبديل",
     "hide": "إخفاء",
     "details": "التفاصيل",
     "subtotal": "المجموع الفرعي:",
@@ -1529,7 +1529,7 @@
     "rejectionReason": "سبب الرفض",
     "filedOn": "قُدّمت بتاريخ {date}",
     "policyTitle": "الإرجاع والاستبدال",
-    "policyBody": "خلال <b>48 ساعة</b> من التسليم، للطلب كاملًا أو لبعض المنتجات، مع صورة واحدة على الأقل. <b>الإرجاع</b>: استرجاع المبلغ (نقدًا من الموصّل عند الدفع عند الاستلام). <b>الاستبدال</b>: مقاس أو لون آخر من نفس المنتج، يُسلّمه الموصّل ويأخذ المنتج القديم. منتج خاطئ أو معيب: بلا رسوم عليك.",
+    "policyBody": "خلال <b>48 ساعة</b> من التوصيل، للطلب كاملا أو لبعض المنتجات، مع صورة على الأقل. <b>الإرجاع</b>: استرجاع المبلغ (نقدا من عامل التوصيل في حالة الدفع عند الاستلام). <b>التبديل</b>: منتج آخر من نفس المتجر بقيمة مساوية أو أعلى، يأتي به عامل التوصيل ويأخذ القديم. منتج خاطئ أو معيب: لا مصاريف تبديل.",
     "successTitle": "تم إرسال الطلب!",
     "successBody": "لدى المتجر <b>48 ساعة</b> للرد، ثم تتحقق ChooseTounsi وتنظّم مرور الموصّل.",
     "successNotice": "ستصلك إشعارات (التطبيق + البريد) في كل مرحلة حتى الاسترجاع.",
@@ -1562,7 +1562,8 @@
       "other": "سبب آخر (حدّده)",
       "changed_mind": "غيّر رأيه",
       "doesnt_fit": "المقاس لا يناسب",
-      "prefer_other_color": "يفضّل لونًا آخر"
+      "prefer_other_color": "يفضّل لونًا آخر",
+      "not_as_described": "غير مطابق للوصف"
     },
     "status": {
       "pending": {
@@ -2678,7 +2679,8 @@
       "expand": "توسيع",
       "signOut": "تسجيل الخروج",
       "language": "اللغة ({code})",
-      "growthRadar": "رادار النمو"
+      "growthRadar": "رادار النمو",
+      "exchanges": "التبديلات"
     },
     "topbar": {
       "title": "لوحة التحكم",
@@ -3829,7 +3831,9 @@
         "pending": "مستحقات قيد الانتظار",
         "paid": "تم دفعه",
         "returnDebits": "خصومات الإرجاع",
-        "returnDebitsNote": "إرجاعات مُسترجعة بعد الدفع ومصاريف الإرجاع — تُخصم من تسويتك القادمة."
+        "returnDebitsNote": "إرجاعات مُسترجعة بعد الدفع ومصاريف الإرجاع — تُخصم من تسويتك القادمة.",
+        "exchangeCredits": "أرصدة التبديل",
+        "exchangeCreditsNote": "فروق الأسعار تدفع مع التسوية القادمة"
       },
       "splitCols": {
         "gross": "الإجمالي الخام",
@@ -5950,6 +5954,91 @@
       "previewMore": "+ {count, plural, one {منتج آخر} two {منتجان آخران} few {# منتجات أخرى} many {# منتجًا آخر} other {# منتج آخر}}",
       "retry": "إعادة المحاولة",
       "summaryProducts": "المنتجات"
+    },
+    "exchanges": {
+      "title": "التبديلات",
+      "subtitle": "طلبات التبديل على مبيعاتك",
+      "all": "الكل",
+      "filter": "تصفية حسب الحالة",
+      "empty": "لا توجد تبديلات.",
+      "previous": "الصفحة السابقة",
+      "next_page": "الصفحة التالية",
+      "orderN": "الطلب {number}",
+      "close": "إغلاق",
+      "toPrepare": "للتحضير (المنتج الجديد)",
+      "comesBack": "يعود إليك",
+      "sameItem": "استبدال بنفس المنتج.",
+      "reason": "السبب:",
+      "sellerFault": "خطأ المتجر",
+      "photo": "صورة الحريف",
+      "yourReport": "إبلاغك:",
+      "tracking": "التتبع",
+      "markPrepared": "تسجيل طرد التبديل كجاهز",
+      "prepareConfirm": "هل المنتج الجديد مغلف وجاهز؟ سيتم إنشاء الطرد.",
+      "receivedGood": "استلمت المنتج القديم وأعيده للمخزون",
+      "receivedDefective": "استلمت المنتج القديم (المعيب)",
+      "receivedDamaged": "وصل متضررا (دون إرجاعه للمخزون)",
+      "slip": "تحميل / طباعة الوصل",
+      "reportProblem": "الإبلاغ عن مشكلة",
+      "problemPlaceholder": "مثال: المنتج لم يعد متوفرا",
+      "send": "إرسال",
+      "history": "السجل",
+      "counts": {
+        "to_prepare": "للتحضير",
+        "to_confirm": "مرتجعات للتأكيد",
+        "waiting": "في الانتظار"
+      },
+      "money": {
+        "difference": "الفرق على سعرك: {amount}",
+        "commission": "العمولة {rate}%: {amount}",
+        "creditLater": "يضاف لرصيدك بعد التبديل: {amount}",
+        "credited": "أضيف لرصيدك: {amount}",
+        "charge": "طرد التبديل على حسابك: {amount}"
+      },
+      "stage": {
+        "requested": "في انتظار التأكيد",
+        "approved": "للتحضير",
+        "preparing": "تم التحضير",
+        "shipped": "لدى عامل التوصيل",
+        "exchanged": "المنتج القديم في طريق العودة",
+        "returned_to_seller": "تم استلام المنتج القديم",
+        "completed": "منتهي",
+        "exchange_failed": "لم يتم التوصيل",
+        "rejected": "مرفوض",
+        "cancelled": "ملغى"
+      },
+      "next": {
+        "requested": "طلب تبديل في انتظار تأكيد Choose'Tounsi. لا شيء لتحضيره الآن.",
+        "approved": "حضّر طرد التبديل ثم سجّله كجاهز.",
+        "preparing": "تم التحضير. يجري تسجيل الطرد.",
+        "shipped": "سلّم المنتج الجديد لعامل التوصيل.",
+        "exchanged": "تم التوصيل. أكّد عند وصول المنتج القديم.",
+        "returned_to_seller": "تم استلام المنتج القديم.",
+        "completed": "انتهت عملية التبديل.",
+        "exchange_failed": "لم يتم تسليم الطرد: المنتج الجديد يعود إليك.",
+        "rejected": "مرفوض: لا شيء لتحضيره.",
+        "cancelled": "ملغى: لا ترسل شيئا."
+      },
+      "event": {
+        "requested": "في انتظار التأكيد",
+        "admin_approved": "أكدته Choose'Tounsi",
+        "exchange_preparing": "تم التحضير",
+        "exchange_in_transit": "لدى عامل التوصيل",
+        "exchanged": "تم التوصيل للحريف",
+        "exchange_returned": "تم استلام المنتج القديم",
+        "exchange_completed": "منتهي",
+        "exchange_failed": "لم يتم التوصيل",
+        "rejected": "مرفوض",
+        "cancelled": "ملغى",
+        "exchange_booking": "تسجيل الطرد",
+        "exchange_replacement_changed": "تغيير المنتج البديل",
+        "exchange_seller_problem": "تم الإبلاغ عن مشكلة",
+        "replacement_released": "تم تحرير المخزون المحجوز",
+        "old_item_not_restocked": "لم يتم إرجاع المنتج للمخزون",
+        "exchange_slip_uploaded": "تمت إضافة الوصل",
+        "exchange_parcel_returned": "المنتج الجديد رجع إليك",
+        "exchange_carrier_cancelled": "ألغت شركة التوصيل الطرد"
+      }
     }
   },
   "invoice": {
@@ -6522,7 +6611,9 @@
       "exchange_in_transit": "المنتج البديل في الطريق",
       "exchanged": "تم الاستبدال",
       "exchange_failed": "لم يتم تسليم الاستبدال",
-      "exchange_completed": "اكتمل الاستبدال"
+      "exchange_completed": "اكتمل الاستبدال",
+      "exchange_preparing": "قيد التحضير",
+      "exchange_returned": "رجع المنتج القديم"
     },
     "hint": {
       "requested": "لدى المتجر 48 ساعة للرد على طلبك.",
@@ -6602,7 +6693,9 @@
     "trackingExchange": "تتبّع الاستبدال",
     "statusExchange": {
       "requested": "تم طلب الاستبدال",
-      "admin_approved": "تمت الموافقة على الاستبدال"
+      "admin_approved": "تمت الموافقة على الاستبدال",
+      "exchange_preparing": "التبديل قيد التحضير",
+      "exchange_returned": "المنتج القديم رجع إلى المتجر"
     },
     "hintExchange": {
       "requested": "لدى المتجر 48 ساعة للرد على طلب الاستبدال.",
@@ -6898,7 +6991,7 @@
     "return": "إرجاع",
     "returnHint": "إعادة المنتج واسترجاع المبلغ",
     "exchange": "استبدال",
-    "exchangeHint": "مقاس أو لون آخر من نفس المنتج",
+    "exchangeHint": "منتج آخر من نفس المتجر بقيمة مساوية أو أعلى",
     "itemsReturn": "ماذا تُرجع؟",
     "itemsExchange": "ماذا تستبدل؟",
     "replacementLabel": "استبدال بـ",
@@ -6976,5 +7069,131 @@
     "body": "تمت الموافقة على طلبك. يمكنك إضافة منتجاتك الآن دون إعادة تسجيل الدخول.",
     "cta": "الذهاب إلى لوحة البائع",
     "close": "إغلاق"
+  },
+  "needHelp": {
+    "title": "تحتاج مساعدة؟ اتصل بفريق Choose'Tounsi",
+    "body": "نرد عادة بسرعة خلال ساعات العمل.",
+    "subject": "أحتاج إلى مساعدة",
+    "subjectOrder": "مساعدة بخصوص الطلب {number}",
+    "message": "مرحبا Choose'Tounsi، أحتاج إلى مساعدة.",
+    "messageOrder": "مرحبا Choose'Tounsi، أحتاج إلى مساعدة بخصوص طلبي {number}."
+  },
+  "exchange": {
+    "itemButton": "الإبلاغ عن مشكلة / تبديل",
+    "loading": "جار التحميل…",
+    "loadFailed": "تعذر التحميل. حاول من جديد.",
+    "disabled": "خدمة التبديل غير متوفرة حاليا.",
+    "whichItem": "أي منتج تريد تبديله؟",
+    "paid": "دفعت {price}",
+    "quantity": "كم قطعة؟",
+    "why": "لماذا تريد تبديله؟",
+    "group": {
+      "seller_fault": "مشكلة في المنتج",
+      "client": "اختياري"
+    },
+    "reasons": {
+      "doesnt_fit": "المقاس أو اللون لا يناسبني",
+      "prefer_other_color": "أفضل لونا آخر",
+      "changed_mind": "غيرت رأيي",
+      "wrong_product": "استلمت منتجا خاطئا",
+      "damaged_product": "معيب أو متضرر",
+      "not_as_described": "غير مطابق للوصف"
+    },
+    "seeReplacements": "عرض المنتجات البديلة",
+    "back": "رجوع",
+    "oldItem": "المنتج المستلم",
+    "newItem": "المنتج الجديد",
+    "feeHint": "مصاريف التبديل: {fee}، تدفع نقدا مع فرق السعر.",
+    "feeWaivedHint": "لا توجد مصاريف تبديل لهذا السبب.",
+    "sameProductTitle": "نفس المنتج، خيار آخر",
+    "othersTitle": "منتجات أخرى من نفس المتجر",
+    "search": "ابحث في هذا المتجر",
+    "category": "الفئة",
+    "allCategories": "كل الفئات",
+    "noMatch": "لا يوجد منتج مطابق لبحثك.",
+    "noOthers": "لا يوجد منتج آخر من هذا المتجر يمكن اختياره.",
+    "loadMore": "عرض المزيد",
+    "sameItem": "استبدال بنفس المنتج",
+    "samePrice": "نفس السعر",
+    "inStock": "متوفر",
+    "onlyLeft": "بقي {count} فقط",
+    "madeToOrder": "يصنع حسب الطلب · جاهز خلال {days} أيام عمل",
+    "chooseVariant": "اختر المقاس / اللون",
+    "chooseVariantFor": "خيارات {name}",
+    "chooseVariantFirst": "اختر خيارا",
+    "choose": "اختيار",
+    "outOfStock": "نفد المخزون",
+    "lowerPrice": "سعر أقل",
+    "empty": {
+      "title": "لا يوجد بديل متاح",
+      "nothing_eligible": "لا يوجد في هذا المتجر منتج متوفر بسعر يساوي أو يفوق ما دفعته.",
+      "seller_unavailable": "هذا المتجر لا يمكنه القيام بالتبديل حاليا.",
+      "refund": "طلب استرجاع المبلغ بدلا من ذلك",
+      "contact": "يمكنك أيضا الاتصال بفريقنا أسفله."
+    },
+    "changeChoice": "تغيير اختياري",
+    "summary": "تبديلك",
+    "difference": "فرق السعر",
+    "fee": "مصاريف التبديل",
+    "totalOnDelivery": "المبلغ المطلوب دفعه لعامل التوصيل",
+    "totalToPay": "المطلوب دفعه لعامل التوصيل",
+    "totalPaid": "مبلغ التبديل",
+    "totalBar": "المبلغ الجملي:",
+    "how": {
+      "title": "كيف تتم العملية",
+      "confirm": "تؤكد Choose’Tounsi والمتجر طلب التبديل.",
+      "deliver": "يأتيك عامل التوصيل بالمنتج الجديد ويأخذ القديم في نفس الوقت.",
+      "pay": "تدفع المبلغ المبين نقدا لعامل التوصيل."
+    },
+    "describe": "اشرح لنا",
+    "describePlaceholder": "ما المشكلة في المنتج، أو لماذا تريد غيره",
+    "photos": "صور المنتج",
+    "unused": "المنتج غير مستعمل وفي حالته وتغليفه الأصليين",
+    "errors": {
+      "description": "اكتب {count} حرفا على الأقل.",
+      "photos": "أضف {count} صورة على الأقل.",
+      "unused": "يرجى تأكيد حالة المنتج.",
+      "submit": "تعذر إرسال طلبك. حاول من جديد."
+    },
+    "confirm": "تأكيد التبديل",
+    "confirmTitle": "إرسال طلب التبديل؟",
+    "confirmBody": "المنتج الجديد: {item}. المطلوب دفعه لعامل التوصيل: {total}.",
+    "confirmYes": "نعم، أرسل طلبي",
+    "confirmNo": "ليس بعد",
+    "sending": "جار الإرسال…",
+    "done": {
+      "title": "تم إرسال طلب التبديل",
+      "body": "المرجع {ref}. سنؤكده قريبا؛ يمكنك متابعته من طلبك."
+    },
+    "progress": "مراحل التبديل",
+    "steps": {
+      "requested": "تم الطلب",
+      "admin_approved": "تم التأكيد",
+      "exchange_preparing": "قيد التحضير",
+      "exchange_in_transit": "في الطريق",
+      "exchanged": "تم التبديل",
+      "exchange_failed": "لم يتم التوصيل",
+      "rejected": "مرفوض",
+      "cancelled": "ملغى"
+    },
+    "reasonShown": "السبب:",
+    "failedNote": "تعذر تسليمك المنتج الجديد. سيتصل بك فريقنا.",
+    "cancel": "إلغاء طلبي",
+    "hint": {
+      "requested": "في انتظار التأكيد.",
+      "approved": "تم التأكيد. المتجر يحضر منتجك الجديد. المبلغ عند التوصيل: {amount}.",
+      "preparing": "منتجك الجديد قيد التحضير. المبلغ عند التوصيل: {amount}.",
+      "shipped": "في الطريق. جهز المنتج القديم و{amount} نقدا.",
+      "exchanged": "تم توصيل التبديل.",
+      "returned_to_seller": "تمت عملية التبديل.",
+      "completed": "انتهت عملية التبديل.",
+      "rejected": "لم يتم قبول طلبك.",
+      "cancelled": "تم إلغاء هذا التبديل.",
+      "exchange_failed": "تعذر تسليمك المنتج الجديد. سيتصل بك فريقنا."
+    },
+    "marker": {
+      "exchanged": "تم تبديله · {ref}",
+      "pending": "تبديل قيد المعالجة · {ref}"
+    }
   }
 }

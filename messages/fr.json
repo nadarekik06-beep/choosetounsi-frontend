@@ -1336,7 +1336,7 @@
     "order": "Commande",
     "date": "Date",
     "multipleStatuses": "Plusieurs statuts",
-    "reportIssue": "Signaler un problème",
+    "reportIssue": "Signaler un problème / Échanger",
     "hide": "Masquer",
     "details": "Détails",
     "subtotal": "Sous-total :",
@@ -1529,7 +1529,7 @@
     "rejectionReason": "Motif du refus",
     "filedOn": "Déposée le {date}",
     "policyTitle": "Retours et échanges",
-    "policyBody": "Dans les <b>48 heures</b> après la livraison, pour toute la commande ou certains articles, avec au moins une photo. <b>Retour</b> : remboursement (en espèces par le livreur si paiement à la livraison). <b>Échange</b> : une autre taille ou couleur du même produit, livrée par le livreur qui reprend l’ancien article. Article non conforme ou défectueux : aucun frais pour vous.",
+    "policyBody": "Dans les <b>48 heures</b> après la livraison, pour toute la commande ou certains articles, avec au moins une photo. <b>Retour</b> : remboursement (en espèces par le livreur si paiement à la livraison). <b>Échange</b> : un autre article de la même boutique, de valeur égale ou supérieure, apporté par le livreur qui reprend l’ancien. Article non conforme ou défectueux : aucuns frais d’échange.",
     "successTitle": "Demande envoyée !",
     "successBody": "La boutique a <b>48 heures</b> pour répondre, puis ChooseTounsi valide et organise le passage du livreur.",
     "successNotice": "Vous serez prévenu(e) (appli + e-mail) à chaque étape jusqu'au remboursement.",
@@ -1562,7 +1562,8 @@
       "other": "Autre (à préciser)",
       "changed_mind": "Changement d’avis",
       "doesnt_fit": "La taille ne va pas",
-      "prefer_other_color": "Préfère une autre couleur"
+      "prefer_other_color": "Préfère une autre couleur",
+      "not_as_described": "Non conforme à la description"
     },
     "status": {
       "pending": {
@@ -2678,7 +2679,8 @@
       "expand": "Agrandir",
       "signOut": "Se déconnecter",
       "language": "Langue ({code})",
-      "growthRadar": "Radar de croissance"
+      "growthRadar": "Radar de croissance",
+      "exchanges": "Échanges"
     },
     "topbar": {
       "title": "Tableau de bord",
@@ -3829,7 +3831,9 @@
         "pending": "Versement en attente",
         "paid": "Déjà versé",
         "returnDebits": "Débits retours",
-        "returnDebitsNote": "Retours remboursés après un versement et frais de retour — déduits de votre prochain règlement."
+        "returnDebitsNote": "Retours remboursés après un versement et frais de retour — déduits de votre prochain règlement.",
+        "exchangeCredits": "Crédits d’échange",
+        "exchangeCreditsNote": "Différences de prix versées avec votre prochain règlement"
       },
       "splitCols": {
         "gross": "Total brut",
@@ -5950,6 +5954,91 @@
       "previewMore": "+ {count, plural, one {# autre produit} other {# autres produits}}",
       "retry": "Réessayer",
       "summaryProducts": "Produits"
+    },
+    "exchanges": {
+      "title": "Échanges",
+      "subtitle": "Demandes d’échange sur vos ventes",
+      "all": "Tous",
+      "filter": "Filtrer par statut",
+      "empty": "Aucun échange ici.",
+      "previous": "Page précédente",
+      "next_page": "Page suivante",
+      "orderN": "Commande {number}",
+      "close": "Fermer",
+      "toPrepare": "À préparer (nouvel article)",
+      "comesBack": "Revient vers vous",
+      "sameItem": "Remplacement par le même article.",
+      "reason": "Motif :",
+      "sellerFault": "erreur de la boutique",
+      "photo": "Photo du client",
+      "yourReport": "Votre signalement :",
+      "tracking": "Suivi",
+      "markPrepared": "Marquer le colis d’échange comme préparé",
+      "prepareConfirm": "Le nouvel article est emballé et prêt ? Le colis sera créé.",
+      "receivedGood": "Ancien article reçu, remis en stock",
+      "receivedDefective": "Ancien article (défectueux) reçu",
+      "receivedDamaged": "Reçu abîmé (sans remise en stock)",
+      "slip": "Télécharger / imprimer le bordereau",
+      "reportProblem": "Signaler un problème",
+      "problemPlaceholder": "ex. l’article n’est plus disponible",
+      "send": "Envoyer",
+      "history": "Historique",
+      "counts": {
+        "to_prepare": "À préparer",
+        "to_confirm": "Retours à confirmer",
+        "waiting": "En attente"
+      },
+      "money": {
+        "difference": "Différence sur votre prix : {amount}",
+        "commission": "Commission {rate} % : {amount}",
+        "creditLater": "À créditer après l’échange : {amount}",
+        "credited": "Crédité : {amount}",
+        "charge": "Colis d’échange à votre charge : {amount}"
+      },
+      "stage": {
+        "requested": "En attente de confirmation",
+        "approved": "À préparer",
+        "preparing": "Préparé",
+        "shipped": "Chez le livreur",
+        "exchanged": "Ancien article en retour",
+        "returned_to_seller": "Ancien article reçu",
+        "completed": "Terminé",
+        "exchange_failed": "Non livré",
+        "rejected": "Refusé",
+        "cancelled": "Annulé"
+      },
+      "next": {
+        "requested": "Échange demandé, en attente de la confirmation de Choose'Tounsi. Rien à préparer pour le moment.",
+        "approved": "Préparez le colis d’échange, puis marquez-le comme préparé.",
+        "preparing": "Préparé. Le colis est en cours d’enregistrement.",
+        "shipped": "Remettez le nouvel article au livreur.",
+        "exchanged": "Livré. Confirmez quand l’ancien article vous parvient.",
+        "returned_to_seller": "Ancien article reçu.",
+        "completed": "Cet échange est terminé.",
+        "exchange_failed": "Le colis n’a pas été livré : le nouvel article revient vers vous.",
+        "rejected": "Refusé : rien à préparer.",
+        "cancelled": "Annulé : n’envoyez rien."
+      },
+      "event": {
+        "requested": "En attente de confirmation",
+        "admin_approved": "Confirmé par Choose'Tounsi",
+        "exchange_preparing": "Préparé",
+        "exchange_in_transit": "Chez le livreur",
+        "exchanged": "Livré au client",
+        "exchange_returned": "Ancien article reçu",
+        "exchange_completed": "Terminé",
+        "exchange_failed": "Non livré",
+        "rejected": "Refusé",
+        "cancelled": "Annulé",
+        "exchange_booking": "Enregistrement du colis",
+        "exchange_replacement_changed": "Remplacement modifié",
+        "exchange_seller_problem": "Problème signalé",
+        "replacement_released": "Stock réservé libéré",
+        "old_item_not_restocked": "Article repris non remis en stock",
+        "exchange_slip_uploaded": "Bordereau ajouté",
+        "exchange_parcel_returned": "Nouvel article revenu",
+        "exchange_carrier_cancelled": "Colis annulé par le transporteur"
+      }
     }
   },
   "invoice": {
@@ -6522,7 +6611,9 @@
       "exchange_in_transit": "Nouvel article en route",
       "exchanged": "Échangé",
       "exchange_failed": "Échange non livré",
-      "exchange_completed": "Échange terminé"
+      "exchange_completed": "Échange terminé",
+      "exchange_preparing": "En préparation",
+      "exchange_returned": "Ancien article revenu"
     },
     "hint": {
       "requested": "La boutique a 48 heures pour répondre à votre demande.",
@@ -6602,7 +6693,9 @@
     "trackingExchange": "Suivi de l’échange",
     "statusExchange": {
       "requested": "Échange demandé",
-      "admin_approved": "Échange approuvé"
+      "admin_approved": "Échange approuvé",
+      "exchange_preparing": "Échange en préparation",
+      "exchange_returned": "Ancien article revenu à la boutique"
     },
     "hintExchange": {
       "requested": "La boutique a 48 heures pour répondre à votre demande d’échange.",
@@ -6898,7 +6991,7 @@
     "return": "Retour",
     "returnHint": "Renvoyer l’article et être remboursé(e)",
     "exchange": "Échange",
-    "exchangeHint": "Une autre taille ou couleur du même produit",
+    "exchangeHint": "Un autre article de la même boutique, de valeur égale ou supérieure",
     "itemsReturn": "Que retournez-vous ?",
     "itemsExchange": "Qu’échangez-vous ?",
     "replacementLabel": "Remplacer par",
@@ -6976,5 +7069,131 @@
     "body": "Votre demande a été approuvée. Vous pouvez ajouter vos produits dès maintenant, sans vous reconnecter.",
     "cta": "Accéder à mon espace vendeur",
     "close": "Fermer"
+  },
+  "needHelp": {
+    "title": "Besoin d’aide ? Contactez l’équipe Choose'Tounsi",
+    "body": "Nous répondons généralement vite pendant les heures de travail.",
+    "subject": "J’ai besoin d’aide",
+    "subjectOrder": "Aide pour la commande {number}",
+    "message": "Bonjour Choose'Tounsi, j’ai besoin d’aide.",
+    "messageOrder": "Bonjour Choose'Tounsi, j’ai besoin d’aide pour ma commande {number}."
+  },
+  "exchange": {
+    "itemButton": "Signaler un problème / Échanger",
+    "loading": "Chargement…",
+    "loadFailed": "Chargement impossible. Réessayez.",
+    "disabled": "Les échanges ne sont pas disponibles pour le moment.",
+    "whichItem": "Quel article voulez-vous échanger ?",
+    "paid": "Payé {price}",
+    "quantity": "Combien d’unités ?",
+    "why": "Pourquoi voulez-vous l’échanger ?",
+    "group": {
+      "seller_fault": "Problème avec l’article",
+      "client": "Mon choix"
+    },
+    "reasons": {
+      "doesnt_fit": "La taille ou la couleur ne me va pas",
+      "prefer_other_color": "Je préfère une autre couleur",
+      "changed_mind": "J’ai changé d’avis",
+      "wrong_product": "Mauvais article reçu",
+      "damaged_product": "Défectueux ou endommagé",
+      "not_as_described": "Non conforme à la description"
+    },
+    "seeReplacements": "Voir les articles de remplacement",
+    "back": "Retour",
+    "oldItem": "Article livré",
+    "newItem": "Nouvel article",
+    "feeHint": "Frais d’échange : {fee}, à payer en espèces avec la différence de prix.",
+    "feeWaivedHint": "Aucuns frais d’échange pour ce motif.",
+    "sameProductTitle": "Même produit, autre variante",
+    "othersTitle": "Autres articles de cette boutique",
+    "search": "Rechercher dans cette boutique",
+    "category": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "noMatch": "Aucun article ne correspond à votre recherche.",
+    "noOthers": "Aucun autre article de cette boutique ne peut être choisi.",
+    "loadMore": "Afficher plus",
+    "sameItem": "Remplacement par le même article",
+    "samePrice": "Même prix",
+    "inStock": "En stock",
+    "onlyLeft": "Plus que {count}",
+    "madeToOrder": "Sur commande · prêt sous {days} jours ouvrés",
+    "chooseVariant": "Choisir taille / couleur",
+    "chooseVariantFor": "Variante de {name}",
+    "chooseVariantFirst": "Choisissez une variante",
+    "choose": "Choisir",
+    "outOfStock": "Rupture de stock",
+    "lowerPrice": "Prix inférieur",
+    "empty": {
+      "title": "Aucun remplacement disponible",
+      "nothing_eligible": "Cette boutique n’a aucun article en stock d’un prix égal ou supérieur à ce que vous avez payé.",
+      "seller_unavailable": "Cette boutique ne peut pas faire d’échange pour le moment.",
+      "refund": "Demander plutôt un remboursement",
+      "contact": "Vous pouvez aussi contacter notre équipe ci-dessous."
+    },
+    "changeChoice": "Changer mon choix",
+    "summary": "Votre échange",
+    "difference": "Différence de prix",
+    "fee": "Frais d’échange",
+    "totalOnDelivery": "Total à payer au livreur",
+    "totalToPay": "À payer au livreur",
+    "totalPaid": "Montant de l’échange",
+    "totalBar": "Total à payer :",
+    "how": {
+      "title": "Comment ça marche",
+      "confirm": "Choose’Tounsi et la boutique confirment votre échange.",
+      "deliver": "Le livreur vous apporte le nouvel article et récupère l’ancien en même temps.",
+      "pay": "Vous payez en espèces au livreur le montant affiché."
+    },
+    "describe": "Expliquez-nous",
+    "describePlaceholder": "Ce qui ne va pas avec l’article, ou pourquoi vous en voulez un autre",
+    "photos": "Photos de l’article",
+    "unused": "L’article n’a pas été utilisé, il est dans son état et son emballage d’origine",
+    "errors": {
+      "description": "Écrivez au moins {count} caractères.",
+      "photos": "Ajoutez au moins {count} photo(s).",
+      "unused": "Confirmez l’état de l’article.",
+      "submit": "Votre demande n’a pas pu être envoyée. Réessayez."
+    },
+    "confirm": "Confirmer l’échange",
+    "confirmTitle": "Envoyer cette demande d’échange ?",
+    "confirmBody": "Nouvel article : {item}. À payer au livreur : {total}.",
+    "confirmYes": "Oui, envoyer ma demande",
+    "confirmNo": "Pas encore",
+    "sending": "Envoi…",
+    "done": {
+      "title": "Demande d’échange envoyée",
+      "body": "Référence {ref}. Nous la confirmerons bientôt ; vous pouvez la suivre depuis votre commande."
+    },
+    "progress": "Avancement de l’échange",
+    "steps": {
+      "requested": "Demandé",
+      "admin_approved": "Confirmé",
+      "exchange_preparing": "En préparation",
+      "exchange_in_transit": "En route",
+      "exchanged": "Échangé",
+      "exchange_failed": "Non livré",
+      "rejected": "Refusé",
+      "cancelled": "Annulé"
+    },
+    "reasonShown": "Motif :",
+    "failedNote": "Le nouvel article n’a pas pu vous être remis. Notre équipe vous contactera.",
+    "cancel": "Annuler ma demande",
+    "hint": {
+      "requested": "En attente de confirmation.",
+      "approved": "Confirmé. La boutique prépare votre nouvel article. À payer à la livraison : {amount}.",
+      "preparing": "Votre nouvel article est en préparation. À payer à la livraison : {amount}.",
+      "shipped": "En route. Préparez l’ancien article et {amount} en espèces.",
+      "exchanged": "Votre échange a été livré.",
+      "returned_to_seller": "Votre échange est effectué.",
+      "completed": "Votre échange est terminé.",
+      "rejected": "Votre demande n’a pas été acceptée.",
+      "cancelled": "Cet échange est annulé.",
+      "exchange_failed": "Le nouvel article n’a pas pu vous être remis. Notre équipe vous contactera."
+    },
+    "marker": {
+      "exchanged": "Échangé · {ref}",
+      "pending": "Échange en cours · {ref}"
+    }
   }
 }

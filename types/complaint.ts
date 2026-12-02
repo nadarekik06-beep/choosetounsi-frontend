@@ -27,6 +27,8 @@ export type ComplaintStatus =
   | 'exchanged'
   | 'exchange_failed'
   | 'exchange_completed'
+  | 'exchange_preparing'
+  | 'exchange_returned'
 
 export type ComplaintType =
   | 'wrong_product'
@@ -77,6 +79,8 @@ export const STATUS_CONFIG: Record<ComplaintStatus, { color: string; bg: string;
   exchanged:          { color: '#14b8a6', bg: 'rgba(20,184,166,0.1)', icon: '🔁' },
   exchange_failed:    { color: '#ef4444', bg: 'rgba(239,68,68,0.1)', icon: '⚠️' },
   exchange_completed: { color: '#10b981', bg: 'rgba(16,185,129,0.1)', icon: '✅' },
+  exchange_preparing: { color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', icon: '📦' },
+  exchange_returned:  { color: '#198f41', bg: 'rgba(25,143,65,0.1)', icon: '📦' },
 }
 
 export const statusConfig = (s: string) =>
@@ -264,6 +268,8 @@ export interface Complaint {
   exchange_shipped_at?: string | null
   exchanged_at?:       string | null
   exchange_failed_at?: string | null
+  /** Smart exchange (null for returns and older exchanges) */
+  exchange?: import('./exchange').ExchangeView | null
   old_item_received_at?: string | null
   old_item_overdue?:   boolean
   // Policy v2 (client-visible parts)

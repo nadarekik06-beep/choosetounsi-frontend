@@ -255,6 +255,7 @@ export interface VariantAttribute {
  * items that have no variant (simple products).
  */
 export interface OrderItem {
+  exchange?: import('./exchange').ExchangeMarker | null;
   id: number;
   /** Discount that priced the line (frozen at checkout); null on older orders */
   discount_type?: 'promotion' | 'flash_sale' | 'pack' | 'coupon' | 'none' | null;

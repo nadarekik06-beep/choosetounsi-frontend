@@ -74,6 +74,8 @@ interface OrderItem {
   ordered_quantity?: number            // as bought (quantity = kept after refunded returns)
   returned_quantity?: number
   return_state?: 'returned' | 'partially_returned' | null
+  /** Smart exchange of this line, when there is one */
+  exchange?: import('@/types/exchange').ExchangeMarker | null
 }
 
 interface OrderReturn {
@@ -367,10 +369,11 @@ function OrderTracker({ order, group }: { order: Order; group: SellerGroup }) {
 
 // ─── Item Row ─────────────────────────────────────────────────────────────────
 
-function ItemRow({ item, groupStatus, reviewed, onRate }: {
-  item: OrderItem; groupStatus: string; reviewed: boolean; onRate: (item: OrderItem) => void
+function ItemRow({ item, groupStatus, reviewed, onRate, onExchange }: {
+  item: OrderItem; groupStatus: string; reviewed: boolean; onRate: (item: OrderItem) => void; onExchange: (item: OrderItem) => void
 }) {
   const t = useTranslations('orders')
+  const tx = useTranslations('exchange')
   const { fmt } = useOrderFormat()
   // As bought (order snapshot); null → placeholder, never the product's cover (may be another color)
   const img         = item.resolved_image_url ?? null
@@ -434,6 +437,16 @@ function ItemRow({ item, groupStatus, reviewed, onRate }: {
             <span style={{ marginInlineStart: 8, fontWeight: 800, color: '#d946ef' }}>↩ {t('returnedQty', { count: returnedQty })}</span>
           )}
         </p>
+        {item.exchange ? (
+          <a href={`/complaints?id=${item.exchange.complaint_id}`} style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 800, color: item.exchange.exchanged ? '#198f41' : '#1d4ed8', textDecoration: 'none' }}>
+            🔁 {tx(`marker.${item.exchange.exchanged ? 'exchanged' : 'pending'}`, { ref: item.exchange.reference })}
+          </a>
+        ) : isDelivered && !isReturned && (
+          <button type="button" onClick={() => onExchange(item)}
+            style={{ marginTop: 6, minHeight: 36, padding: '6px 12px', borderRadius: 8, border: '1.5px solid rgba(219,20,46,0.3)', background: '#fff', color: '#db142e', fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            🔁 {tx('itemButton')}
+          </button>
+        )}
       </div>
  
       {/* Price + action */}
@@ -492,8 +505,8 @@ function ItemRow({ item, groupStatus, reviewed, onRate }: {
 }
 // ─── Seller Group Section ─────────────────────────────────────────────────────
 
-function SellerGroupSection({ group, showSeparator, reviewedMap, onRate, order }: {
-  group: SellerGroup; showSeparator: boolean; reviewedMap: ReviewedMap; onRate: (item: OrderItem) => void; order: Order
+function SellerGroupSection({ group, showSeparator, reviewedMap, onRate, order, onExchange }: {
+  group: SellerGroup; showSeparator: boolean; reviewedMap: ReviewedMap; onRate: (item: OrderItem) => void; order: Order; onExchange: (item: OrderItem) => void
 }) {
   const t = useTranslations('orders')
   const { fmt, isRtl } = useOrderFormat()
@@ -525,7 +538,7 @@ function SellerGroupSection({ group, showSeparator, reviewedMap, onRate, order }
       <OrderTracker order={order} group={group} />
       <div style={{ padding: '2px 20px' }}>
         {group.items.map(item => (
-          <ItemRow key={item.id} item={item} groupStatus={group.status} reviewed={!!reviewedMap[item.id]} onRate={onRate} />
+          <ItemRow key={item.id} item={item} groupStatus={group.status} reviewed={!!reviewedMap[item.id]} onRate={onRate} onExchange={onExchange} />
         ))}
       </div>
     </div>
@@ -553,7 +566,9 @@ function OrderReturns({ returns }: { returns: OrderReturn[] }) {
               <ReturnStatusBadge status={r.status} resolution={r.resolution_type} />
             </span>
             <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
-              {r.status === 'refunded'
+              {r.resolution_type === 'exchange' && Number(r.refund_amount) === 0
+                ? ''
+                : r.status === 'refunded'
                 ? t('refundedWith', { amount: fmt(Number(r.refund_amount)), method: r.refund_method ? t(`methods.${r.refund_method}`) : '' })
                 : `${t('refund.expected')}: ${fmt(Number(r.refund_amount))}`}
               <span style={{ color: RED, marginInlineStart: 8 }}>{t('track')} →</span>
@@ -581,6 +596,7 @@ function OrderCard({ order, reviewedMap, onRate, onReviewed, focused = false }: 
   const { fmt } = format
   const [expanded,      setExpanded]      = useState(focused)
   const [complaintOpen, setComplaintOpen] = useState(false)
+  const [exchangeItem, setExchangeItem] = useState<number | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (focused) cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -680,7 +696,7 @@ function OrderCard({ order, reviewedMap, onRate, onReviewed, focused = false }: 
         {expanded && (
           <div style={{ borderTop: '1px solid #f1f5f9' }}>
             {sellerGroups.map((group, idx) => (
-              <SellerGroupSection key={group.seller_order_id || idx} group={group} showSeparator={isMultiSeller} reviewedMap={reviewedMap} onRate={(item) => onRate(item, item.id)} order={order} />
+              <SellerGroupSection key={group.seller_order_id || idx} group={group} showSeparator={isMultiSeller} reviewedMap={reviewedMap} onRate={(item) => onRate(item, item.id)} order={order} onExchange={item => { setExchangeItem(item.id); setComplaintOpen(true) }} />
             ))}
             {!!order.returns?.length && <OrderReturns returns={order.returns} />}
             <div style={{ padding: '10px 20px 14px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, borderTop: '1px solid #f1f5f9' }}>
@@ -747,7 +763,8 @@ function OrderCard({ order, reviewedMap, onRate, onReviewed, focused = false }: 
   orderNumber={order.order_number}
   orderStatuses={sellerGroups.map(g => g.status)}
   isOpen={complaintOpen}
-  onClose={() => setComplaintOpen(false)}
+  exchangeItemId={exchangeItem}
+  onClose={() => { setComplaintOpen(false); setExchangeItem(null) }}
 />    </>
   )
 }

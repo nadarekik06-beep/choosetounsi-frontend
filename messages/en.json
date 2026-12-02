@@ -1336,7 +1336,7 @@
     "order": "Order",
     "date": "Date",
     "multipleStatuses": "Multiple statuses",
-    "reportIssue": "Report issue",
+    "reportIssue": "Report a problem / Exchange",
     "hide": "Hide",
     "details": "Details",
     "subtotal": "Subtotal:",
@@ -1529,7 +1529,7 @@
     "rejectionReason": "Rejection reason",
     "filedOn": "Filed on {date}",
     "policyTitle": "Returns & exchanges",
-    "policyBody": "Within <b>48 hours</b> of delivery, for the whole order or some items, with at least one photo. <b>Return</b>: refunded (cash from the courier for cash on delivery). <b>Exchange</b>: another size or color of the same product, delivered by the courier who takes the old item back. Wrong or defective item: no fee for you.",
+    "policyBody": "Within <b>48 hours</b> of delivery, for the whole order or some items, with at least one photo. <b>Return</b>: refund (in cash by the delivery agent for cash-on-delivery orders). <b>Exchange</b>: another item from the same shop of equal or higher value, delivered by the delivery agent who collects the old one. Wrong or defective item: no exchange fees.",
     "successTitle": "Request sent!",
     "successBody": "The shop has <b>48 hours</b> to answer, then ChooseTounsi validates and organises the courier.",
     "successNotice": "You will be notified (app + e-mail) at every step until the refund.",
@@ -1562,7 +1562,8 @@
       "other": "Other (specify below)",
       "changed_mind": "Changed my mind",
       "doesnt_fit": "Size doesn’t fit",
-      "prefer_other_color": "Prefer another color"
+      "prefer_other_color": "Prefer another color",
+      "not_as_described": "Not as described"
     },
     "status": {
       "pending": {
@@ -2678,7 +2679,8 @@
       "expand": "Expand",
       "signOut": "Sign Out",
       "language": "Language ({code})",
-      "growthRadar": "Growth Radar"
+      "growthRadar": "Growth Radar",
+      "exchanges": "Exchanges"
     },
     "topbar": {
       "title": "Dashboard",
@@ -3829,7 +3831,9 @@
         "pending": "Pending Payout",
         "paid": "Paid Out",
         "returnDebits": "Return debits",
-        "returnDebitsNote": "Refunded returns after a payout and return shipping — deducted from your next settlement."
+        "returnDebitsNote": "Refunded returns after a payout and return shipping — deducted from your next settlement.",
+        "exchangeCredits": "Exchange credits",
+        "exchangeCreditsNote": "Price differences paid with your next settlement"
       },
       "splitCols": {
         "gross": "Gross Total",
@@ -5950,6 +5954,91 @@
       "previewMore": "+ {count, plural, one {# more product} other {# more products}}",
       "retry": "Try again",
       "summaryProducts": "Products"
+    },
+    "exchanges": {
+      "title": "Exchanges",
+      "subtitle": "Exchange requests on your sales",
+      "all": "All",
+      "filter": "Filter by status",
+      "empty": "No exchange here.",
+      "previous": "Previous page",
+      "next_page": "Next page",
+      "orderN": "Order {number}",
+      "close": "Close",
+      "toPrepare": "To prepare (new item)",
+      "comesBack": "Comes back to you",
+      "sameItem": "Replacement with the same item.",
+      "reason": "Reason:",
+      "sellerFault": "shop at fault",
+      "photo": "Client photo",
+      "yourReport": "Your report:",
+      "tracking": "Tracking",
+      "markPrepared": "Mark exchange parcel as prepared",
+      "prepareConfirm": "The new item is packed and ready? The delivery parcel will be created.",
+      "receivedGood": "Old item received, back in stock",
+      "receivedDefective": "Old (defective) item received",
+      "receivedDamaged": "Received damaged (no restock)",
+      "slip": "Download / print the slip",
+      "reportProblem": "Report a problem",
+      "problemPlaceholder": "e.g. the item is no longer available",
+      "send": "Send",
+      "history": "History",
+      "counts": {
+        "to_prepare": "To prepare",
+        "to_confirm": "Returns to confirm",
+        "waiting": "Awaiting confirmation"
+      },
+      "money": {
+        "difference": "Price difference on your price: {amount}",
+        "commission": "Commission {rate}%: {amount}",
+        "creditLater": "Credited to you once exchanged: {amount}",
+        "credited": "Credited to you: {amount}",
+        "charge": "Exchange parcel charged to you: {amount}"
+      },
+      "stage": {
+        "requested": "Awaiting confirmation",
+        "approved": "To prepare",
+        "preparing": "Prepared",
+        "shipped": "With the delivery agent",
+        "exchanged": "Old item on its way back",
+        "returned_to_seller": "Old item back",
+        "completed": "Completed",
+        "exchange_failed": "Not delivered",
+        "rejected": "Refused",
+        "cancelled": "Cancelled"
+      },
+      "next": {
+        "requested": "Exchange requested, waiting for Choose'Tounsi confirmation. Nothing to prepare yet.",
+        "approved": "Prepare the exchange parcel, then mark it as prepared.",
+        "preparing": "Prepared. The delivery parcel is being registered.",
+        "shipped": "Hand the new item to the delivery agent.",
+        "exchanged": "Delivered. Confirm when the old item reaches you.",
+        "returned_to_seller": "Old item received.",
+        "completed": "This exchange is complete.",
+        "exchange_failed": "The parcel was not delivered: the new item comes back to you.",
+        "rejected": "Refused: nothing to prepare.",
+        "cancelled": "Cancelled: do not send anything."
+      },
+      "event": {
+        "requested": "Awaiting confirmation",
+        "admin_approved": "Confirmed by Choose'Tounsi",
+        "exchange_preparing": "Prepared",
+        "exchange_in_transit": "With the delivery agent",
+        "exchanged": "Delivered to the client",
+        "exchange_returned": "Old item back",
+        "exchange_completed": "Completed",
+        "exchange_failed": "Not delivered",
+        "rejected": "Refused",
+        "cancelled": "Cancelled",
+        "exchange_booking": "Parcel registration",
+        "exchange_replacement_changed": "Replacement changed",
+        "exchange_seller_problem": "Problem reported",
+        "replacement_released": "Reserved stock released",
+        "old_item_not_restocked": "Returned item not put back in stock",
+        "exchange_slip_uploaded": "Slip attached",
+        "exchange_parcel_returned": "New item back to you",
+        "exchange_carrier_cancelled": "Parcel cancelled by the carrier"
+      }
     }
   },
   "invoice": {
@@ -6522,7 +6611,9 @@
       "exchange_in_transit": "Replacement on its way",
       "exchanged": "Exchanged",
       "exchange_failed": "Exchange not delivered",
-      "exchange_completed": "Exchange completed"
+      "exchange_completed": "Exchange completed",
+      "exchange_preparing": "Being prepared",
+      "exchange_returned": "Old item back"
     },
     "hint": {
       "requested": "The shop has 48 hours to answer your request.",
@@ -6602,7 +6693,9 @@
     "trackingExchange": "Exchange tracking",
     "statusExchange": {
       "requested": "Exchange requested",
-      "admin_approved": "Exchange approved"
+      "admin_approved": "Exchange approved",
+      "exchange_preparing": "Exchange being prepared",
+      "exchange_returned": "Old item back at the shop"
     },
     "hintExchange": {
       "requested": "The shop has 48 hours to answer your exchange request.",
@@ -6898,7 +6991,7 @@
     "return": "Return",
     "returnHint": "Send the item back and get refunded",
     "exchange": "Exchange",
-    "exchangeHint": "Get another size or color of the same product",
+    "exchangeHint": "Another item from the same shop, of equal or higher value",
     "itemsReturn": "What are you returning?",
     "itemsExchange": "What are you exchanging?",
     "replacementLabel": "Replace with",
@@ -6976,5 +7069,131 @@
     "body": "Your application was approved. You can add your products now, no need to sign in again.",
     "cta": "Go to my seller dashboard",
     "close": "Close"
+  },
+  "needHelp": {
+    "title": "Need help? Contact the Choose'Tounsi team",
+    "body": "We usually reply quickly during working hours.",
+    "subject": "I need help",
+    "subjectOrder": "Help with order {number}",
+    "message": "Hello Choose'Tounsi, I need help.",
+    "messageOrder": "Hello Choose'Tounsi, I need help with my order {number}."
+  },
+  "exchange": {
+    "itemButton": "Report a problem / Exchange",
+    "loading": "Loading…",
+    "loadFailed": "Could not load. Please try again.",
+    "disabled": "Exchanges are not available at the moment.",
+    "whichItem": "Which item do you want to exchange?",
+    "paid": "Paid {price}",
+    "quantity": "How many units?",
+    "why": "Why do you want to exchange it?",
+    "group": {
+      "seller_fault": "Problem with the item",
+      "client": "My choice"
+    },
+    "reasons": {
+      "doesnt_fit": "Size or colour doesn’t fit",
+      "prefer_other_color": "I prefer another colour",
+      "changed_mind": "I changed my mind",
+      "wrong_product": "Wrong item received",
+      "damaged_product": "Defective or damaged",
+      "not_as_described": "Not as described"
+    },
+    "seeReplacements": "See replacement items",
+    "back": "Back",
+    "oldItem": "Delivered item",
+    "newItem": "New item",
+    "feeHint": "Exchange fees: {fee}, paid in cash with any price difference.",
+    "feeWaivedHint": "No exchange fees for this reason.",
+    "sameProductTitle": "Same product, another variant",
+    "othersTitle": "Other items from this shop",
+    "search": "Search in this shop",
+    "category": "Category",
+    "allCategories": "All categories",
+    "noMatch": "No item matches your search.",
+    "noOthers": "No other item of this shop can be chosen.",
+    "loadMore": "Show more",
+    "sameItem": "Replacement with the same item",
+    "samePrice": "Same price",
+    "inStock": "In stock",
+    "onlyLeft": "Only {count} left",
+    "madeToOrder": "Made to order · ready in {days} working days",
+    "chooseVariant": "Choose size / colour",
+    "chooseVariantFor": "Variant of {name}",
+    "chooseVariantFirst": "Choose a variant",
+    "choose": "Choose",
+    "outOfStock": "Out of stock",
+    "lowerPrice": "Lower price",
+    "empty": {
+      "title": "No replacement available",
+      "nothing_eligible": "This shop has no item in stock at a price equal to or higher than what you paid.",
+      "seller_unavailable": "This shop cannot take exchanges at the moment.",
+      "refund": "Ask for a refund instead",
+      "contact": "You can also contact our team below."
+    },
+    "changeChoice": "Change my choice",
+    "summary": "Your exchange",
+    "difference": "Price difference",
+    "fee": "Exchange fees",
+    "totalOnDelivery": "Total to pay to the delivery agent",
+    "totalToPay": "To pay to the delivery agent",
+    "totalPaid": "Amount of the exchange",
+    "totalBar": "Total to pay:",
+    "how": {
+      "title": "How it works",
+      "confirm": "Choose’Tounsi and the shop confirm your exchange.",
+      "deliver": "The delivery agent brings your new item and collects the old one at the same time.",
+      "pay": "You pay the amount shown in cash to the delivery agent."
+    },
+    "describe": "Tell us more",
+    "describePlaceholder": "What is wrong with the item, or why you want another one",
+    "photos": "Photos of the item",
+    "unused": "The item is unused, in its original condition and packaging",
+    "errors": {
+      "description": "Write at least {count} characters.",
+      "photos": "Add at least {count} photo(s).",
+      "unused": "Please confirm the condition of the item.",
+      "submit": "Your request could not be sent. Please try again."
+    },
+    "confirm": "Confirm the exchange",
+    "confirmTitle": "Send this exchange request?",
+    "confirmBody": "New item: {item}. To pay to the delivery agent: {total}.",
+    "confirmYes": "Yes, send my request",
+    "confirmNo": "Not yet",
+    "sending": "Sending…",
+    "done": {
+      "title": "Exchange request sent",
+      "body": "Reference {ref}. We will confirm it soon; you can follow it in your order."
+    },
+    "progress": "Exchange progress",
+    "steps": {
+      "requested": "Requested",
+      "admin_approved": "Confirmed",
+      "exchange_preparing": "Being prepared",
+      "exchange_in_transit": "On the way",
+      "exchanged": "Exchanged",
+      "exchange_failed": "Not delivered",
+      "rejected": "Refused",
+      "cancelled": "Cancelled"
+    },
+    "reasonShown": "Reason:",
+    "failedNote": "The new item could not be delivered. Our team will contact you.",
+    "cancel": "Cancel my request",
+    "hint": {
+      "requested": "Waiting for confirmation.",
+      "approved": "Confirmed. The shop prepares your new item. To pay on delivery: {amount}.",
+      "preparing": "Your new item is being prepared. To pay on delivery: {amount}.",
+      "shipped": "On the way. Keep the old item ready and {amount} in cash.",
+      "exchanged": "Your exchange has been delivered.",
+      "returned_to_seller": "Your exchange is done.",
+      "completed": "Your exchange is complete.",
+      "rejected": "Your request was not accepted.",
+      "cancelled": "This exchange is cancelled.",
+      "exchange_failed": "The new item could not be delivered. Our team will contact you."
+    },
+    "marker": {
+      "exchanged": "Exchanged · {ref}",
+      "pending": "Exchange in progress · {ref}"
+    }
   }
 }

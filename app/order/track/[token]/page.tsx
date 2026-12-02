@@ -20,7 +20,10 @@ import GuestReturns from '@/components/guest/GuestReturns'
 import { currentLocale } from '@/lib/i18n/clientLocale'
 import { FreeDeliveryValue } from '@/app/components/cart/ShopSavings'
 
-interface TrackItem { name: string; variant: string | null; quantity: number; total: number; image: string | null }
+interface TrackItem {
+  name: string; variant: string | null; quantity: number; total: number; image: string | null
+  exchange?: import('@/types/exchange').ExchangeMarker | null
+}
 interface TrackEvent { code: number; label: string; at: string | null }
 interface TrackParcel {
   id: number; shop: string | null; status: string; step: string; delivery_status: string | null; items: TrackItem[]
@@ -58,6 +61,7 @@ export default function TrackOrderPage() {
   const { token } = useParams<{ token: string }>()
   const t  = useTranslations('orderTrack')
   const tm = useTranslations('multiItem')
+  const tx = useTranslations('exchange')
   const ts = useTranslations('orderStatus')
   const { price, date } = useFormat()
   const fmt = (n: number) => price(n, { maximumFractionDigits: 3 })
@@ -195,6 +199,7 @@ export default function TrackOrderPage() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p dir="auto" style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name}</p>
                     <p style={{ fontSize: 11.5, color: '#94a3b8', margin: '2px 0 0' }}>{it.variant ? <><span dir="auto">{it.variant}</span> · </> : null}× {it.quantity}</p>
+                    {it.exchange && <p style={{ fontSize: 11.5, fontWeight: 800, margin: '3px 0 0', color: it.exchange.exchanged ? '#198f41' : '#1d4ed8' }}>🔁 {tx(`marker.${it.exchange.exchanged ? 'exchanged' : 'pending'}`, { ref: it.exchange.reference })}</p>}
                   </div>
                   <span style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(it.total)}</span>
                 </div>
@@ -235,7 +240,6 @@ export default function TrackOrderPage() {
           orderNumber={order.order_number}
           canRequest={order.can_request_return && !order.is_cancelled}
           returnsCount={order.returns_count ?? 0}
-          whatsapp={order.whatsapp}
         />
 
         {/* Signed in with the account this order was placed for: add it on request */}

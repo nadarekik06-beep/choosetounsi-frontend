@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react'
 import { complaintApi } from '@/lib/complaintApi'
 import type { AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, ReturnPolicyInfo } from '@/types/complaint'
 import ComplaintRequestForm from '@/app/components/returns/ComplaintRequestForm'
+import NeedHelp from '@/app/components/NeedHelp'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
@@ -73,6 +74,7 @@ export default function ComplaintForm({ prefilledOrderId, onSuccess, onCancel, c
             color: TEXT_SEC, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
           }}>{t('close')}</button>
         )}
+        <div style={{ marginTop: 24 }}><NeedHelp /></div>
       </div>
     )
   }

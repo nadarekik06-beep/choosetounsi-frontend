@@ -9,7 +9,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { RotateCcw, MessageCircle, CheckCircle, Clock } from 'lucide-react'
+import { RotateCcw, CheckCircle, Clock } from 'lucide-react'
+import NeedHelp from '@/app/components/NeedHelp'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { guestComplaintApi } from '@/lib/complaintApi'
 import type { AfterSaleFees, BuyerComplaint, ComplaintType, EligibleOrder, ReturnPolicyInfo } from '@/types/complaint'
@@ -22,11 +23,11 @@ interface Props {
   /** something was delivered (server) */
   canRequest: boolean
   returnsCount: number
-  whatsapp: string | null
 }
 
-export default function GuestReturns({ token, orderNumber, canRequest, returnsCount, whatsapp }: Props) {
+export default function GuestReturns({ token, orderNumber, canRequest, returnsCount }: Props) {
   const t  = useTranslations('orderTrack')
+  const tx = useTranslations('exchange')
   const api = useMemo(() => guestComplaintApi(token), [token])
 
   const [loading, setLoading]       = useState(true)
@@ -37,12 +38,13 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
   const [policy,      setPolicy]      = useState<ReturnPolicyInfo | null>(null)
   const [formOpen, setFormOpen]     = useState(false)
   const [submitted, setSubmitted]   = useState(false)
+  const [exchangeFiled, setExchangeFiled] = useState(false)
 
   // State is only written after the requests (first render already shows the loader)
   const load = useCallback(async () => {
     try {
       const [list, elig] = await Promise.all([
-        returnsCount > 0 || submitted ? api.getAll({ per_page: 20 }) : Promise.resolve(null),
+        returnsCount > 0 || submitted || exchangeFiled ? api.getAll({ per_page: 20 }) : Promise.resolve(null),
         canRequest ? api.getEligibleOrders() : Promise.resolve(null),
       ])
       const rows = list?.data?.data ?? list?.data ?? []
@@ -55,20 +57,25 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
       }
     } catch { /* the section stays empty; WhatsApp help remains */ }
     setLoading(false)
-  }, [api, canRequest, returnsCount, submitted])
+  }, [api, canRequest, returnsCount, submitted, exchangeFiled])
 
   useEffect(() => { load() }, [load])
 
   if (!canRequest && returnsCount === 0) return null
 
   const card: React.CSSProperties = { background: '#fff', border: '1px solid #f1f5f9', borderRadius: 16, padding: 16 }
-  const waText = encodeURIComponent(t('returnMessage', { number: orderNumber }))
 
   return (
     <section aria-labelledby="guest-returns" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h2 id="guest-returns" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 900, color: '#0f172a', margin: '6px 0 0' }}>
         <RotateCcw size={17} color="#dc2626" /> {t('view.returnsTitle')}
       </h2>
+
+      {exchangeFiled && (
+        <p role="status" style={{ ...card, display: 'flex', gap: 8, alignItems: 'flex-start', margin: 0, fontSize: 13, color: '#047857', fontWeight: 700, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)' }}>
+          <CheckCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} /> {tx('done.title')}
+        </p>
+      )}
 
       {submitted && (
         <p role="status" style={{ ...card, display: 'flex', gap: 8, alignItems: 'flex-start', margin: 0, fontSize: 13, color: '#047857', fontWeight: 700, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.25)' }}>
@@ -112,15 +119,12 @@ export default function GuestReturns({ token, orderNumber, canRequest, returnsCo
           api={api}
           onSubmitted={() => { setFormOpen(false); setSubmitted(true) }}
           onCancel={() => setFormOpen(false)}
+          onExchangeFiled={() => setExchangeFiled(true)}
         />
       )}
 
-      {whatsapp && (
-        <a href={`https://wa.me/${whatsapp}?text=${waText}`} target="_blank" rel="noopener noreferrer"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: '#128C7E', textDecoration: 'none', padding: 6 }}>
-          <MessageCircle size={16} /> {t('view.help')}
-        </a>
-      )}
+      {/* The form carries its own help block */}
+      {!(formOpen && eligible) && <NeedHelp orderNumber={orderNumber} />}
     </section>
   )
 }

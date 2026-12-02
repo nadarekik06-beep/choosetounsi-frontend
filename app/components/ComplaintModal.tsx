@@ -15,6 +15,8 @@ import Link from 'next/link'
 import type { AfterSaleFees, ComplaintType, EligibleOrder, ReturnPolicyInfo } from '@/types/complaint'
 import { complaintApi } from '@/lib/complaintApi'
 import ComplaintRequestForm from '@/app/components/returns/ComplaintRequestForm'
+import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
+import NeedHelp from '@/app/components/NeedHelp'
 
 const RED     = '#db142e'
 const GREEN   = '#198f41'
@@ -30,10 +32,12 @@ interface Props {
   orderStatuses: string[]
   isOpen:        boolean
   onClose:       () => void
+  /** Opened from one item's "Exchange" button: straight to its exchange */
+  exchangeItemId?: number | null
 }
 
 export default function ComplaintModal({
-  orderId, orderNumber, orderStatuses, isOpen, onClose,
+  orderId, orderNumber, orderStatuses, isOpen, onClose, exchangeItemId = null,
 }: Props) {
   const t  = useTranslations('complaintModal')
   const tf = useTranslations('complaintForm')
@@ -415,16 +419,24 @@ export default function ComplaintModal({
 
               {/* Scrollable body: the shared form (its submit button sticks to the bottom) */}
               <div className="cd-body-scroll" style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '22px 20px' }}>
-                {loadingItems ? (
+                {exchangeItemId ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <ExchangeFlow key={exchangeItemId} orderId={orderId} itemId={exchangeItemId} />
+                    <NeedHelp orderNumber={orderNumber} />
+                  </div>
+                ) : loadingItems ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#94a3b8', fontSize: 12 }}>
                     <BrandLoader variant="inline" size={14} style={{ color: RED }} />
                     {t('loadingItems')}
                   </div>
                 ) : !eligibleOrder ? (
-                  <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.65, margin: 0 }}>
-                    {closedReason && <strong style={{ display: 'block', color: '#b45309', marginBottom: 6 }}>⏱ {closedReason}</strong>}
-                    {tf.rich('noEligibleBody', { b: c => <strong style={{ color: '#374151' }}>{c}</strong> })}
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.65, margin: 0 }}>
+                      {closedReason && <strong style={{ display: 'block', color: '#b45309', marginBottom: 6 }}>⏱ {closedReason}</strong>}
+                      {tf.rich('noEligibleBody', { b: c => <strong style={{ color: '#374151' }}>{c}</strong> })}
+                    </p>
+                    <NeedHelp orderNumber={orderNumber} />
+                  </div>
                 ) : (
                   <ComplaintRequestForm order={eligibleOrder} fees={fees} sellerFaultTypes={sellerFault} policy={policy} layout="drawer"
                     onSubmitted={c => { setCreatedId(c?.id ?? null); setSuccess(true) }} />
