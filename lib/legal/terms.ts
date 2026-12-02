@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/config'
-import type { LegalDoc } from './types'
+import type { LegalDoc, LegalSection } from './types'
+import type { ExchangeInfo } from '@/types/exchange'
 import { SOCIAL_HANDLE, SUPPORT_GMAIL, WHATSAPP_DISPLAY } from '@/lib/contactInfo'
 
 // TODO(legal): plain-language text, to be reviewed against Tunisian law before it is relied on:
@@ -7,12 +8,14 @@ import { SOCIAL_HANDLE, SUPPORT_GMAIL, WHATSAPP_DISPLAY } from '@/lib/contactInf
 //   personal data (loi organique n° 2004-63, INPDP), minimum age, competent court and the legal
 //   identity of the operator.
 // Keep it customer-facing: no provider names, technical details, internal rules or fees/rates.
-// Facts it relies on (check them when the platform changes): cash on delivery only, complaints
-// within 48 h of the real delivered date (Complaint::COMPLAINT_WINDOW_HOURS), 2-3 photos, exchange first,
-// cash refund at pickup (amount fixed before), return fee deducted only when the buyer changes their mind,
-// changed-mind exclusions per category, delivery fees (if any) shown before the order is confirmed.
+// Facts it relies on (check them when the platform changes): cash on delivery only, refunds within
+// 48 h of the real delivered date (Complaint::COMPLAINT_WINDOW_HOURS) with 2-3 photos, cash refund at
+// pickup (amount fixed before), return fee deducted only when the buyer changes their mind,
+// changed-mind exclusions per category, exchanges per the admin settings (same shop, same price or
+// higher, difference + fee paid to the delivery agent), delivery fees (if any) shown before the order
+// is confirmed.
 
-const UPDATED = '26/11/2026'
+const UPDATED = '02/12/2026'
 
 /** Keeps phone numbers, e-mails and handles left-to-right inside Arabic text. */
 const ltr = (s: string) => `⁦${s}⁩`
@@ -71,32 +74,7 @@ const fr: LegalDoc = {
         'Les délais sont donnés à titre indicatif.',
       ],
     },
-    {
-      id: 'reclamations', heading: '6. Échanges, retours et remboursements',
-      body: [
-        '**Échange facile sous 48h.** Remboursement si le produit est défectueux, non conforme ou si l’échange est impossible.',
-      ],
-      items: [
-        '**L’échange est toujours proposé en premier.** Le remboursement n’est proposé qu’ensuite, quand le motif le permet.',
-        '**La taille ne me va pas** : échange. Remboursement uniquement si l’échange est impossible (article en rupture de stock). Les frais de l’échange sont à votre charge, payés au livreur.',
-        '**Article défectueux, endommagé, mauvais article ou non conforme à la description** : échange ou remboursement, sans aucun frais pour vous.',
-        '**J’ai changé d’avis** : échange, ou remboursement si l’article est neuf, non porté et avec ses étiquettes. Pour un échange, les frais de l’échange sont à votre charge, payés au livreur. Pour un remboursement, les frais de retour sont déduits du remboursement ; leur montant exact est affiché avant l’envoi de la demande.',
-        '**Pas de retour pour changement d’avis** (hygiène et nature du produit) : sous-vêtements et lingerie, maillots de bain, cosmétiques et beauté, hygiène intime, produits alimentaires, articles personnalisés. Pour ces produits, l’échange ou le remboursement n’est possible que s’ils sont défectueux ou non conformes.',
-      ],
-      steps: [
-        '**Allez dans « Mes réclamations »** (ou « Aide / Réclamation ») dans les **48 heures après la livraison de votre colis** (date de livraison réelle indiquée par notre transporteur).',
-        '**Choisissez les articles concernés** et le motif.',
-        '**Ajoutez 2 à 3 photos** de l’article, pour tous les motifs, et décrivez le problème.',
-        '**Le vendeur examine vos photos** et accepte la demande ; notre équipe la valide. S’il refuse, notre équipe réexamine votre demande.',
-        '**Un livreur vient récupérer l’article** (ou apporte le nouvel article et reprend l’ancien, en cas d’échange).',
-        '**Vous êtes remboursé en espèces par le livreur**, au moment où il récupère l’article. Le montant est calculé et affiché avant l’envoi de la demande, puis fixé avant l’enlèvement : c’est exactement la somme que le livreur vous remet.',
-      ],
-      after: [
-        'Si l’échange est impossible (rupture de stock, ou la boutique nous le signale), le remboursement vous est proposé en un clic.',
-        'Quand l’article arrive chez la boutique, elle le contrôle. S’il n’est pas conforme à ce que vous avez décrit, notre équipe examine les photos et décide au cas par cas. Si l’article vous est renvoyé, il est livré en paiement à la livraison : le livreur vous demande le remboursement déjà reçu plus les frais de livraison. Si vous refusez le colis, l’article retourne chez la boutique.',
-        'Un même article ne peut pas être retourné deux fois. Le détail complet est sur la page « Échange et remboursement ».',
-      ],
-    },
+    { id: 'reclamations', heading: '' },   // built by claims(): the exchange rules are the admin's
     {
       id: 'devenir-vendeur', heading: '7. Devenir vendeur',
       body: ['C’est gratuit et simple. Connectez-vous (ou créez un compte), puis cliquez sur **« Devenir vendeur »** sur la page d’accueil. Votre demande se fait en 3 étapes :'],
@@ -211,32 +189,7 @@ const en: LegalDoc = {
         'Delivery times are an estimate.',
       ],
     },
-    {
-      id: 'reclamations', heading: '6. Exchanges, returns and refunds',
-      body: [
-        '**Easy exchange within 48h.** Refund if the product is defective, not as described, or if the exchange is impossible.',
-      ],
-      items: [
-        '**An exchange is always offered first.** A refund is offered second, when the reason allows it.',
-        '**The size doesn’t fit**: exchange. A refund is only possible if the exchange is impossible (item out of stock). The exchange delivery is at your expense, paid to the courier.',
-        '**Defective, damaged, wrong item or not as described**: exchange or refund, at no cost to you.',
-        '**I changed my mind**: exchange, or a refund if the item is new, unworn and still has its tags. For an exchange, the exchange delivery is at your expense, paid to the courier. For a refund, the return fee is deducted from the refund; the exact amount is shown before you send the request.',
-        '**No “changed my mind” returns** (hygiene and product nature): underwear and lingerie, swimwear, cosmetics and beauty, intimate hygiene, food, personalised items. For these, exchange or refund is only possible if the product is defective or not as described.',
-      ],
-      steps: [
-        '**Go to “My complaints”** (or “Help / Complaint”) within **48 hours of your parcel’s delivery** (the real delivery date given by our carrier).',
-        '**Choose the items concerned** and the reason.',
-        '**Add 2 to 3 photos** of the item, for every reason, and describe the problem.',
-        '**The seller reviews your photos** and accepts the request; our team validates it. If they refuse, our team looks at your request again.',
-        '**A courier collects the item** (or brings the new item and takes the old one back, for an exchange).',
-        '**You are refunded in cash by the courier**, when they collect the item. The amount is calculated and shown before you send the request, then fixed before the pick-up: it is exactly the sum the courier hands you.',
-      ],
-      after: [
-        'If the exchange is impossible (out of stock, or the shop tells us), a refund is offered in one click.',
-        'When the item reaches the shop, the shop checks it. If it is not as you described, our team reviews the photos and decides case by case. If the item is sent back to you, it is delivered cash on delivery: the courier asks for the refund you already received plus the delivery fee. If you refuse the parcel, the item goes back to the shop.',
-        'The same item cannot be returned twice. The full details are on the “Exchange and refund” page.',
-      ],
-    },
+    { id: 'reclamations', heading: '' },   // built by claims(): the exchange rules are the admin's
     {
       id: 'devenir-vendeur', heading: '7. Becoming a seller',
       body: ['It is free and simple. Log in (or create an account), then click **“Become a vendor”** on the home page. Your application takes 3 steps:'],
@@ -351,32 +304,7 @@ const ar: LegalDoc = {
         'آجال التوصيل تقريبية.',
       ],
     },
-    {
-      id: 'reclamations', heading: '6. الاستبدال والإرجاع والاسترجاع',
-      body: [
-        '**استبدال سهل خلال 48 ساعة.** استرجاع المبلغ إذا كان المنتج معيبًا أو غير مطابق أو إذا تعذّر الاستبدال.',
-      ],
-      items: [
-        '**الاستبدال يُقترح دائمًا أولًا.** ويُقترح الاسترجاع ثانيًا عندما يسمح السبب بذلك.',
-        '**المقاس لا يناسبني**: استبدال. لا يمكن الاسترجاع إلا إذا تعذّر الاستبدال (نفاد المخزون). تكلفة توصيل الاستبدال عليك وتُدفع للموزّع.',
-        '**منتج معيب أو متضرر أو خاطئ أو غير مطابق للوصف**: استبدال أو استرجاع دون أي تكلفة عليك.',
-        '**غيّرت رأيي**: استبدال، أو استرجاع إذا كان المنتج جديدًا وغير مستعمل وبه بطاقاته. في حالة الاستبدال، تكلفة توصيل الاستبدال عليك وتُدفع للموزّع. وفي حالة الاسترجاع، تُخصم مصاريف الإرجاع من المبلغ المسترجع، ويُعرض المبلغ الدقيق قبل إرسال الطلب.',
-        '**لا إرجاع بسبب تغيير الرأي** (لأسباب النظافة وطبيعة المنتج): الملابس الداخلية، ملابس السباحة، مستحضرات التجميل، النظافة الحميمة، المواد الغذائية، المنتجات المخصصة. في هذه المنتجات لا يكون الاستبدال أو الاسترجاع ممكنًا إلا إذا كان المنتج معيبًا أو غير مطابق.',
-      ],
-      steps: [
-        '**ادخل إلى «شكاواي»** (أو «مساعدة / شكوى») في أجل **48 ساعة بعد تسليم طردك** (تاريخ التسليم الفعلي الذي يحدده شريك التوصيل).',
-        '**اختر المنتجات المعنية** والسبب.',
-        '**أضف من صورتين إلى 3 صور** للمنتج، مهما كان السبب، واشرح المشكلة.',
-        '**يراجع البائع صورك** ويقبل الطلب، ثم يصادق عليه فريقنا. إذا رفض، يعيد فريقنا دراسة طلبك.',
-        '**يأتي عون توصيل لاستلام المنتج** (أو يحضر المنتج الجديد ويستلم القديم في حالة الاستبدال).',
-        '**تسترجع أموالك نقدًا من عون التوصيل** عند استلامه للمنتج. يُحسب المبلغ ويُعرض قبل إرسال الطلب، ثم يُحدَّد قبل الاستلام: هو بالضبط المبلغ الذي يسلّمه لك عون التوصيل.',
-      ],
-      after: [
-        'إذا تعذّر الاستبدال (نفاد المخزون، أو أبلغنا المتجر بذلك)، يُقترح عليك الاسترجاع بنقرة واحدة.',
-        'عند وصول المنتج إلى المتجر، يفحصه المتجر. إن لم يكن مطابقًا لما وصفته، يراجع فريقنا الصور ويقرر حالة بحالة. وإذا أُعيد المنتج إليك، يُسلَّم مقابل الدفع نقدًا عند الاستلام: يطلب منك عون التوصيل المبلغ الذي استرجعته مسبقًا مضافًا إليه تكلفة التوصيل. وإذا رفضت الطرد، يعود المنتج إلى المتجر.',
-        'لا يمكن إرجاع المنتج نفسه مرتين. التفاصيل الكاملة في صفحة «الاستبدال والاسترجاع».',
-      ],
-    },
+    { id: 'reclamations', heading: '' },   // built by claims(): the exchange rules are the admin's
     {
       id: 'devenir-vendeur', heading: '7. كيف تصبح بائعًا',
       body: ['الأمر مجاني وبسيط. سجّل دخولك (أو أنشئ حسابًا)، ثم اضغط على **«كن بائعاً»** في الصفحة الرئيسية. يتمّ طلبك في 3 مراحل:'],
@@ -437,4 +365,94 @@ const ar: LegalDoc = {
   ],
 }
 
-export const TERMS: Record<Locale, LegalDoc> = { fr, en, ar }
+// Section 6. The exchange window, the photo count and the free-when-faulty rule come from the admin
+// settings (GET /api/exchange-info); no amount is written here (see the note at the top).
+const fill = (s: string, x: ExchangeInfo | null) => s
+  .replace('{refund}', String(x?.refund_window_hours ?? 48)).replace('{hours}', String(x?.window_hours ?? ''))
+  .replace('{min}', String(x?.min_photos ?? '')).replace('{max}', String(x?.max_photos ?? ''))
+
+const CLAIMS: Record<Locale, (x: ExchangeInfo | null, on: boolean) => LegalSection> = {
+  fr: (x, on) => ({
+    id: 'reclamations', heading: '6. Échanges, retours et remboursements',
+    body: [on ? '**Échange :** un autre article de la même boutique, au même prix ou plus cher. **Remboursement** selon le motif.' : '**Remboursement** selon le motif. Les échanges ne sont pas disponibles pour le moment.'],
+    items: [
+      ...(on ? ['**Échange** : vous pouvez choisir n’importe quel article en stock de la même boutique, au même prix que celui que vous avez payé ou plus cher. L’article à échanger doit être inutilisé, dans son état et son emballage d’origine.', 'Pour un échange, vous payez **la différence de prix et les frais d’échange**, en espèces au livreur quand il apporte le nouvel article. Le total est affiché avant que vous confirmiez.'] : []),
+      ...(on && x?.waive_fee_seller_fault ? ['**Aucuns frais d’échange** si l’article reçu est erroné, défectueux ou non conforme à la description.'] : []),
+      '**Remboursement, la taille ne me va pas** : uniquement si l’échange est impossible (article en rupture de stock).',
+      '**Remboursement, article défectueux, endommagé, erroné ou non conforme** : possible, sans frais de retour pour vous.',
+      '**Remboursement, j’ai changé d’avis** : possible si l’article est neuf, non porté et avec ses étiquettes. Les frais de retour sont déduits du remboursement ; leur montant exact est affiché avant l’envoi de la demande.',
+      '**Pas de retour pour changement d’avis** (hygiène et nature du produit) : sous-vêtements et lingerie, maillots de bain, cosmétiques et beauté, hygiène intime, produits alimentaires, articles personnalisés. Pour ces produits, l’échange ou le remboursement n’est possible que s’ils sont défectueux ou non conformes.',
+    ],
+    steps: [
+      fill(!on ? '**Allez dans « Mes réclamations »** dans les **{refund} heures après la livraison de votre colis** (date réelle de livraison).' : x ? '**Utilisez « Signaler un problème / Échanger »** sur l’article, ou allez dans « Mes réclamations » : sous **{refund} heures** après la livraison de votre colis pour un remboursement, sous **{hours} heures** pour un échange (date réelle de livraison).' : '**Utilisez « Signaler un problème / Échanger »** sur l’article, ou allez dans « Mes réclamations » : sous **{refund} heures** après la livraison pour un remboursement ; pour un échange, tant que le bouton est affiché.', x),
+      on ? '**Choisissez l’article concerné** et le motif ; pour un échange, choisissez aussi l’article de remplacement.' : '**Choisissez les articles concernés** et le motif.',
+      fill(!on ? '**Ajoutez 2 à 3 photos** de l’article et décrivez le problème.' : x ? '**Ajoutez des photos** de l’article et décrivez le problème : 2 à 3 photos pour un remboursement, de {min} à {max} pour un échange.' : '**Ajoutez des photos** de l’article et décrivez le problème : 2 à 3 photos pour un remboursement, au moins une pour un échange.', x),
+      on ? '**Remboursement** : le vendeur examine vos photos et notre équipe valide ; s’il refuse, notre équipe réexamine la demande. **Échange** : Choose’Tounsi et la boutique confirment, puis la boutique prépare le nouvel article.' : '**Le vendeur examine vos photos** et accepte la demande ; notre équipe la valide. S’il refuse, notre équipe réexamine votre demande.',
+      on ? '**Le livreur** récupère l’article ; pour un échange, il apporte le nouvel article et reprend l’ancien en même temps.' : '**Un livreur vient récupérer l’article** (ou apporte le nouvel article et reprend l’ancien, en cas d’échange).',
+      '**Vous êtes remboursé en espèces par le livreur**, au moment où il récupère l’article. Le montant est calculé et affiché avant l’envoi de la demande, puis fixé avant l’enlèvement : c’est exactement la somme que le livreur vous remet.',
+    ],
+    after: [
+      ...(on ? ['Si aucun article ne convient pour un échange, ou si votre choix n’est plus disponible, contactez-nous : nous cherchons une solution avec vous.'] : []),
+      'Quand l’article arrive chez la boutique, elle le contrôle. S’il n’est pas conforme à ce que vous avez décrit, notre équipe examine les photos et décide au cas par cas. Si l’article vous est renvoyé, il est livré en paiement à la livraison : le livreur vous demande le remboursement déjà reçu plus les frais de livraison. Si vous refusez le colis, l’article retourne chez la boutique.',
+      'Un même article ne peut pas être retourné deux fois. Le détail complet est sur la page « Échange et remboursement ».',
+    ],
+  }),
+  en: (x, on) => ({
+    id: 'reclamations', heading: '6. Exchanges, returns and refunds',
+    body: [on ? '**Exchange:** another item from the same shop, at the same price or higher. **Refund** depending on the reason.' : '**Refund** depending on the reason. Exchanges are not available at the moment.'],
+    items: [
+      ...(on ? ['**Exchange**: you can choose any item in stock from the same shop, at the price you paid or higher. The item you exchange must be unused, in its original condition and packaging.', 'For an exchange you pay **the price difference and the exchange fee**, in cash to the delivery agent when they bring the new item. The total is shown before you confirm.'] : []),
+      ...(on && x?.waive_fee_seller_fault ? ['**No exchange fee** if the item you received is wrong, defective or not as described.'] : []),
+      '**Refund, the size doesn’t fit**: only if the exchange is impossible (item out of stock).',
+      '**Refund, defective, damaged, wrong item or not as described**: possible, with no return fee for you.',
+      '**Refund, I changed my mind**: possible if the item is new, unworn and still has its tags. The return fee is deducted from the refund; the exact amount is shown before you send the request.',
+      '**No “changed my mind” returns** (hygiene and product nature): underwear and lingerie, swimwear, cosmetics and beauty, intimate hygiene, food, personalised items. For these, exchange or refund is only possible if the product is defective or not as described.',
+    ],
+    steps: [
+      fill(!on ? '**Go to “My complaints”** within **{refund} hours of your parcel’s delivery** (real delivery date).' : x ? '**Use “Report a problem / Exchange”** on the item, or go to “My complaints”: within **{refund} hours** of your parcel’s delivery for a refund, within **{hours} hours** for an exchange (real delivery date).' : '**Use “Report a problem / Exchange”** on the item, or go to “My complaints”: within **{refund} hours** of delivery for a refund; for an exchange, while the button is shown.', x),
+      on ? '**Choose the item concerned** and the reason; for an exchange, also choose the replacement.' : '**Choose the items concerned** and the reason.',
+      fill(!on ? '**Add 2 to 3 photos** of the item and describe the problem.' : x ? '**Add photos** of the item and describe the problem: 2 to 3 photos for a refund, {min} to {max} for an exchange.' : '**Add photos** of the item and describe the problem: 2 to 3 photos for a refund, at least one for an exchange.', x),
+      on ? '**Refund**: the seller reviews your photos and our team validates; if they refuse, our team looks at the request again. **Exchange**: Choose’Tounsi and the shop confirm, then the shop prepares the new item.' : '**The seller reviews your photos** and accepts the request; our team validates it. If they refuse, our team looks at your request again.',
+      on ? '**The delivery agent** collects the item; for an exchange, they bring the new item and take the old one back at the same time.' : '**A courier collects the item** (or brings the new item and takes the old one back, for an exchange).',
+      '**You are refunded in cash by the courier**, when they collect the item. The amount is calculated and shown before you send the request, then fixed before the pick-up: it is exactly the sum the courier hands you.',
+    ],
+    after: [
+      ...(on ? ['If no item suits you for an exchange, or your choice is no longer available, contact us: we will find a solution with you.'] : []),
+      'When the item reaches the shop, the shop checks it. If it is not as you described, our team reviews the photos and decides case by case. If the item is sent back to you, it is delivered cash on delivery: the courier asks for the refund you already received plus the delivery fee. If you refuse the parcel, the item goes back to the shop.',
+      'The same item cannot be returned twice. The full details are on the “Exchange and refund” page.',
+    ],
+  }),
+  ar: (x, on) => ({
+    id: 'reclamations', heading: '6. الاستبدال والإرجاع والاسترجاع',
+    body: [on ? '**التبديل:** منتج آخر من نفس المتجر، بنفس السعر أو أعلى. **استرجاع المبلغ** حسب السبب.' : '**استرجاع المبلغ** حسب السبب. التبديل غير متوفر حاليا.'],
+    items: [
+      ...(on ? ['**التبديل**: يمكنك اختيار أي منتج متوفر من نفس المتجر، بالسعر الذي دفعته أو أعلى. يجب أن يكون المنتج المراد تبديله غير مستعمل، في حالته وتغليفه الأصليين.', 'في التبديل تدفع **فرق السعر ومصاريف التبديل**، نقدا لعون التوصيل عندما يأتيك بالمنتج الجديد. يظهر المبلغ الجملي قبل التأكيد.'] : []),
+      ...(on && x?.waive_fee_seller_fault ? ['**لا مصاريف تبديل** إذا كان المنتج الذي استلمته خاطئا أو معيبا أو غير مطابق للوصف.'] : []),
+      '**استرجاع المبلغ، المقاس لا يناسبني**: فقط إذا تعذر التبديل (نفاد المخزون).',
+      '**استرجاع المبلغ، منتج معيب أو متضرر أو خاطئ أو غير مطابق**: ممكن، دون مصاريف إرجاع عليك.',
+      '**استرجاع المبلغ، غيرت رأيي**: ممكن إذا كان المنتج جديدا وغير مستعمل وبه بطاقاته. تخصم مصاريف الإرجاع من المبلغ المسترجع، ويعرض المبلغ الدقيق قبل إرسال الطلب.',
+      '**لا إرجاع بسبب تغيير الرأي** (لأسباب النظافة وطبيعة المنتج): الملابس الداخلية، ملابس السباحة، مستحضرات التجميل، النظافة الحميمة، المواد الغذائية، المنتجات المخصصة. في هذه المنتجات لا يكون الاستبدال أو الاسترجاع ممكنًا إلا إذا كان المنتج معيبًا أو غير مطابق.',
+    ],
+    steps: [
+      fill(!on ? '**ادخل إلى «شكاواي»** في أجل **{refund} ساعة بعد تسليم طردك** (تاريخ التسليم الفعلي).' : x ? '**استعمل «الإبلاغ عن مشكلة / تبديل»** على المنتج، أو ادخل إلى «شكاواي»: في أجل **{refund} ساعة** من تسليم طردك لاسترجاع المبلغ، و**{hours} ساعة** للتبديل (تاريخ التسليم الفعلي).' : '**استعمل «الإبلاغ عن مشكلة / تبديل»** على المنتج، أو ادخل إلى «شكاواي»: في أجل **{refund} ساعة** من التسليم لاسترجاع المبلغ؛ وللتبديل ما دام الزر ظاهرا.', x),
+      on ? '**اختر المنتج المعني** والسبب؛ وفي التبديل اختر أيضا المنتج البديل.' : '**اختر المنتجات المعنية** والسبب.',
+      fill(!on ? '**أضف من صورتين إلى 3 صور** للمنتج واشرح المشكلة.' : x ? '**أضف صورا** للمنتج واشرح المشكلة: من صورتين إلى 3 لاسترجاع المبلغ، ومن {min} إلى {max} للتبديل.' : '**أضف صورا** للمنتج واشرح المشكلة: من صورتين إلى 3 لاسترجاع المبلغ، وصورة على الأقل للتبديل.', x),
+      on ? '**استرجاع المبلغ**: يراجع البائع صورك ويصادق فريقنا؛ وإذا رفض، يعيد فريقنا دراسة الطلب. **التبديل**: تؤكد Choose’Tounsi والمتجر طلبك، ثم يحضر المتجر المنتج الجديد.' : '**يراجع البائع صورك** ويقبل الطلب، ثم يصادق عليه فريقنا. إذا رفض، يعيد فريقنا دراسة طلبك.',
+      on ? '**عون التوصيل** يستلم المنتج؛ وفي التبديل يأتيك بالمنتج الجديد ويأخذ القديم في نفس الوقت.' : '**يأتي عون توصيل لاستلام المنتج** (أو يحضر المنتج الجديد ويستلم القديم في حالة الاستبدال).',
+      '**تسترجع أموالك نقدًا من عون التوصيل** عند استلامه للمنتج. يُحسب المبلغ ويُعرض قبل إرسال الطلب، ثم يُحدَّد قبل الاستلام: هو بالضبط المبلغ الذي يسلّمه لك عون التوصيل.',
+    ],
+    after: [
+      ...(on ? ['إذا لم يناسبك أي منتج للتبديل، أو لم يعد اختيارك متوفرا، اتصل بنا لنجد معك حلا.'] : []),
+      'عند وصول المنتج إلى المتجر، يفحصه المتجر. إن لم يكن مطابقًا لما وصفته، يراجع فريقنا الصور ويقرر حالة بحالة. وإذا أُعيد المنتج إليك، يُسلَّم مقابل الدفع نقدًا عند الاستلام: يطلب منك عون التوصيل المبلغ الذي استرجعته مسبقًا مضافًا إليه تكلفة التوصيل. وإذا رفضت الطرد، يعود المنتج إلى المتجر.',
+      'لا يمكن إرجاع المنتج نفسه مرتين. التفاصيل الكاملة في صفحة «الاستبدال والاسترجاع».',
+    ],
+  }),
+}
+
+const DOCS: Record<Locale, LegalDoc> = { fr, en, ar }
+
+export function terms(locale: Locale, exchange: ExchangeInfo | null): LegalDoc {
+  const doc = DOCS[locale]
+  const claims = CLAIMS[locale](exchange, exchange?.enabled !== false)
+  return { ...doc, sections: doc.sections.map(s => (s.id === 'reclamations' ? claims : s)) }
+}

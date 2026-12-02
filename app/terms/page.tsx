@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { LegalDocument } from '@/components/legal/LegalPage'
-import { TERMS } from '@/lib/legal/terms'
+import { terms } from '@/lib/legal/terms'
+import { fetchExchangeInfo } from '@/lib/exchangeInfo'
 import { MADE_BY } from '@/lib/legal/madeBy'
 import { isLocale, defaultLocale } from '@/i18n/config'
 
@@ -12,8 +13,9 @@ async function lang() {
   return isLocale(locale) ? locale : defaultLocale
 }
 
+// The exchange window is the admin's: re-read at most every minute
 async function doc() {
-  return TERMS[await lang()]
+  return terms(await lang(), await fetchExchangeInfo({ next: { revalidate: 60 } }))
 }
 
 export async function generateMetadata(): Promise<Metadata> {
