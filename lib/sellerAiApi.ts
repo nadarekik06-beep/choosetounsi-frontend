@@ -54,7 +54,7 @@ export interface ProductAnalytics {
 }
 
 export interface CustomerAnalytics {
-  customers: Array<{ id: number; name: string; email: string; order_count: number; total_spent: number; avg_order_value: number; last_order_at: string; days_since_last: number; rfm_score: number; segment: string }>;
+  customers: Array<{ id: number; name: string; order_count: number; total_spent: number; avg_order_value: number; last_order_at: string; days_since_last: number; rfm_score: number; segment: string }>;
   segments: Array<{ segment: string; count: number; revenue: number }>;
 }
 

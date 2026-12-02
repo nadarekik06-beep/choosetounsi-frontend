@@ -207,8 +207,10 @@ export interface ReturnEvent {
 export interface ComplaintBuyer {
   is_guest: boolean
   name:     string | null
-  phone:    string | null
-  email:    string | null
+  /** Seller payloads: the governorate. Never a phone, e-mail or address there. */
+  wilaya?:  string | null
+  phone?:   string | null
+  email?:   string | null
 }
 
 export interface Complaint {

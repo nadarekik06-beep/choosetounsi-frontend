@@ -21,7 +21,6 @@ export interface MonthlyDataPoint {
 export interface TopClient {
   id: number;
   name: string;
-  email: string;
   state: string | null;
   total_revenue: number;
   total_orders: number;

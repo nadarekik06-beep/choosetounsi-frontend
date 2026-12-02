@@ -17,6 +17,7 @@ import { COMPLAINT_TYPE_LABELS } from '@/types/complaint'
 import type { ItemCondition } from '@/types/complaint'
 import { useTheme } from '../SellerShell'
 import { useTranslations } from 'next-intl'
+import { useWilayaLabel } from '@/lib/i18n/wilayas'
 import PurchasedItemRow from '@/app/components/PurchasedItemRow'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { ink } from '@/app/seller/ink';
@@ -861,6 +862,7 @@ interface ComplaintDrawerProps {
 
 function ComplaintDrawer({ complaint, dark, onClose, onRefresh }: ComplaintDrawerProps) {
   const t = useTranslations('seller.complaints')
+  const wilaya = useWilayaLabel()
   const typeLabel = useComplaintType()
   const { date, isRtl } = useFormat()
   const { price } = useFormat()
@@ -973,8 +975,9 @@ function ComplaintDrawer({ complaint, dark, onClose, onRefresh }: ComplaintDrawe
                   {complaint.user?.name ?? complaint.buyer?.name ?? '—'}
                   {complaint.buyer?.is_guest && <GuestTag label={t('guestBadge')} />}
                 </p>
-                <p style={{ fontSize: 11.5, color: T.textMuted, margin: 0 }} dir="ltr">
-                  {complaint.buyer?.is_guest ? (complaint.buyer.phone ?? '—') : (complaint.user?.email ?? '—')}
+                {/* Name and governorate only, as on an order */}
+                <p style={{ fontSize: 11.5, color: T.textMuted, margin: 0 }}>
+                  {complaint.buyer?.wilaya ? wilaya(complaint.buyer.wilaya) : '—'}
                 </p>
               </DrawerSection>
             </div>

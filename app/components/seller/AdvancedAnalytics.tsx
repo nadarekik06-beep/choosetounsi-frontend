@@ -444,7 +444,6 @@ export default function AdvancedAnalytics({ dark }: { dark: boolean }) {
                       <tr key={c.id} style={{ borderBottom: `1px solid ${border}` }}>
                         <td style={{ padding: '10px 16px' }}>
                           <p style={{ margin: 0, fontWeight: 700, color: textMain }}>{c.name}</p>
-                          <p style={{ margin: 0, fontSize: 10, color: textMuted }}>{c.email}</p>
                         </td>
                         <td style={{ padding: '10px 16px', textAlign: 'center' }}>
                           <span style={{ fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 999, background: `${segColor}18`, color: segColor, border: `1px solid ${segColor}33` }}>
