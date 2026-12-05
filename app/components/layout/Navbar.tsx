@@ -1163,6 +1163,17 @@ export default function Navbar() {
               .sd-grid{grid-template-columns:repeat(2,1fr)!important}
             }
             @media(max-width:420px){ .nb-help-label{display:none} }
+            /* Signed-in seller on narrow phones: store, bell, cart and menu stay beside the logo */
+            @media(max-width:389.98px){
+              .nb-row3:has(.nb-store-m){column-gap:6px!important}
+              .nb-row3:has(.nb-store-m) .nb-logo{flex:1 1 0;gap:6px!important}
+              .nb-row3:has(.nb-store-m) .nb-logo-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+            }
+            @media(max-width:359.98px){
+              .nb-row3:has(.nb-store-m){column-gap:4px!important}
+              .nb-row3:has(.nb-store-m) .nb-logo-text{font-size:15px!important}
+              .nb-row3 .nb-store-m{width:36px!important}
+            }
           `}</style>
         </nav>
 
