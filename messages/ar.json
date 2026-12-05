@@ -2695,8 +2695,6 @@
       "backToHome": "العودة إلى الرئيسية",
       "openMenu": "فتح القائمة",
       "homepage": "الرئيسية",
-      "lightMode": "الوضع الفاتح",
-      "darkMode": "الوضع الداكن",
       "collapse": "تصغير",
       "expand": "توسيع",
       "signOut": "تسجيل الخروج",
@@ -2714,7 +2712,6 @@
       "blackElite": "Black Elite",
       "premiumSeller": "بائع بريميوم",
       "roleSeller": "بائع",
-      "toggleTheme": "تغيير المظهر",
       "changeLanguage": "تغيير اللغة"
     },
     "common": {

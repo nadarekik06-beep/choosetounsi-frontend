@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Package, ShoppingBag,
-  ChevronLeft, ChevronRight, LogOut, Home, Sun, Moon,
+  ChevronLeft, ChevronRight, LogOut, Home,
   AlertTriangle, BarChart2, Brain, Lock, Crown,
   Tag, Package2, TrendingUp, Eye, Star, DollarSign,
   Users, Megaphone, Repeat, ChevronDown, ChevronUp, CreditCard, Wallet, X, Store, Globe, Radar,
@@ -61,7 +61,7 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapse, mobileOp
   const locale = useLocale();
   const isRtl = locale === 'ar';
   const { openModal: openLanguage } = useLanguage();
-  const { dark, toggle } = useTheme();
+  const { dark } = useTheme();
   const { isPaid, isBlack, loading } = useSubscription();
 
   const [storeOpen,    setStoreOpen]    = useState(true);
@@ -365,7 +365,6 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapse, mobileOp
         {/* Footer */}
         <div style={{ borderTop: `1px solid ${SB_BORDER}`, paddingTop: 8, paddingBottom: 12, flexShrink: 0 }}>
           <FooterBtn icon={Home} label={t('homepage')} href="/"/>
-          <FooterBtn icon={dark ? Sun : Moon} label={dark ? t('lightMode') : t('darkMode')} onClick={toggle}/>
           <FooterBtn icon={Globe} label={t('language', { code: locale.toUpperCase() })} onClick={() => { onMobileClose(); openLanguage(); }}/>
           {isDesktop && (
             <FooterBtn
@@ -389,7 +388,7 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapse, mobileOp
           background: rgba(245,158,11,0.1) !important;
         }
 
-        /* These out-rank the light-mode green "button:hover" rule in GlobalSellerStyles */
+        /* These out-rank the green "button:hover" rule in GlobalSellerStyles */
         .sb3-footer:hover, .sb3-close:hover { background: ${HOVER_BG} !important; color: ${TXT_ACTIVE} !important; }
         .sb3-footer:hover span { color: ${TXT_ACTIVE} !important; }
         .sb3-footer:hover svg, .sb3-close:hover svg { color: ${TXT_ACTIVE} !important; stroke: currentColor !important; }

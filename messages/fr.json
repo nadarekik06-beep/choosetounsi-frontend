@@ -2695,8 +2695,6 @@
       "backToHome": "Retour à l'accueil",
       "openMenu": "Ouvrir le menu",
       "homepage": "Accueil",
-      "lightMode": "Mode clair",
-      "darkMode": "Mode sombre",
       "collapse": "Réduire",
       "expand": "Agrandir",
       "signOut": "Se déconnecter",
@@ -2714,7 +2712,6 @@
       "blackElite": "Black Elite",
       "premiumSeller": "Vendeur Premium",
       "roleSeller": "vendeur",
-      "toggleTheme": "Changer de thème",
       "changeLanguage": "Changer de langue"
     },
     "common": {

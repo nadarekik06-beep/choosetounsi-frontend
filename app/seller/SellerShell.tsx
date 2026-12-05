@@ -8,41 +8,25 @@ import { SubscriptionProvider } from '@/app/hooks/useSubscription';
 import GlobalSellerStyles  from '@/app/components/seller/GlobalSellerStyles';
 import { NavigationLoaderHost, RouteLoading } from '@/components/brand/NavigationLoader';
 
-export const ThemeContext = createContext<{
-  dark: boolean;
-  toggle: () => void;
-}>({ dark: true, toggle: () => {} });
+// The seller dashboard is light only. Pages still read `dark` from this context; it is
+// constant, so a theme saved earlier (localStorage 'ct_seller_theme') or the OS setting
+// has no effect.
+const LIGHT_THEME: { dark: boolean } = { dark: false };
+
+export const ThemeContext = createContext(LIGHT_THEME);
 
 export function useTheme() { return useContext(ThemeContext); }
 
-const STORAGE_KEY = 'ct_seller_theme';
-const BG_STYLE_ID = 'ct-seller-theme-bg';
+// Page background behind the shell, and native controls / browser auto-dark kept light.
+// Rendered by the shell itself, so it is in the server HTML and gone outside /seller.
+const LIGHT_ONLY_CSS = ':root{color-scheme:only light}body{background:#f0f2f5}';
 
 export default function SellerLayout({ children }: { children: React.ReactNode }) {
   const [collapsed,  setCollapsed]  = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark,       setDark]       = useState<boolean>(true);
   const [mounted,    setMounted]    = useState(false);
 
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved !== null) setDark(saved === 'dark');
-    setMounted(true);
-  }, []);
-
-  // Keep the boot <style> from layout.tsx in sync (page background behind the shell);
-  // removed when leaving the seller area so storefront pages are unaffected.
-  useEffect(() => {
-    if (!mounted) return;
-    let el = document.getElementById(BG_STYLE_ID);
-    if (!el) {
-      el = document.createElement('style');
-      el.id = BG_STYLE_ID;
-      document.head.appendChild(el);
-    }
-    el.textContent = `body{background:${dark ? '#0D1117' : '#f0f2f5'}}`;
-  }, [dark, mounted]);
-  useEffect(() => () => { document.getElementById(BG_STYLE_ID)?.remove(); }, []);
+  useEffect(() => { setMounted(true); }, []);
 
   // Lock page scroll while the mobile drawer is open
   useEffect(() => {
@@ -50,26 +34,19 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
     return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
-  const toggle = () => {
-    setDark(prev => {
-      const next = !prev;
-      localStorage.setItem(STORAGE_KEY, next ? 'dark' : 'light');
-      return next;
-    });
-  };
-
-  // waiting one frame for the saved theme: hold the global overlay rather than show a blank page
-  if (!mounted) return <RouteLoading />;
+  // the dashboard renders on the client only: hold the global overlay rather than show a blank page
+  if (!mounted) return <><style>{LIGHT_ONLY_CSS}</style><RouteLoading /></>;
 
   return (
-    <ThemeContext.Provider value={{ dark, toggle }}>
-      <GlobalSellerStyles dark={dark} />
+    <ThemeContext.Provider value={LIGHT_THEME}>
+      <style>{LIGHT_ONLY_CSS}</style>
+      <GlobalSellerStyles />
 
       <SubscriptionProvider>
         <AuthGuard>
           <div
             className="min-h-screen w-full max-w-full flex font-sans transition-colors duration-300"
-            style={{ background: dark ? '#0D1117' : '#f0f2f5' }}
+            style={{ background: '#f0f2f5' }}
           >
             <Sidebar
               collapsed={collapsed}
@@ -88,7 +65,7 @@ export default function SellerLayout({ children }: { children: React.ReactNode }
                 {children}
               </main>
               {/* navigation loader over the content area: sidebar and topbar stay visible */}
-              <NavigationLoaderHost area theme={dark ? 'dark' : 'light'} />
+              <NavigationLoaderHost area theme="light" />
             </div>
           </div>
         </AuthGuard>

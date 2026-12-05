@@ -19,11 +19,9 @@ import SiteFooter from '@/components/layout/SiteFooter';
 import ReviewPromptPopup from '@/app/components/reviews/ReviewPromptPopup';
 import EntryPopup from '@/components/ads/EntryPopup';
 import { NavigationLoaderProvider, NavigationLoaderHost } from '@/components/brand/NavigationLoader';
-import Script from 'next/script';
 import AuthSync from '@/components/auth/AuthSync';
 import SellerActivationWatcher from '@/components/auth/SellerActivationWatcher';
 import MobileTables from '@/components/mobile/MobileTables';
-import { SELLER_THEME_BOOT } from '@/app/seller/themeBoot';
 
 const syne = localFont({
   src: "./fonts/syne-latin.woff2",   // variable 400–800, latin
@@ -87,7 +85,6 @@ export default async function RootLayout({
     // elements' own attributes, not the app below them.
     <html lang={locale} dir={dirOf(locale)} className={fontClass} suppressHydrationWarning>
       <body className="antialiased text-zinc-900" suppressHydrationWarning>
-        <Script id="ct-seller-theme-boot" strategy="beforeInteractive">{SELLER_THEME_BOOT}</Script>
         <NextIntlClientProvider messages={messages}>
           <LanguageProvider>
             <CartProvider>

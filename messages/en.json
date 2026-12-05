@@ -2695,8 +2695,6 @@
       "backToHome": "Back to home",
       "openMenu": "Open menu",
       "homepage": "Homepage",
-      "lightMode": "Light Mode",
-      "darkMode": "Dark Mode",
       "collapse": "Collapse",
       "expand": "Expand",
       "signOut": "Sign Out",
@@ -2714,7 +2712,6 @@
       "blackElite": "Black Elite",
       "premiumSeller": "Premium Seller",
       "roleSeller": "seller",
-      "toggleTheme": "Toggle theme",
       "changeLanguage": "Change language"
     },
     "common": {

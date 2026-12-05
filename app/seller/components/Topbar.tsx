@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Menu, Sun, Moon, Flame, Crown, Globe } from 'lucide-react';
+import { Menu, Flame, Crown, Globe } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useLanguage } from '@/components/i18n/LanguageSwitcher';
 import { formatDate } from '@/lib/i18n/format';
@@ -136,7 +136,7 @@ function BlackPepperBadge({ dark }: { dark: boolean }) {
 
 /* TOPBAR */
 export default function Topbar({ onMobileMenuOpen }: { onMobileMenuOpen: () => void }) {
-  const { dark, toggle }    = useTheme();
+  const { dark }             = useTheme();
   const t                    = useTranslations('seller.topbar');
   const tn                   = useTranslations('seller.nav');
   const locale               = useLocale();
@@ -230,7 +230,7 @@ export default function Topbar({ onMobileMenuOpen }: { onMobileMenuOpen: () => v
         {/* right side */}
         <div className="tb-right" style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
 
-          {/* dark/light toggle (hidden on mobile — the sidebar has one) */}
+          {/* language (hidden on mobile — the sidebar has one) */}
           <button
             onClick={openLanguage}
             className="theme-toggle hidden sm:flex"
@@ -248,23 +248,6 @@ export default function Topbar({ onMobileMenuOpen }: { onMobileMenuOpen: () => v
           >
             <Globe size={15} />
             {locale.toUpperCase()}
-          </button>
-
-          <button
-            onClick={toggle}
-            aria-label={t('toggleTheme')}
-            className="theme-toggle hidden sm:flex"
-            style={{
-              width: 38, height: 38, borderRadius: 10,
-              background: dark ? 'rgba(255,255,255,0.07)' : '#f0f2f5',
-              border: `1px solid ${border}`,
-              cursor: 'pointer',
-              alignItems: 'center', justifyContent: 'center',
-              color: dark ? '#f59e0b' : '#6366f1',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            {dark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
 
           <NotificationBell
