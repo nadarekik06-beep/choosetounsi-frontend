@@ -30,8 +30,9 @@
 
 /* ── Offer type tabs: flat, underline on the active one ───────────────── */
 .dl-tabs {
-  position: sticky; top: var(--nav-h, 0px); z-index: 30; height: var(--tabs-h);
+  position: sticky; top: calc(var(--nav-h, 0px) - 1px); z-index: 30; height: var(--tabs-h); /* 1px under the header: no gap */
   background: #fff; border-bottom: 1px solid #ececec;
+  transform: translateZ(0); -webkit-backface-visibility: hidden; /* own layer: steadier on iOS momentum scroll */
 }
 .dl-tabs__track { height: 100%; display: flex; align-items: stretch; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .dl-tabs__track::-webkit-scrollbar { display: none; }

@@ -403,8 +403,9 @@
 .sp-catalog .pfs-desk .pfs { position: static; max-height: none; overflow: visible; border: 0; border-radius: 12px; background: transparent; font-family: var(--body); }
 .sp-catalog .pfs-desk .pfs-hd { border-radius: 12px 12px 0 0; }
 .sp-toolbar {
-  position: sticky; top: var(--nav-h, 64px); z-index: 20; display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  position: sticky; top: calc(var(--nav-h, 64px) - 1px); z-index: 20; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; /* 1px under the header: no gap */
   padding: 8px 0; background: var(--ct-paper);
+  transform: translateZ(0); -webkit-backface-visibility: hidden; /* own layer: steadier on iOS momentum scroll */
 }
 .sp-toolbar__sorts { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .sp-toolbar__sorts::-webkit-scrollbar { display: none; }
