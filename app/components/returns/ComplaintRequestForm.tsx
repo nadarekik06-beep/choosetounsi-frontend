@@ -28,6 +28,7 @@ import ReturnItemsPicker, { returnLines } from '@/app/components/returns/ReturnI
 import ProofPhotosInput from '@/app/components/returns/ProofPhotosInput'
 import ExchangeFlow from '@/app/components/exchange/ExchangeFlow'
 import NeedHelp from '@/app/components/NeedHelp'
+import { DEFAULT_PARCEL_SIZE } from '@/lib/parcelSize'
 import { useExchangeInfo } from '@/hooks/useExchangeInfo'
 import BrandLoader from '@/components/brand/BrandLoader'
 
@@ -113,7 +114,7 @@ export default function ComplaintRequestForm({
     const parcels = new Map<number, ParcelSize>()
     for (const i of chosen) {
       const key  = i.seller_order_id ?? 0
-      const size = (i.parcel_size ?? 'S') as ParcelSize
+      const size = (i.parcel_size ?? DEFAULT_PARCEL_SIZE) as ParcelSize
       const prev = parcels.get(key)
       if (!prev || SIZE_RANK[size] > SIZE_RANK[prev]) parcels.set(key, size)
     }

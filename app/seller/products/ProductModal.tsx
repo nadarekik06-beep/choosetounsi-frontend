@@ -27,6 +27,7 @@ import { useDeliveryEstimate } from '@/app/components/delivery/useDeliveryEstima
 import { holdLocaleRemount } from '@/lib/i18n/localeRemount'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { OCCASIONS, normalizeOccasions, useOccasionCategories, type Occasion } from '@/lib/occasions'
+import { DEFAULT_PARCEL_SIZE } from '@/lib/parcelSize'
 
 import BrandLoader from '@/components/brand/BrandLoader'
 import { productDraft, isValidDraft } from '@/lib/productDraft'
@@ -402,10 +403,9 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
     pack_quantity:     (p as any)?.pack_quantity != null ? String((p as any).pack_quantity) : '',
     pack_contents:     ((p as any)?.pack_contents ?? '') as string,
     occasions:         normalizeOccasions((p as any)?.occasions),
-    // Parcel size for the courier (S / L / XL): required. It sets the delivery fee included in the
-    // displayed price. A product whose size was never confirmed (older products silently got S)
-    // starts empty, so the seller picks it again before saving.
-    parcel_size:       (sizeUnconfirmed ? '' : ((p as any)?.parcel_size ?? '')) as '' | 'S' | 'L' | 'XL',
+    // Parcel size for the courier (S / L / XL). It sets the delivery fee included in the displayed
+    // price. New product: DEFAULT_PARCEL_SIZE. Edit: the saved size.
+    parcel_size:       ((p as any)?.parcel_size ?? DEFAULT_PARCEL_SIZE) as 'S' | 'L' | 'XL',
     // Made to order ("Sur commande"): business days (Mon–Fri) before the product is ready for pickup
     is_made_to_order:  !!(p as any)?.is_made_to_order,
     preparation_days:  (p as any)?.preparation_days != null ? String((p as any).preparation_days) : '',
@@ -581,7 +581,6 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
     else if (short.length < SHORT_MIN) e.short_description = tw('shortMin', { min: SHORT_MIN, count: short.length })
     else if (isGenericText(short)) e.short_description = tw('shortGeneric')
   }
-  if (!form.parcel_size) e.parcel_size = t('errors.parcelSize')
   if (form.is_made_to_order) {
     const days = Number(form.preparation_days)
     if (!Number.isInteger(days) || days < 1 || days > 30) e.preparation_days = t('errorPreparationDays')
@@ -1241,13 +1240,12 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                     fontSize: 12, fontWeight: 700, color: '#b45309', background: 'rgba(245,158,11,0.08)',
                     border: '1px solid rgba(245,158,11,0.3)', borderRadius: 10, padding: '8px 12px', margin: '0 0 10px',
                   }}>
-                    {t('parcelSizeConfirm', { size: String((p as any)?.parcel_size ?? 'S') })}
+                    {t('parcelSizeConfirm', { size: String((p as any)?.parcel_size ?? DEFAULT_PARCEL_SIZE) })}
                   </p>
                 )}
                 <Field label={t('parcelSize')} required error={errors.parcel_size} hint={t('parcelSizeHint')}>
-                  <select value={form.parcel_size} onChange={e => set('parcel_size', e.target.value as '' | 'S' | 'L' | 'XL')}
+                  <select value={form.parcel_size} onChange={e => set('parcel_size', e.target.value as 'S' | 'L' | 'XL')}
                     aria-required="true" className={inputCls(errors.parcel_size)}>
-                    <option value="">{t('parcelSizeSelect')}</option>
                     {(['S', 'L', 'XL'] as const).map(s => <option key={s} value={s}>{t(`parcelSizes.${s}`)}</option>)}
                   </select>
                 </Field>
