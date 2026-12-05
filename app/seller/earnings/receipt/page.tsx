@@ -323,8 +323,8 @@ export default function FullReceiptPage() {
                 <p style={{ fontSize: 10, color: '#5b6472' }}>{t('disclaimer')}</p>
               </div>
               <div style={{ textAlign: 'end', flexShrink: 0 }}>
-                <p style={{ fontSize: 10, color: '#cbd5e1', fontWeight: 600 }}>{t('generatedOn', { date: generatedDate })}</p>
-                <p style={{ fontSize: 10, color: '#e2e8f0' }}>{seller.email}</p>
+                <p style={{ fontSize: 10, color: '#5b6472', fontWeight: 600 }}>{t('generatedOn', { date: generatedDate })}</p>
+                <p style={{ fontSize: 10, color: '#5b6472' }}>{seller.email}</p>
               </div>
             </div>
           </div>
