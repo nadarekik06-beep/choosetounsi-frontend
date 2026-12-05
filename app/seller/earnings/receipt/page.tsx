@@ -118,6 +118,14 @@ export default function FullReceiptPage() {
           .sheet { min-height: 0; }
           .bar { flex-wrap: wrap; gap: 8px; }
         }
+        /* Phones: the history table becomes cards (.ct-cards, up to 767px); the total row follows */
+        @media screen and (max-width: 767px) {
+          .rc-total, .rc-total tr, .rc-total td { display: block; width: 100%; }
+          .rc-total tr { border-radius: 14px; overflow: hidden; padding: 6px 0; }
+          .rc-total td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 14px !important; }
+          .rc-total td[data-total-label]::before { content: attr(data-total-label); font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.75); }
+          .rc-total td:empty { display: none; }
+        }
         @media print {
           @page { size: A4; margin: 0; }
           body { background: white; }
@@ -278,19 +286,19 @@ export default function FullReceiptPage() {
                 ))}
               </tbody>
               {batches.length > 0 && (
-                <tfoot>
+                <tfoot className="rc-total">
                   <tr style={{ background: '#1e293b', color: '#fff', fontWeight: 900 }}>
                   <td colSpan={2} style={{ padding: '11px 12px', fontSize: 11 }}>{t('grandTotal')}</td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', fontSize: 11 }}>
+                  <td data-total-label={t('cols.orders')} style={{ padding: '11px 12px', textAlign: 'end', fontSize: 11 }}>
                     {batches.reduce((s, b) => s + Number(b.orders_count), 0)}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', fontSize: 11 }}>
+                  <td data-total-label={t('cols.gross')} style={{ padding: '11px 12px', textAlign: 'end', fontSize: 11 }}>
                     {fmt(batches.reduce((s, b) => s + Number(b.total_orders_gross), 0))}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#fca5a5', fontSize: 11 }}>
+                  <td data-total-label={t('cols.commission')} style={{ padding: '11px 12px', textAlign: 'end', color: '#fca5a5', fontSize: 11 }}>
                     −{fmt(batches.reduce((s, b) => s + Number(b.total_commission), 0))}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#4ade80', fontSize: 13 }}>
+                  <td data-total-label={t('cols.payout')} style={{ padding: '11px 12px', textAlign: 'end', color: '#4ade80', fontSize: 13 }}>
                     {fmt(batches.reduce((s, b) => s + Number(b.total_seller_payout), 0))}
                   </td>
                   <td />
