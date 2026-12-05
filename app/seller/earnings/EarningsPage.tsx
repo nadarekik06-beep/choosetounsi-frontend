@@ -8,7 +8,7 @@ import { useTheme } from '../SellerShell'
 import SellerOrderDrawer from '../components/SellerOrderDrawer'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { RefreshCover } from '@/components/brand/BrandLoader'
 
@@ -30,7 +30,7 @@ function PayoutBadge({ status }: { status: string }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
       fontSize: 10, fontWeight: 800, padding: '3px 9px', borderRadius: 999,
-      background: `${color}18`, color, border: `1px solid ${color}30`,
+      background: `${color}18`, color: warmInk(color), border: `1px solid ${color}30`,
       textTransform: 'capitalize',
     }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: color }} />

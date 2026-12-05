@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from '../../SellerShell'
 import type { Campaign, CampaignStatus, Tip } from '@/lib/sellerAdsApi'
 import { BusyLabel } from '@/components/brand/BrandLoader'
+import { warmInk } from '@/app/seller/ink'
 
 export const GOLD = '#f59e0b'
 export const RED  = '#db142e'
@@ -68,7 +69,7 @@ export function StatusChip({ campaign }: { campaign: Pick<Campaign, 'status' | '
   const color = STATUS_COLOR[campaign.status] ?? '#64748b'
   return (
     <span title={campaign.paused_reason ? t(`pauseReason.${campaign.paused_reason}`) : undefined} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 800, color,
+      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 800, color: warmInk(color),
       background: `${color}1a`, border: `1px solid ${color}40`, borderRadius: 999, padding: '3px 9px', whiteSpace: 'nowrap',
     }}>
       <span style={{ width: 6, height: 6, borderRadius: 999, background: color }} />
@@ -100,7 +101,7 @@ export function Button({ children, onClick, href, variant = 'primary', disabled,
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'error' | 'success'; children: React.ReactNode }) {
   const c = { info: '#2563eb', warn: '#d97706', error: '#dc2626', success: '#16a34a' }[tone]
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} style={{ background: `${c}14`, border: `1px solid ${c}40`, color: c, borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 600, lineHeight: 1.45 }}>
+    <div role={tone === 'error' ? 'alert' : 'status'} style={{ background: `${c}14`, border: `1px solid ${c}40`, color: warmInk(c), borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 600, lineHeight: 1.45 }}>
       {children}
     </div>
   )

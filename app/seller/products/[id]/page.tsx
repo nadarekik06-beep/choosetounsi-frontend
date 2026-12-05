@@ -91,7 +91,7 @@ function StatusBadge({ product }: { product: ProductDetail }) {
   }
   if (!product.is_approved) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">
+      <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
         <AlertTriangle size={12} /> {t('pendingApproval')}
       </span>
     );
@@ -117,7 +117,7 @@ function StockBadge({ state }: { state: StockState }) {
     return <span className="text-xs font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded-full">{t('outOfStock')}</span>;
   }
   if (state === 'low') {
-    return <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{t('lowStock')}</span>;
+    return <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">{t('lowStock')}</span>;
   }
   return <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{t('inStock')}</span>;
 }
@@ -353,7 +353,7 @@ export default function ProductDetailPage() {
   const stockColor = stockState === 'out'
     ? 'text-red-600'
     : stockState === 'low'
-      ? 'text-amber-600'
+      ? 'text-amber-800'
       : 'text-emerald-600';
 
   return (
@@ -540,7 +540,7 @@ export default function ProductDetailPage() {
                 <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                   product.is_approved
                     ? 'bg-blue-50 text-blue-700'
-                    : 'bg-amber-50 text-amber-600'
+                    : 'bg-amber-50 text-amber-800'
                 }`}>
                   {product.is_approved ? t('approved') : t('pending')}
                 </span>

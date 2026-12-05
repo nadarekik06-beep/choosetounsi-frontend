@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useFormat } from '@/lib/i18n/useFormat';
 import { useStatusLabel } from '@/lib/i18n/useStatusLabel';
 import { useWilayaLabel } from '@/lib/i18n/wilayas';
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
@@ -50,7 +50,7 @@ const STATUS_COLORS: Record<string, string> = {
 /** Order placed without an account (guest checkout). */
 function GuestTag({ label }: { label: string }) {
   return (
-    <span style={{ fontSize: 9.5, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#b45309', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+    <span style={{ fontSize: 9.5, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#92400e', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
       {label}
     </span>
   )
@@ -63,7 +63,7 @@ function StatusBadge({ status, dark }: { status: string; dark: boolean }) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 5,
       fontSize: 10, fontWeight: 800, padding: '3px 9px', borderRadius: 999,
-      background: `${color}18`, color, border: `1px solid ${color}30`,
+      background: `${color}18`, color: warmInk(color), border: `1px solid ${color}30`,
       textTransform: 'capitalize',
     }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />
@@ -85,7 +85,7 @@ function PaymentBadge({ status }: { status: string }) {
     <span style={{
       display: 'inline-flex', fontSize: 10, fontWeight: 800,
       padding: '3px 9px', borderRadius: 999, textTransform: 'capitalize',
-      background: `${color}18`, color, border: `1px solid ${color}30`,
+      background: `${color}18`, color: warmInk(color), border: `1px solid ${color}30`,
     }}>{label(status)}</span>
   );
 }
@@ -149,7 +149,7 @@ function CommissionItemBadge({ item }: { item: OrderItem; dark: boolean }) {
         <span style={{ fontSize: 10, color: '#ef4444', fontWeight: 700 }}>
           −{dt(item.commission_amount)}
         </span>
-        <span style={{ fontSize: 9, fontWeight: 700, color: planColor, background: `${planColor}10`, border: `1px solid ${planColor}25`, padding: '1px 6px', borderRadius: 4 }}>
+        <span style={{ fontSize: 9, fontWeight: 700, color: warmInk(planColor), background: `${planColor}10`, border: `1px solid ${planColor}25`, padding: '1px 6px', borderRadius: 4 }}>
           {t(`plan.${item.plan_used === 'red' || item.plan_used === 'black' ? item.plan_used : 'free'}`)}
         </span>
         {item.special_offer && (
@@ -159,7 +159,7 @@ function CommissionItemBadge({ item }: { item: OrderItem; dark: boolean }) {
         )}
       </div>
       {Number(item.discount_amount ?? 0) > 0 && (
-        <span style={{ fontSize: 10, color: '#f59e0b', fontWeight: 700 }}>
+        <span style={{ fontSize: 10, color: warmInk('#f59e0b'), fontWeight: 700 }}>
           {t('couponLine', { discount: dt(item.discount_amount), net: dt(item.net_total) })}
         </span>
       )}

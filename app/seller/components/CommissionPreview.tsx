@@ -31,6 +31,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 
 import BrandLoader from '@/components/brand/BrandLoader'
 import { API_BASE } from '@/lib/constants'
+import { warmInk } from '@/app/seller/ink'
 interface CommissionData {
   unit_price:             number
   total_price:            number
@@ -212,7 +213,7 @@ export default function CommissionPreview({
           borderBottom: '1px solid #f0f0f0',
         }}>
           <span style={{
-            fontSize: 10, fontWeight: 800, color: planColor,
+            fontSize: 10, fontWeight: 800, color: warmInk(planColor),
             textTransform: 'uppercase', letterSpacing: '0.08em',
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
@@ -305,7 +306,7 @@ export default function CommissionPreview({
             display: 'flex', alignItems: 'center', gap: 6,
           }}>
             <span style={{ fontSize: 15 }}>🎉</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: planColor }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: warmInk(planColor) }}>
               {t('saved', { amount: dt(data.saved_with_plan), plan: planLabel })}
             </span>
             <span style={{ fontSize: 10, color: '#5b6472', fontWeight: 500 }}>

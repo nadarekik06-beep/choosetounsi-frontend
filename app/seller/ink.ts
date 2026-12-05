@@ -14,7 +14,7 @@ const LIGHT_INK: Record<string, string> = {
   '#a855f7': '#7e22ce', '#d8b4fe': '#7e22ce',
   '#06b6d4': '#0e7490', '#22d3ee': '#0e7490',
   '#14b8a6': '#0f766e',
-  '#f97316': '#c2410c', '#fb923c': '#c2410c',
+  '#f97316': '#9a3412', '#fb923c': '#9a3412',
   '#ec4899': '#be185d',
   '#94a3b8': '#5b6472', '#9ca3af': '#5b6472',
 };
@@ -22,6 +22,13 @@ const LIGHT_INK: Record<string, string> = {
 /** Text colour for `color` that stays readable on the current theme's surfaces. */
 export function ink(color: string, dark: boolean): string {
   return dark ? color : (LIGHT_INK[color.toLowerCase()] ?? color);
+}
+
+const WARM = ['#f59e0b', '#fbbf24', '#eab308', '#d97706', '#f97316', '#fb923c'];
+
+/** For badges and labels on light surfaces: darkens ambers and oranges only. */
+export function warmInk(color: string): string {
+  return WARM.includes(color.toLowerCase()) ? lightInk(color) : color;
 }
 
 /** Light-surface shade of an accent (for components that are always light, e.g. modals). */

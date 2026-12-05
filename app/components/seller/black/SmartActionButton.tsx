@@ -32,7 +32,7 @@ interface SmartActionButtonProps {
 }
 
 const COLOR_MAP: Record<SmartActionColor, { bg: string; border: string; text: string }> = {
-  gold:   { bg: 'rgba(245,158,11,0.15)',  border: 'rgba(245,158,11,0.4)',  text: '#f59e0b' },
+  gold:   { bg: 'rgba(245,158,11,0.15)',  border: 'rgba(245,158,11,0.4)',  text: '#92400e' },
   red:    { bg: 'rgba(239,68,68,0.13)',   border: 'rgba(239,68,68,0.35)',  text: '#ef4444' },
   green:  { bg: 'rgba(16,185,129,0.13)', border: 'rgba(16,185,129,0.35)', text: '#10b981' },
   blue:   { bg: 'rgba(59,130,246,0.13)', border: 'rgba(59,130,246,0.35)', text: '#3b82f6' },

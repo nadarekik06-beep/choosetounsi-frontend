@@ -20,7 +20,7 @@ import { useTranslations } from 'next-intl';
 import { useFormat } from '@/lib/i18n/useFormat';
 import { useStatusLabel } from '@/lib/i18n/useStatusLabel';
 import { useWilayaLabel } from '@/lib/i18n/wilayas';
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 
 /* ─────────────── RESPONSIVE GRIDS ─────────────── */
@@ -539,7 +539,7 @@ export default function SellerDashboardPage() {
                         </td>
                         <td style={{ padding: '12px 20px', color: textMain, fontWeight: 600, whiteSpace: 'nowrap' }}>{order.user?.name ?? tc('userFallback', { id: order.user_id })}</td>
                         <td style={{ padding: '12px 20px', textAlign: 'center' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: `${sc}18`, color: sc, border: `1px solid ${sc}33`, textTransform: 'capitalize' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: `${sc}18`, color: warmInk(sc), border: `1px solid ${sc}33`, textTransform: 'capitalize' }}>
                             <span style={{ width: 6, height: 6, borderRadius: '50%', background: sc }} />{statusLabel(order.status)}
                           </span>
                         </td>

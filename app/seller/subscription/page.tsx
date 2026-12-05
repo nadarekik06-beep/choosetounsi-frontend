@@ -25,7 +25,7 @@ import { useTheme } from '../SellerShell'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { usePlanPrice } from '@/lib/i18n/usePlanPrice'
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
@@ -479,7 +479,7 @@ export default function SellerSubscriptionPage() {
                         <Icon size={20} color={meta.accentColor} />
                       </div>
                       <div>
-                        <p style={{ margin: 0, fontWeight: 800, fontSize: 13, color: isCurrent ? meta.accentColor : textMain }}>{meta.name}</p>
+                        <p style={{ margin: 0, fontWeight: 800, fontSize: 13, color: isCurrent ? warmInk(meta.accentColor) : textMain }}>{meta.name}</p>
                         <p style={{ margin: '1px 0 0', fontSize: 11, color: textMuted }}>{priceLabel(meta.price)}</p>
                       </div>
                     </div>

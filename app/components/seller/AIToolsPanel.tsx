@@ -21,7 +21,7 @@ import { productsApi as sellerProductsApi } from '@/lib/sellerApi';
 import SalesForecastDashboard from '@/app/seller/components/SalesForecastDashboard';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormat } from '@/lib/i18n/useFormat';
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import { useTheme } from '@/app/seller/SellerShell';
 
 import BrandLoader from '@/components/brand/BrandLoader'
@@ -512,7 +512,7 @@ useEffect(() => {
               <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:10, fontWeight:800,
                 padding:'4px 11px', borderRadius:999,
                 background: CONFIDENCE_COLORS[r.confidence] ? `${CONFIDENCE_COLORS[r.confidence]}18` : 'rgba(148,163,184,0.12)',
-                color: CONFIDENCE_COLORS[r.confidence] ?? ink('#94a3b8', dark),
+                color: warmInk(CONFIDENCE_COLORS[r.confidence] ?? ink('#94a3b8', dark)),
                 border:`1px solid ${CONFIDENCE_COLORS[r.confidence] ?? '#94a3b8'}30` }}>
                 {r.confidence === 'high' ? <><Star size={9}/> {t('confidence.high')}</>
                 : r.confidence === 'medium' ? <>◎ {t('confidence.medium')}</>

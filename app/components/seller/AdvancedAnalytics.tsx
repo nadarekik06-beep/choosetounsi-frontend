@@ -27,7 +27,7 @@ import {
 import { analyticsApi, type AnalyticsOverview, type ProductAnalytics, type CustomerAnalytics } from '@/lib/sellerAiApi';
 import { useTranslations } from 'next-intl';
 import { useFormat } from '@/lib/i18n/useFormat';
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 
 
@@ -413,7 +413,7 @@ export default function AdvancedAnalytics({ dark }: { dark: boolean }) {
                 <div key={seg.segment} style={{ background: cardBg, borderRadius: 14, border: `1px solid ${border}`, padding: '14px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
-                    <span style={{ fontSize: 11, fontWeight: 800, color }}>{segLabel(seg.segment)}</span>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: warmInk(color) }}>{segLabel(seg.segment)}</span>
                   </div>
                   <p style={{ fontSize: 20, fontWeight: 900, color: textMain, margin: '0 0 2px' }}>{seg.count}</p>
                   <p style={{ fontSize: 10, color: textMuted, margin: 0 }}>{fmt(seg.revenue)}</p>
@@ -446,7 +446,7 @@ export default function AdvancedAnalytics({ dark }: { dark: boolean }) {
                           <p style={{ margin: 0, fontWeight: 700, color: textMain }}>{c.name}</p>
                         </td>
                         <td style={{ padding: '10px 16px', textAlign: 'center' }}>
-                          <span style={{ fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 999, background: `${segColor}18`, color: segColor, border: `1px solid ${segColor}33` }}>
+                          <span style={{ fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 999, background: `${segColor}18`, color: warmInk(segColor), border: `1px solid ${segColor}33` }}>
                             {segLabel(c.segment)}
                           </span>
                         </td>

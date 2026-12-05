@@ -15,7 +15,7 @@ import { sortBySize } from '@/lib/sizes';
 
 const STATE_STYLE: Record<StockState, { row: string; num: string; badge: string }> = {
   out:      { row: 'border-s-red-500 bg-red-50/60',      num: 'text-red-600',     badge: 'bg-red-50 text-red-600 border border-red-200' },
-  low:      { row: 'border-s-amber-500 bg-amber-50/60',  num: 'text-amber-600',   badge: 'bg-amber-50 text-amber-700 border border-amber-200' },
+  low:      { row: 'border-s-amber-500 bg-amber-50/60',  num: 'text-amber-800',   badge: 'bg-amber-50 text-amber-700 border border-amber-200' },
   ok:       { row: 'border-s-transparent',               num: 'text-slate-800',   badge: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
   inactive: { row: 'border-s-transparent opacity-50',    num: 'text-slate-400',   badge: 'bg-slate-100 text-slate-500 border border-slate-200' },
 };

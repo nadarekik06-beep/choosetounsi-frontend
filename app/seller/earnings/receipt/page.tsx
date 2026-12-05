@@ -287,10 +287,10 @@ export default function FullReceiptPage() {
                   <td style={{ padding: '11px 12px', textAlign: 'end', fontSize: 11 }}>
                     {fmt(batches.reduce((s, b) => s + Number(b.total_orders_gross), 0))}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#b91c1c', fontSize: 11 }}>
+                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#fca5a5', fontSize: 11 }}>
                     −{fmt(batches.reduce((s, b) => s + Number(b.total_commission), 0))}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#047857', fontSize: 13 }}>
+                  <td style={{ padding: '11px 12px', textAlign: 'end', color: '#4ade80', fontSize: 13 }}>
                     {fmt(batches.reduce((s, b) => s + Number(b.total_seller_payout), 0))}
                   </td>
                   <td />

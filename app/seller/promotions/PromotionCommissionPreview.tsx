@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { API_BASE } from '@/lib/constants'
+import { warmInk } from '@/app/seller/ink'
 
 export interface SellerProduct {
   id: number
@@ -198,7 +199,7 @@ export default function PromotionCommissionPreview({
         borderBottom: '1px solid #f0f0f0',
       }}>
         <span style={{
-          fontSize: 10, fontWeight: 800, color: planColor,
+          fontSize: 10, fontWeight: 800, color: warmInk(planColor),
           textTransform: 'uppercase', letterSpacing: '0.08em',
           display: 'flex', alignItems: 'center', gap: 4,
         }}>

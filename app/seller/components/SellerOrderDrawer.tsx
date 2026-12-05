@@ -11,7 +11,7 @@ import { useTheme } from '../SellerShell'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useStatusLabel } from '@/lib/i18n/useStatusLabel'
 import { useWilayaLabel } from '@/lib/i18n/wilayas'
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import BrandLoader from '@/components/brand/BrandLoader'
 
 const RED   = '#db142e'
@@ -96,7 +96,7 @@ function Chip({ color, children }: { color: string; children: React.ReactNode })
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 5,
       fontSize: 10, fontWeight: 800, padding: '3px 9px', borderRadius: 999,
-      background: `${color}18`, color, border: `1px solid ${color}30`, whiteSpace: 'nowrap',
+      background: `${color}18`, color: warmInk(color), border: `1px solid ${color}30`, whiteSpace: 'nowrap',
     }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />
       {children}
@@ -295,7 +295,7 @@ export default function SellerOrderDrawer({ sellerOrderId, orderNumber, onClose 
                   <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: textMain, margin: 0 }}>
                     <User size={13} color={textMuted} /> {data.customer?.name ?? '—'}
                     {data.customer?.is_guest && (
-                      <span style={{ fontSize: 10, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#b45309', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)' }}>
+                      <span style={{ fontSize: 10, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#92400e', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)' }}>
                         {tOrders('guestBadge')}
                       </span>
                     )}

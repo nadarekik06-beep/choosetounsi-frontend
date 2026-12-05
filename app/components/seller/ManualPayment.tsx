@@ -19,6 +19,7 @@ import {
 } from '@/lib/paymentRequestsApi'
 
 import BrandLoader from '@/components/brand/BrandLoader'
+import { warmInk } from '@/app/seller/ink'
 export interface ManualPalette { text: string; muted: string; border: string; card: string; cardAlt: string }
 
 export const LIGHT_PALETTE: ManualPalette = { text: '#111827', muted: '#6b7280', border: '#e5e7eb', card: '#ffffff', cardAlt: '#f8f9fb' }
@@ -157,7 +158,7 @@ export function PaymentRequestHistory({ requests, palette = LIGHT_PALETTE, onCha
               <div style={{ minWidth: 0, flex: '1 1 220px' }}>
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: palette.text, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: 'monospace' }} dir="ltr">{r.reference}</span>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: c, background: `${c}18`, border: `1px solid ${c}40`, borderRadius: 999, padding: '2px 8px' }}>{t(`status.${r.status}`)}</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: warmInk(c), background: `${c}18`, border: `1px solid ${c}40`, borderRadius: 999, padding: '2px 8px' }}>{t(`status.${r.status}`)}</span>
                 </p>
                 <p style={{ margin: '3px 0 0', fontSize: 12, color: palette.muted }}>
                   {t(`type.${r.type}`)} · {what} · {fmt.date(r.created_at, 'medium')}

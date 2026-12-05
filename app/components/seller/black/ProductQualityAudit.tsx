@@ -19,7 +19,7 @@ import {
 import { blackPepperApi, type QualityAuditProduct } from '@/lib/blackPepperApi';
 import SmartActionButton from '@/app/components/seller/black/SmartActionButton';
 import { useTranslations } from 'next-intl';
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 
 const GOLD = '#f59e0b';
 
@@ -143,7 +143,7 @@ function ProductCard({
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <span style={{
                 fontSize: 9, fontWeight: 900, padding: '2px 8px', borderRadius: 999,
-                background: bg, color: main, border: `1px solid ${border}`,
+                background: bg, color: warmInk(main), border: `1px solid ${border}`,
                 textTransform: 'uppercase' as const, letterSpacing: '0.07em',
               }}>
                 {label}
@@ -167,7 +167,7 @@ function ProductCard({
               position: 'absolute', inset: 0,
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
             }}>
-              <span style={{ fontSize: 12, fontWeight: 900, color: main, lineHeight: 1 }}>{product.score}</span>
+              <span style={{ fontSize: 12, fontWeight: 900, color: warmInk(main), lineHeight: 1 }}>{product.score}</span>
               <span style={{ fontSize: 7.5, fontWeight: 700, color: txtMut, lineHeight: 1 }}>/100</span>
             </div>
           </div>
@@ -220,7 +220,7 @@ function DetailPanel({ product, dark, onClose }: {
           </p>
           <span style={{
             fontSize: 10, fontWeight: 800, padding: '2px 10px', borderRadius: 999,
-            background: bg, color: main, border: `1px solid ${border}`,
+            background: bg, color: warmInk(main), border: `1px solid ${border}`,
             textTransform: 'uppercase' as const, letterSpacing: '0.07em',
           }}>
             {t(`score.${scoreKey(product.score)}`)} — {product.score}/100
@@ -271,7 +271,7 @@ function DetailPanel({ product, dark, onClose }: {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 12.5, fontWeight: 700, color: txtMain, margin: '0 0 3px' }}>{tip.label}</p>
-                    <p style={{ fontSize: 10, color: tipColor, margin: '0 0 8px', fontWeight: 800 }}>{t('tipPoints', { points: tip.points })}</p>
+                    <p style={{ fontSize: 10, color: warmInk(tipColor), margin: '0 0 8px', fontWeight: 800 }}>{t('tipPoints', { points: tip.points })}</p>
                     <SmartActionButton label={t('fixIt')} icon={ArrowUpRight}
                       href={tip.action_href} color="blue" size="sm" dark={dark}/>
                   </div>
@@ -295,7 +295,7 @@ function StatPill({ label, value, color, dark }: { label: string; value: string 
       border: `1px solid ${color}22`,
       boxShadow: dark ? 'none' : '0 2px 10px rgba(0,0,0,0.06)',
     }}>
-      <p style={{ fontSize: 24, fontWeight: 900, color, margin: '0 0 4px', letterSpacing: '-0.02em' }}>{value}</p>
+      <p style={{ fontSize: 24, fontWeight: 900, color: warmInk(color), margin: '0 0 4px', letterSpacing: '-0.02em' }}>{value}</p>
       <p style={{ fontSize: 10, fontWeight: 800, color: dark ? 'rgba(255,255,255,0.55)' : '#5b6472', margin: 0, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{label}</p>
     </div>
   );
@@ -411,7 +411,7 @@ export default function ProductQualityAudit({ dark }: { dark: boolean }) {
                     <p style={{ fontSize: 13, fontWeight: 800, color: txtMain, margin: '0 0 2px' }}>{t('avgTitle')}</p>
                     <p style={{ fontSize: 11, color: txtMut, margin: 0 }}>{t('acrossAll', { count: data.length })}</p>
                   </div>
-                  <p style={{ fontSize: 28, fontWeight: 900, color: avgColor, margin: 0, letterSpacing: '-0.03em' }}>
+                  <p style={{ fontSize: 28, fontWeight: 900, color: warmInk(avgColor), margin: 0, letterSpacing: '-0.03em' }}>
                     {avgScore}<span style={{ fontSize: 14, fontWeight: 600, color: txtMut }}>/100</span>
                   </p>
                 </div>

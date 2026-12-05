@@ -32,7 +32,7 @@ export default function PickupAddressBanner({ dark }: { dark: boolean }) {
       borderRadius: 12, padding: '12px 16px', marginBottom: 16,
     }}>
       <AlertTriangle size={16} color="#f59e0b" style={{ flexShrink: 0 }} />
-      <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: ink('#b45309', dark) }}>{t('incomplete')}</span>
+      <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: ink('#92400e', dark) }}>{t('incomplete')}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12, fontWeight: 800, color: '#db142e', whiteSpace: 'nowrap' }}>
         {t('title')} <ChevronRight size={14} />
       </span>

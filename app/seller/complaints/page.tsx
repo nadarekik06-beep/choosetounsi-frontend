@@ -20,7 +20,7 @@ import { useTranslations } from 'next-intl'
 import { useWilayaLabel } from '@/lib/i18n/wilayas'
 import PurchasedItemRow from '@/app/components/PurchasedItemRow'
 import { useFormat } from '@/lib/i18n/useFormat'
-import { ink } from '@/app/seller/ink';
+import { ink, warmInk } from '@/app/seller/ink';
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { RefreshCover } from '@/components/brand/BrandLoader'
 import BrandLoader from '@/components/brand/BrandLoader'
@@ -566,7 +566,7 @@ function DecisionModal({ complaint, mode, isOpen, onClose, onDone, dark }: Decis
             background: C.orangeDim, border: `1px solid ${C.orange}35`, borderRadius: 10, marginBottom: 20,
           }}>
             <IconShieldAlert size={15} color={C.orange} strokeWidth={2.2} />
-            <p style={{ fontSize: 12, color: C.orange, fontWeight: 600, margin: 0, lineHeight: 1.6 }}>
+            <p style={{ fontSize: 12, color: warmInk(C.orange), fontWeight: 600, margin: 0, lineHeight: 1.6 }}>
               {t('adminWarning')}
             </p>
           </div>
@@ -1147,7 +1147,7 @@ function ComplaintDrawer({ complaint, dark, onClose, onRefresh }: ComplaintDrawe
         {canSayImpossible && (
           <div style={{ padding: '10px 24px 0', background: T.drawerBg }}>
             <button onClick={() => setImpossible(true)} className="action-btn" style={{
-              width: '100%', padding: '10px 0', background: 'transparent', color: C.orange, border: `1px dashed ${C.orange}80`, borderRadius: 10,
+              width: '100%', padding: '10px 0', background: 'transparent', color: warmInk(C.orange), border: `1px dashed ${C.orange}80`, borderRadius: 10,
               fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
             }}>🔁 {t('exchangeImpossible.open')}</button>
           </div>
@@ -1177,7 +1177,7 @@ function ComplaintDrawer({ complaint, dark, onClose, onRefresh }: ComplaintDrawe
               className="action-btn"
               style={{
                 flex: 1, padding: '12px 0', background: C.orangeDim,
-                color: C.orange, border: `1px solid ${C.orange}40`,
+                color: warmInk(C.orange), border: `1px solid ${C.orange}40`,
                 borderRadius: 10, fontSize: 13, fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -1274,7 +1274,7 @@ function OpenComplaintFromQuery({ onOpen }: { onOpen: (id: number) => void }) {
 /** Return asked without an account (guest checkout). */
 function GuestTag({ label }: { label: string }) {
   return (
-    <span style={{ fontSize: 9.5, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#b45309', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+    <span style={{ fontSize: 9.5, fontWeight: 800, padding: '1px 7px', borderRadius: 999, color: '#92400e', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
       {label}
     </span>
   )
@@ -1408,7 +1408,7 @@ export default function SellerComplaintsPage() {
           {FILTERS.map(f => {
             const active = filter === f.val
             const meta   = f.val ? STATUS_META[f.val.split(',')[0]] : null
-            const color  = active ? (meta?.color  ?? C.red)        : T.textMuted
+            const color  = active ? warmInk(meta?.color ?? C.red)   : T.textMuted
             const bg     = active ? (meta?.bg     ?? C.redDim)     : 'transparent'
             const brd    = active ? (meta?.border ?? `${C.red}40`) : T.border
             return (
@@ -1517,7 +1517,7 @@ export default function SellerComplaintsPage() {
                         {canAct && (
                           <span style={{
                             display: 'inline-flex', alignItems: 'center', gap: 5,
-                            fontSize: 10, fontWeight: 700, color: C.amber,
+                            fontSize: 10, fontWeight: 700, color: warmInk(C.amber),
                             background: C.amberDim, border: `1px solid ${C.amber}30`,
                             padding: '4px 10px', borderRadius: 6, letterSpacing: '0.05em',
                           }}>
