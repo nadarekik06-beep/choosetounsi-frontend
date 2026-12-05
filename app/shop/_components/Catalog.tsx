@@ -19,6 +19,7 @@ import PromoFlyerCard from '@/app/components/product/PromoFlyerCard'
 import { categoryName, fetchCatalogPage, type ShopCategory, type ShopProduct, type ShopSort, DEFAULT_SHOP_SORT, SHOP_SORTS } from '@/lib/shopPageApi'
 import ProductCard from '@/app/components/product/ProductCard'
 import { CardSkeleton, SectionHead } from './primitives'
+import PinnedUnderHeader from './PinnedUnderHeader'
 
 const PER_PAGE = 24
 const AUTO_PAGES = 3          // pages loaded by scrolling before the button takes over
@@ -222,20 +223,22 @@ export default function Catalog({ categories, excludeAds = [] }: { categories: S
           />
 
           <div style={{ minWidth: 0 }}>
-            <div className="sp-toolbar">
-              <button type="button" className="sp-filter-btn" onClick={() => setMOpen(true)} aria-haspopup="dialog">
-                <SlidersHorizontal size={15} aria-hidden="true" />{t('filters')}
-                {nActive > 0 && <span className="sp-filter-btn__n">{nActive}</span>}
-              </button>
-              <div className="sp-toolbar__sorts" role="group" aria-label={t('sortLabel')}>
-                {SHOP_SORTS.map(k => (
-                  <button key={k} type="button" className="sp-sort" aria-pressed={state?.sort === k} onClick={() => setSort(k)}>
-                    {t(SORT_LABEL[k])}
-                  </button>
-                ))}
+            <PinnedUnderHeader className="sp" scroller=".sp-toolbar__sorts">
+              <div className="sp-toolbar">
+                <button type="button" className="sp-filter-btn" onClick={() => setMOpen(true)} aria-haspopup="dialog">
+                  <SlidersHorizontal size={15} aria-hidden="true" />{t('filters')}
+                  {nActive > 0 && <span className="sp-filter-btn__n">{nActive}</span>}
+                </button>
+                <div className="sp-toolbar__sorts" role="group" aria-label={t('sortLabel')}>
+                  {SHOP_SORTS.map(k => (
+                    <button key={k} type="button" className="sp-sort" aria-pressed={state?.sort === k} onClick={() => setSort(k)}>
+                      {t(SORT_LABEL[k])}
+                    </button>
+                  ))}
+                </div>
+                <span className="sp-toolbar__count" aria-live="polite">{total !== null && tf('productCount', { count: total })}</span>
               </div>
-              <span className="sp-toolbar__count" aria-live="polite">{total !== null && tf('productCount', { count: total })}</span>
-            </div>
+            </PinnedUnderHeader>
             <p className="sp-mobile-count" aria-hidden="true">{total !== null && tf('productCount', { count: total })}</p>
 
             {error && rows.length === 0 ? (

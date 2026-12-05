@@ -409,6 +409,14 @@
 }
 .sp-toolbar__sorts { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .sp-toolbar__sorts::-webkit-scrollbar { display: none; }
+/* PinnedUnderHeader: the copy of the Deals tabs / this toolbar that lives inside the site header */
+.sp.pin-copy { position: absolute; z-index: 0; padding: 0; background: none; overflow: visible; }
+.pin-copy > .dl-tabs, .pin-copy > .sp-toolbar { position: relative; top: 0; z-index: auto; margin: 0; transform: none; }
+/* its first pixel lies over the header's last one: keep that pixel white */
+.pin-copy > .sp-toolbar { background: linear-gradient(#fff 1px, var(--ct-paper) 1px); }
+/* the header's scroll shadow, which the copy would otherwise paint over */
+.pin-copy::before { content: ''; position: absolute; inset-inline: -40px; top: -39px; height: 40px; z-index: 1; box-shadow: 0 2px 20px rgba(0,0,0,.10); clip-path: inset(100% 40px -50px 40px); pointer-events: none; }
+.pin-copy.dl::before { inset-inline: 0; clip-path: inset(100% 0 -50px 0); } /* full-width bar: fade at the screen edges like the header's */
 .sp-sort {
   flex-shrink: 0; scroll-snap-align: start; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 0; cursor: pointer;
   font-family: var(--body); font-size: 12.5px; font-weight: 600; white-space: nowrap;

@@ -19,6 +19,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { categoryName, type ShopProduct } from '@/lib/shopPageApi'
 import { fetchDeals, fetchPopular, type DealsData } from '@/lib/dealsApi'
 import ProductCard from '@/app/components/product/ProductCard'
+import PinnedUnderHeader from '@/app/shop/_components/PinnedUnderHeader'
 import { QuickViewProvider } from '@/app/shop/_components/QuickView'
 import { FloatingIcons, HeaderBadge } from '@/app/shop/_components/HeaderDecor'
 import { DealCard, DealSkeleton, ProductOfferBadge } from './DealCards'
@@ -242,22 +243,24 @@ export default function DealsPage() {
           </div>
 
           {/* ── Offer type tabs (sticky) ───────────────────────────────── */}
-          <nav className="dl-tabs" aria-label={t('dealType')}>
-            <div className="dl-wrap dl-tabs__track">
-              {TYPE_ORDER.map(k => {
-                const n = facets.types[k]
-                const on = f.type === k
-                return (
-                  <button key={k} type="button" className={`dl-tab${on ? ' is-on' : ''}`} aria-pressed={on}
-                    disabled={!loading && n === 0 && !on} onClick={() => update({ type: k })}>
-                    <TypeIcon type={k} />
-                    {t(`tabs.${k}`)}
-                    <span className="dl-tab__n">{loading ? '–' : n}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </nav>
+          <PinnedUnderHeader className="sp dl" scroller=".dl-tabs__track">
+            <nav className="dl-tabs" aria-label={t('dealType')}>
+              <div className="dl-wrap dl-tabs__track">
+                {TYPE_ORDER.map(k => {
+                  const n = facets.types[k]
+                  const on = f.type === k
+                  return (
+                    <button key={k} type="button" className={`dl-tab${on ? ' is-on' : ''}`} aria-pressed={on}
+                      disabled={!loading && n === 0 && !on} onClick={() => update({ type: k })}>
+                      <TypeIcon type={k} />
+                      {t(`tabs.${k}`)}
+                      <span className="dl-tab__n">{loading ? '–' : n}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </nav>
+          </PinnedUnderHeader>
 
           <div className="dl-wrap dl-layout">
             {/* ── Sidebar (desktop) ──────────────────────────────────────── */}
