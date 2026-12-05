@@ -19,7 +19,9 @@ import AdStrip from '@/components/ads/AdStrip'
 import CountdownTimer from '@/app/components/promotions/CountdownTimer'
 import ProductPrice, { ProductPromoBadges, type PricedProduct } from '@/app/components/promotions/ProductPrice'
 import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
-import DeliveryEstimateBox, { MadeToOrderInfo } from '@/app/components/delivery/DeliveryEstimateBox'
+import DeliveryEstimateBox from '@/app/components/delivery/DeliveryEstimateBox'
+import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
+import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import ProductReviewsSection from '@/app/components/reviews/ProductReviewsSection';
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
@@ -290,6 +292,7 @@ function VariantSelector({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ProductDetailPage() {
+  const td     = useTranslations('deliveryEstimate')
   const t      = useTranslations('product')
   const tc     = useTranslations('common')
   const format = useFormat()
@@ -396,7 +399,7 @@ export default function ProductDetailPage() {
   const isOptionAvailable = useCallback((axisSlug: string, selectionValue: string): boolean => {
     const axis = axes.find(a => a.slug === axisSlug)
     return variants.some(v => {
-      if (v.stock <= 0) return false   // out of stock: greyed, not clickable
+      if (!product?.is_made_to_order && v.stock <= 0) return false   // out of stock: greyed, not clickable
       if (axis?.type === 'color') {
         if (v.color_group_key !== selectionValue) return false
       } else {
@@ -411,7 +414,7 @@ export default function ProductDetailPage() {
         return otherEntry && String(otherEntry.id) === selVal
       })
     })
-  }, [variants, selectedOptions, axes])
+  }, [variants, selectedOptions, axes, product?.is_made_to_order])
 
   // One gallery with every photo: each color's set (swatch order, sizes share a color's
   // photos) + the general photos. Built once per product, so tapping a swatch scrolls to
@@ -437,7 +440,8 @@ export default function ProductDetailPage() {
 
   const currentUser    = getUser()
   const isOwnProduct   = !!(currentUser && product && currentUser.id === product.seller?.id)
-  const effectiveStock = selectedVariant
+  const madeToOrder    = !!product?.is_made_to_order
+  const effectiveStock = madeToOrder ? MTO_MAX_PER_LINE : selectedVariant
     ? selectedVariant.stock
     : hasVariants
       ? variants.reduce((s, v) => s + v.stock, 0)
@@ -501,7 +505,7 @@ export default function ProductDetailPage() {
     if (!product || outOfStock || buyNowLoading || buyNowRef.current) return
     if (mustLogIn()) { router.push('/auth/login?redirect=' + window.location.pathname); return }
     if (flagMissingOptions()) return
-    if (selectedVariant && selectedVariant.stock <= 0) return
+    if (!madeToOrder && selectedVariant && selectedVariant.stock <= 0) return
     buyNowRef.current = true; setBuyNowLoading(true); setMissingAxes([])
     try {
       const qp = new URLSearchParams({ buy_now: '1', product_slug: product.slug, quantity: String(quantity) })
@@ -709,8 +713,9 @@ export default function ProductDetailPage() {
               {/* Product page: only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
               {product.free_delivery && <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free /></div>}
               <div style={{ marginTop: 12 }}>
-                {product.is_made_to_order && product.preparation_days ? <MadeToOrderInfo preparationDays={product.preparation_days} /> : null}
-                <DeliveryEstimateBox preparationDays={product.is_made_to_order ? product.preparation_days : null} />
+                {madeToOrder
+                  ? <MadeToOrderBlock preparationDays={product.preparation_days} />
+                  : <DeliveryEstimateBox />}
               </div>
               {product.returns_mode === 'defect_only' && (
                 <p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 700, color: '#b45309', lineHeight: 1.45 }}>
@@ -763,9 +768,11 @@ export default function ProductDetailPage() {
                   <Plus size={14} />
                 </button>
               </div>
-              <p style={{ fontSize: 11, color: outOfStock ? '#ef4444' : lowStock ? '#f59e0b' : '#10b981', marginTop: 8, fontWeight: 700 }}>
-                {outOfStock ? tc('outOfStock') : lowStock ? t('lowStock', { count: effectiveStock }) : t('inStock', { count: effectiveStock })}
-              </p>
+              {!madeToOrder && (
+                <p style={{ fontSize: 11, color: outOfStock ? '#ef4444' : lowStock ? '#f59e0b' : '#10b981', marginTop: 8, fontWeight: 700 }}>
+                  {outOfStock ? tc('outOfStock') : lowStock ? t('lowStock', { count: effectiveStock }) : t('inStock', { count: effectiveStock })}
+                </p>
+              )}
             </div>
 
             <div className="pd-actions" style={{ display: 'flex', gap: 10, marginBottom: 24, alignItems: 'center' }}>
@@ -844,7 +851,7 @@ export default function ProductDetailPage() {
                       { label: t('detailCategory'),    value: product.category?.name ?? '—' },
                       { label: t('detailSubcategory'), value: product.subcategory?.name ?? '—' },
                       { label: t('detailSku'),         value: selectedVariant?.sku ?? product.sku ?? t('na') },
-                      { label: t('detailStock'),       value: t('units', { count: effectiveStock }) },
+                      { label: t('detailStock'),       value: madeToOrder ? td('madeToOrder') : t('units', { count: effectiveStock }) },
                       { label: t('detailSeller'),      value: product.is_platform_product ? t('platformSeller') : (product.seller?.business_name ?? product.seller?.name ?? '—') },
                       { label: t('detailViews'),       value: format.number(product.views ?? 0) },
                     ].map(({ label, value }) => (

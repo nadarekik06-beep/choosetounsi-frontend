@@ -258,6 +258,7 @@ function ConfidenceLine({ f, dark }: { f: Forecast; dark: boolean }) {
 
 function KpiRow({ f, dark }: { f: Forecast; dark: boolean }) {
   const t = useTranslations('seller.forecast.kpi');
+  const td2 = useTranslations('deliveryEstimate');
   const { price, date } = useFormat();
   const money = (n: number) => price(n, { maximumFractionDigits: 0 });
   const s = f.stock;
@@ -278,7 +279,7 @@ function KpiRow({ f, dark }: { f: Forecast; dark: boolean }) {
         sub={f.next28 ? `${money(f.next28.revenue_low)} – ${money(f.next28.revenue_high)}` : t('noForecast')} />
 
       <Kpi dark={dark} icon={Package} color="#3b82f6" label={t('stock')}
-        value={t('stockUnits', { n: s.current })}
+        value={s.made_to_order ? td2('madeToOrder') : t('stockUnits', { n: s.current })}
         sub={f.scope === 'shop' ? t('stockShop') : f.variants?.length ? t('variantsSum', { n: f.variants.length }) : undefined} />
 
       {f.scope === 'shop' ? (
@@ -344,7 +345,7 @@ function VariantsTable({ variants, dark, locale, today }: { variants: VariantVie
               return (
                 <tr key={v.variant_id}>
                   <td style={{ ...td, fontWeight: 800 }}>{v.labels[locale] || v.labels.fr}</td>
-                  <td style={td}>{s.current}</td>
+                  <td style={td}>{s.made_to_order ? '—' : s.current}</td>
                   <td style={td}>{Math.round(v.share * 100)} %</td>
                   <td style={td}>{v.next28.low}–{v.next28.high}</td>
                   <td style={{ ...td, color: urgent ? ink('#ef4444', dark) : p.text, fontWeight: urgent ? 800 : 500 }}>

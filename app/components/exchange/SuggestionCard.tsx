@@ -43,7 +43,7 @@ export default function SuggestionCard({ card, busy, onChoose }: {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
           {shown.same_item && badge(t('sameItem'), '#1d4ed8', '#eff4ff')}
           {shown.difference > 0 ? badge(`+${money(shown.difference)}`, '#92400e', '#fef3c7') : badge(t('samePrice'), GREEN, 'rgba(25,143,65,0.1)')}
-          {option && option.selectable && (option.stock <= 3
+          {option && option.selectable && !card.made_to_order && (option.stock <= 3
             ? badge(t('onlyLeft', { count: option.stock }), '#b45309', 'rgba(245,158,11,0.12)')
             : badge(t('inStock'), GREEN, 'rgba(25,143,65,0.1)'))}
           {card.made_to_order && badge(t('madeToOrder', { days: card.preparation_days ?? 0 }), '#6d28d9', 'rgba(109,40,217,0.08)')}

@@ -53,6 +53,7 @@ export default function ProductsPage() {
   const router = useRouter();
   const { dark } = useTheme();
   const t = useTranslations('seller.products');
+  const td = useTranslations('deliveryEstimate');
   const tc = useTranslations('seller.commission');
   const locale = useLocale();
   const { price, number: fmtNumber, date: fmtDate } = useFormat();
@@ -428,7 +429,8 @@ export default function ProductsPage() {
                       const thumbUrl     = (product as any).primary_image_url as string | null | undefined;
   
                       // ── Is out of stock? (triggers restock button) ──────────
-                      const isOutOfStock = displayStock === 0;
+                      const madeToOrder  = !!product.is_made_to_order;   // never out / low
+                      const isOutOfStock = !madeToOrder && displayStock === 0;
   
                       // ── Alert data from backend ─────────────────────────────
                       const alertData = ((product as any).alert_data ?? { has_alert: false }) as ProductAlertData;
@@ -526,9 +528,10 @@ export default function ProductsPage() {
                                   aria-label={`${t('editStock')} — ${product.name}`}
                                   aria-expanded={stockEdit?.id === product.id}
                                 >
-                                  <span className="stock-pill-num" style={{ color: displayStock === 0 ? ink('#ef4444', dark) : displayStock <= 5 ? ink('#f59e0b', dark) : textMain }}>{displayStock}</span>
-                                  {displayStock === 0 && <span style={{ fontSize: 10, color: ink('#ef4444', dark) }}>{t('outTag')}</span>}
-                                  {displayStock > 0 && displayStock <= 5 && <span style={{ fontSize: 10, color: ink('#f59e0b', dark) }}>{t('lowTag')}</span>}
+                                  <span className="stock-pill-num" style={{ color: madeToOrder ? textMain : displayStock === 0 ? ink('#ef4444', dark) : displayStock <= 5 ? ink('#f59e0b', dark) : textMain }}>{displayStock}</span>
+                                  {madeToOrder && <span style={{ fontSize: 10, color: ink('#f59e0b', dark), whiteSpace: 'nowrap' }}>{td('orderBadge', { days: product.preparation_days ?? 0 })}</span>}
+                                  {!madeToOrder && displayStock === 0 && <span style={{ fontSize: 10, color: ink('#ef4444', dark) }}>{t('outTag')}</span>}
+                                  {!madeToOrder && displayStock > 0 && displayStock <= 5 && <span style={{ fontSize: 10, color: ink('#f59e0b', dark) }}>{t('lowTag')}</span>}
                                   <Pencil size={14} style={{ flexShrink: 0 }} aria-hidden />
                                   <span className="stock-pill-label">{t('editLabel')}</span>
                                 </button>

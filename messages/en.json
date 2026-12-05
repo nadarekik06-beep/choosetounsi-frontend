@@ -13,7 +13,19 @@
     "readyIn": "{days, plural, one {Ready in # business day} other {Ready in # business days}}",
     "sellerPreviewRange": "The customer will see: estimated delivery in {range} business days.",
     "sellerPreviewSingle": "The customer will see: estimated delivery in {n, plural, one {# business day} other {# business days}}.",
-    "orderBadge": "Made to order — {days} d"
+    "orderBadge": "Made to order — {days} d",
+    "blockTitle": "This product is made to order",
+    "blockExplain": "{days, plural, one {The seller makes it after you order: ready in # business day.} other {The seller makes it after you order: ready in # business days.}}",
+    "blockExplainNoDays": "The seller makes it after you order.",
+    "stepPrep": "Preparation",
+    "stepPickup": "Pickup",
+    "stepDelivery": "Delivery to you",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "reassure": "Prepared especially for you",
+    "cartNoticeRange": "This cart contains made-to-order products: estimated delivery between {from} and {to}",
+    "cartNoticeSingle": "This cart contains made-to-order products: estimated delivery on {date}",
+    "cartNoticePerLine": "This cart contains made-to-order products: the estimated delivery is shown on each of those items.",
+    "cartNoticeParcels": "Your order contains made-to-order products. One parcel per shop:"
   },
   "meta": {
     "title": "ChooseTounsi — The marketplace for Tunisian sellers",
@@ -3200,7 +3212,8 @@
         "inStock": "In stock",
         "outOfStock": "Out of stock",
         "stepHasErrors": "This step has errors"
-      }
+      },
+      "stockOptionalMto": "Optional for a made-to-order product."
     },
     "variants": {
       "stockRequired": "Stock is required.",
@@ -3221,7 +3234,8 @@
         "stock": "Stock *",
         "price": "Price ({currency})",
         "sku": "SKU",
-        "active": "Active"
+        "active": "Active",
+        "stockOptional": "Stock"
       },
       "step2": "Step 2 — Stock per combination ({count, plural, one {# variant} other {# variants}})",
       "help": {
@@ -3264,7 +3278,8 @@
       "customPricesHint": "Only change the price of the variants concerned. The others keep the base price.",
       "basePriceFirst": "Enter the base price above first.",
       "advanced": "Advanced options (reference, enable / disable)",
-      "priceInvalid": "The price must be greater than 0."
+      "priceInvalid": "The price must be greater than 0.",
+      "stockOptionalMto": "Optional for a made-to-order product."
     },
     "attributes": {
       "select": "Select {name}",

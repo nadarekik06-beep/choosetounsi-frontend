@@ -1,5 +1,6 @@
 'use client'
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Package2, TrendingDown, Tag, ArrowRight } from 'lucide-react'
@@ -30,6 +31,7 @@ interface Pack {
   free_delivery?: boolean
   delivery_charge?: number
   items_count: number
+  is_made_to_order?: boolean
   items: PackItem[]
   seller: { name: string } | null
 }
@@ -123,6 +125,10 @@ function PackCard({ pack }: { pack: Pack }) {
             <TrendingDown size={11} />
             {t('savePct', { pct: savingsPct })}
           </div>
+        )}
+
+        {pack.is_made_to_order && (
+          <span style={{ position: 'absolute', bottom: 10, insetInlineStart: 10 }}><MadeToOrderBadge /></span>
         )}
 
         {/* Items count badge top-right */}

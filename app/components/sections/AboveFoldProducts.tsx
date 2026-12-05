@@ -1,5 +1,7 @@
 'use client'
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
+import { isSoldOut } from '@/lib/madeToOrder'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useCart } from '@/context/CartContext'
@@ -31,6 +33,7 @@ interface Product extends PricedProduct {
   discount_amount?: number | null
   promotion?: ActivePromotion | null
   stock: number
+  is_made_to_order?: boolean
   primary_image_url: string | null
   category?: { name: string; slug: string } | null
   is_featured?: boolean
@@ -58,7 +61,7 @@ function CompactProductCard({ product }: { product: Product }) {
   const currentImage = allImages[imgIndex] ?? null     // ← NEW
 
   const favorited  = isFavorited(product.id)
-  const outOfStock = product.stock <= 0
+  const outOfStock = isSoldOut(product)
 
   const handleCart = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -104,6 +107,7 @@ function CompactProductCard({ product }: { product: Product }) {
         }
         {/* -X% + FLASH / PROMO + flash countdown, same as /deals */}
         <ProductPromoOverlay product={product} />
+        {product.is_made_to_order && <span style={{ position: 'absolute', bottom: 8, insetInlineStart: 8, zIndex: 3 }}><MadeToOrderBadge /></span>}
         {outOfStock && <div className="cpc-sold-overlay"><span>{t('soldOut')}</span></div>}
         <div className="cpc-hover-actions">
           <button className="cpc-btn" onClick={handleFav} title={t('wishlist')} aria-label={t('wishlist')} aria-pressed={favorited}>

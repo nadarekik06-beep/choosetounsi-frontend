@@ -100,6 +100,7 @@ export default function PackModal({ pack, onClose, onSaved }: PackModalProps) {
           stock: null, primary_image_url: item.product.primary_image_url ?? null,
           is_active: true, is_approved: true,
           has_variants: item.product.has_variants ?? (item.available_variants?.length > 0),
+          made_to_order: !!item.product.is_made_to_order,
           variants: (item.available_variants ?? []).map((v: any) => ({
             id: v.id, label: v.label ?? '', stock: v.stock ?? 0,
             price_override: v.price_override != null ? Number(v.price_override) : null, is_active: true,
@@ -496,6 +497,7 @@ function SelectedRow({ row, onChangeAllowedVariants, onChangeQty, onRemove }: {
   onRemove: () => void
 }) {
   const t   = useTranslations('seller.packForm')
+  const td  = useTranslations('deliveryEstimate')
   const { price: fmtPrice } = useFormat()
   const fmt = (n: number) => fmtPrice(n, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   const [showVariants, setShowVariants] = useState(false)
@@ -564,7 +566,7 @@ function SelectedRow({ row, onChangeAllowedVariants, onChangeQty, onRemove }: {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(130px, 100%), 1fr))', gap: 6 }}>
             {product.variants.map(v => {
               const checked = isChecked(v.id)
-              const outOfStock = v.stock === 0
+              const outOfStock = !product.made_to_order && v.stock === 0
               return (
                 <button key={v.id} type="button" onClick={() => toggleVariant(v.id)} aria-pressed={checked} style={{
                   display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minHeight: 44, padding: '7px 10px', borderRadius: 10,
@@ -576,7 +578,7 @@ function SelectedRow({ row, onChangeAllowedVariants, onChangeQty, onRemove }: {
                     {checked && <Check size={11} />}{v.label}
                   </span>
                   <span style={{ fontSize: 10, fontWeight: 600, color: outOfStock ? '#b91c1c' : '#5b6472' }}>
-                    {outOfStock ? t('outOfStock') : t('inStock', { count: v.stock })}
+                    {product.made_to_order ? td('madeToOrder') : outOfStock ? t('outOfStock') : t('inStock', { count: v.stock })}
                   </span>
                 </button>
               )

@@ -21,6 +21,9 @@ export interface CardProduct extends PricedProduct {
   name: string
   slug: string
   stock: number
+  /** "Sur commande": purchasable whatever the stock */
+  is_made_to_order?: boolean | null
+  preparation_days?: number | null
   /** Paid placements (ad server): no label, but impressions / clicks are reported with the token. */
   is_sponsored?: boolean
   placement?: string

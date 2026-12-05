@@ -33,6 +33,8 @@ export interface TopWilaya {
 }
 
 export interface TopProduct {
+  /** Made to order: never out of / low on stock */
+  is_made_to_order?: boolean;
   id: number;
   name: string;
   slug: string;
@@ -90,6 +92,9 @@ export interface ProductImage {
 }
 
 export interface Product {
+  /** Made to order: never out of / low on stock */
+  is_made_to_order?: boolean;
+  preparation_days?: number | null;
   id: number;
   seller_id: number;
   category_id: number;

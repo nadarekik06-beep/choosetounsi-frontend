@@ -19,9 +19,12 @@ import { isSignedInSnapshot, notSignedInOnServer, rememberGuestOrder } from '@/l
 import GuestReturns from '@/components/guest/GuestReturns'
 import { currentLocale } from '@/lib/i18n/clientLocale'
 import { FreeDeliveryValue } from '@/app/components/cart/ShopSavings'
+import MadeToOrderLine from '@/app/components/delivery/MadeToOrderLine'
+import { longestPreparation } from '@/lib/deliveryEstimate'
 
 interface TrackItem {
   name: string; variant: string | null; quantity: number; total: number; image: string | null
+  is_made_to_order?: boolean; preparation_days?: number | null
   exchange?: import('@/types/exchange').ExchangeMarker | null
 }
 interface TrackEvent { code: number; label: string; at: string | null }
@@ -199,6 +202,7 @@ export default function TrackOrderPage() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p dir="auto" style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name}</p>
                     <p style={{ fontSize: 11.5, color: '#94a3b8', margin: '2px 0 0' }}>{it.variant ? <><span dir="auto">{it.variant}</span> · </> : null}× {it.quantity}</p>
+                    <MadeToOrderLine line={it} parcelDays={longestPreparation(p.items)} orderedAt={order.placed_at} showEstimate={!stopped && p.step !== 'delivered'} />
                     {it.exchange && <p style={{ fontSize: 11.5, fontWeight: 800, margin: '3px 0 0', color: it.exchange.exchanged ? '#198f41' : '#1d4ed8' }}>🔁 {tx(`marker.${it.exchange.exchanged ? 'exchanged' : 'pending'}`, { ref: it.exchange.reference })}</p>}
                   </div>
                   <span style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(it.total)}</span>

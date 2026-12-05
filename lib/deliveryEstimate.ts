@@ -163,6 +163,45 @@ export function estimateDelivery(
 }
 
 /**
+ * The estimate of an order already placed: counted from the moment it was placed (same weekend,
+ * holiday and cutoff rules), so it does not move as days pass. Null when the date is unreadable.
+ */
+export function estimateFromOrderDate(
+  placedAt: string | Date | null | undefined,
+  preparationDays: number | null | undefined,
+  settings: DeliveryTimeSettings = DEFAULT_DELIVERY_TIME_SETTINGS,
+): DeliveryEstimate | null {
+  if (!placedAt) return null
+  const at = placedAt instanceof Date ? placedAt : new Date(placedAt)
+  if (Number.isNaN(at.getTime())) return null
+  return estimateDelivery(at, preparationDays, settings)
+}
+
+/** Longest preparation time among the made-to-order lines (a parcel leaves when all are ready); null = none. */
+export function longestPreparation(
+  lines: ReadonlyArray<{ is_made_to_order?: boolean | null; preparation_days?: number | null }> | null | undefined,
+): number | null {
+  let max: number | null = null
+  for (const line of lines ?? []) {
+    if (line?.is_made_to_order) max = Math.max(max ?? 0, Number(line.preparation_days) || 0)
+  }
+  return max
+}
+
+/**
+ * One shop = one parcel, and a parcel leaves only when everything in it is ready: every line of it
+ * (normal ones count 0) shows the estimate of the longest preparation. `holds` finds the line; a pack
+ * line can sit in several parcels and then takes the longest of them. null = no made-to-order line in
+ * its parcel(s), so nothing changes there.
+ */
+export function parcelPreparation<L extends { is_made_to_order?: boolean | null; preparation_days?: number | null }>(
+  parcels: ReadonlyArray<ReadonlyArray<L>>,
+  holds: (line: L) => boolean,
+): number | null {
+  return longestPreparation(parcels.filter(p => p.some(holds)).flatMap(p => [...p]))
+}
+
+/**
  * Seconds left to order before the cutoff, ONLY when ordering before it really gives an earlier
  * delivery than ordering after it (pure comparison of the two estimates). It disappears whenever the date
  * would not change, e.g. on Friday and Saturday; on Sunday it shows, because a Sunday order really does

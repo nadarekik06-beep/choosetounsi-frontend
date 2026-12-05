@@ -27,7 +27,7 @@ export interface PromoFlyer {
   products_count: number
   images: string[]
   seller: { id: number; name: string | null } | null
-  product: { id: number; slug: string; name: string; image: string | null; final_price: number; original_price: number }
+  product: { id: number; slug: string; name: string; image: string | null; final_price: number; original_price: number; is_made_to_order?: boolean }
   link: { type: 'product' | 'seller' | 'deals'; href: string }
 }
 

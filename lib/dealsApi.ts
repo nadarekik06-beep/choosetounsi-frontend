@@ -37,6 +37,9 @@ export interface DealsPack {
   free_delivery?: boolean
   delivery_charge?: number
   items_count: number
+  /** One of its products is made to order */
+  is_made_to_order?: boolean
+  preparation_days?: number | null
   available_stock: number
   category_id: number | null
   created_at: string | null

@@ -8,6 +8,7 @@
  * restored on a bare /deals. Cards are the shared ProductCard in its "deal" layout.
  */
 
+import { isSoldOut } from '@/lib/madeToOrder'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -171,7 +172,7 @@ export default function DealsPage() {
     if (!seed || !data) return
     const ctrl = new AbortController()
     const exclude = new Set(data.products.map(p => p.id))
-    const fresh = (rows: ShopProduct[]) => rows.filter(p => !exclude.has(p.id) && p.stock > 0)
+    const fresh = (rows: ShopProduct[]) => rows.filter(p => !exclude.has(p.id) && !isSoldOut(p))
     ;(async () => {
       let rows: ShopProduct[] = []
       if (seed.category) {

@@ -122,6 +122,11 @@ function StockBadge({ state }: { state: StockState }) {
   return <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">{t('inStock')}</span>;
 }
 
+function MadeToOrderStockTag({ days }: { days: number }) {
+  const t = useTranslations('deliveryEstimate');
+  return <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">{t('orderBadge', { days })}</span>;
+}
+
 // ─── Image Gallery ─────────────────────────────────────────────────────────────
 
 function ImageGallery({ images }: { images: ProductImage[] }) {
@@ -456,7 +461,9 @@ export default function ProductDetailPage() {
                 <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-0.5">{t('stock')}</p>
                 <div className="flex items-center gap-2 justify-end">
                   <p className={`text-2xl font-black ${stockColor}`}>{stockTotal}</p>
-                  <StockBadge state={stockState} />
+                  {product.is_made_to_order
+                    ? <MadeToOrderStockTag days={product.preparation_days ?? 0} />
+                    : <StockBadge state={stockState} />}
                 </div>
               </div>
             </div>

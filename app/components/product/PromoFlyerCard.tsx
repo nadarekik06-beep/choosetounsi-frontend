@@ -7,6 +7,7 @@
  * seller's store or /deals. Styles: product-card.css (.pc-flyer).
  */
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import { useMemo, useState, type CSSProperties } from 'react'
 import ProductImage from '@/app/components/product/ProductImage'
 import Link from 'next/link'
@@ -66,6 +67,7 @@ export default function PromoFlyerCard({ flyer, index = 0, section }: { flyer: P
       <div className="pc-flyer__body">
         <h3 className="pc-flyer__name">{single ? flyer.product.name : flyer.name}</h3>
         {meta && <p className="pc-flyer__meta">{meta}</p>}
+        {single && flyer.product.is_made_to_order && <MadeToOrderBadge />}
       </div>
 
       {images.length > 0 && (

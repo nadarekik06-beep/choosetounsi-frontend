@@ -9,6 +9,8 @@
  *   - ALL existing CartRow logic is completely unchanged
  *   - CartItem type extended with pack fields (is_pack, pack_id, pack_slug)
  */
+import MadeToOrderLine from '@/app/components/delivery/MadeToOrderLine'
+import { parcelPreparation } from '@/lib/deliveryEstimate'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -54,10 +56,12 @@ function usePrice() {
 
 function CartRow({
   item,
+  parcelDays,
   isSelected,
   onToggle,
 }: {
   item: CartItem
+  parcelDays: number | null
   isSelected: boolean
   onToggle: (id: number) => void
 }) {
@@ -152,6 +156,8 @@ function CartRow({
           </div>
         )}
 
+        <MadeToOrderLine line={item} parcelDays={parcelDays} />
+
         {atStockLimit && (
           <p style={{ fontSize: 10, color: '#d97706', fontWeight: 700, margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: 3 }}>
             {t('maxQuantity', { count: item.stock })}
@@ -228,10 +234,12 @@ function CartRow({
 
 function PackCartRow({
   item,
+  parcelDays,
   isSelected,
   onToggle,
 }: {
   item: CartItem
+  parcelDays: number | null
   isSelected: boolean
   onToggle: (id: number) => void
 }) {
@@ -316,6 +324,8 @@ function PackCartRow({
         }}>
           <Package2 size={9} /> {t('bundleDeal')}
         </p>
+
+        <MadeToOrderLine line={item} parcelDays={parcelDays} />
 
         {/* Price row */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
@@ -451,6 +461,16 @@ export default function CartDrawer() {
   // The footer's total line: whenever it differs from the subtotal
   const showTotal = !!summary && (summary.multi_item_discount > 0.0005 || summary.free_delivery === false)
 
+  // "Sur commande": each shop's parcel (server grouping) of the rows being ordered; a deselected
+  // row is shown as if it were added back to them
+  const parcelDaysOf = (item: CartItem) => {
+    const rows = (items as CartItem[]).filter(i => selectedIds.has(i.id) || i.id === item.id)
+    const groups = cartSummary?.shops.length
+      ? cartSummary.shops.map(s => rows.filter(r => s.item_ids.includes(r.id)))
+      : [...new Set(rows.map(r => r.seller_id ?? null))].map(seller => rows.filter(r => (r.seller_id ?? null) === seller))
+    return parcelPreparation(groups, r => r.id === item.id)
+  }
+
   const selectedItems    = items.filter(i => selectedIds.has(i.id))
   const selectedSubtotal = selectedItems.reduce((sum, i) => sum + i.line_total, 0)
   const selectedSavings  = (selectedIds.size > 0 ? selectedItems : items).reduce((sum, i) => sum + (i.line_savings ?? 0), 0)
@@ -573,12 +593,14 @@ export default function CartDrawer() {
                     ? (
                       <PackCartRow
                         item={item as CartItem}
+                        parcelDays={parcelDaysOf(item as CartItem)}
                         isSelected={selectedIds.has(item.id)}
                         onToggle={toggleItem}
                       />
                     ) : (
                       <CartRow
                         item={item as CartItem}
+                        parcelDays={parcelDaysOf(item as CartItem)}
                         isSelected={selectedIds.has(item.id)}
                         onToggle={toggleItem}
                       />

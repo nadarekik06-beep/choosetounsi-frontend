@@ -13,6 +13,9 @@
  * This eliminates the race condition where filter() ran on an empty array.
  */
 
+import MadeToOrderLine, { MadeToOrderNotice, type MadeToOrderFields, type MadeToOrderParcel } from '@/app/components/delivery/MadeToOrderLine'
+import { longestPreparation, parcelPreparation } from '@/lib/deliveryEstimate'
+import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -97,6 +100,8 @@ interface BuyNowProduct {
   primary_image_url: string | null
   is_free_delivery?: boolean
   stock?: number
+  is_made_to_order?: boolean
+  preparation_days?: number | null
   images?: { image_path: string; url?: string; color_option_id?: number | null }[]
   variants?: {
     id: number; price: string | number; final_price?: string | number; effective_price?: string | number
@@ -552,7 +557,7 @@ export default function CheckoutPage() {
   const regions = useRegions()
   const [errors,   setErrors]   = useState<Record<string, string>>({})
   const [loading,  setLoading]  = useState(false)
-  const [success,  setSuccess]  = useState<{ order_number: string; total: number; payment_method: PaymentMethod } | null>(null)
+  const [success,  setSuccess]  = useState<{ order_number: string; total: number; payment_method: PaymentMethod; parcels: MadeToOrderParcel[] } | null>(null)
   const [apiError, setApiError] = useState('')
   const deliveryRef = useRef<HTMLDivElement>(null)
   const formRef     = useRef<HTMLFormElement>(null)
@@ -811,6 +816,7 @@ export default function CheckoutPage() {
   })()
   // Buy-now quantity lives in the URL (login keeps it); the server re-checks stock
   const bnMaxQty = (() => {
+    if (bnProduct?.is_made_to_order) return MTO_MAX_PER_LINE
     const s = bnVariant ? bnVariant.stock : bnProduct?.stock
     return typeof s === 'number' && s > 0 ? s : null
   })()
@@ -857,6 +863,11 @@ export default function CheckoutPage() {
   // "Passer la commande" checks the checkout and opens the confirmation;
   // "Confirmer la commande" starts the countdown; the order API is called
   // from submitOrder() only, when the countdown reaches 0.
+
+  // "Sur commande": a line's estimate is its shop parcel's (server quote; the cart rows until it arrives)
+  const parcelDaysOf = (cartId: number) => parcels.length
+    ? parcelPreparation<MadeToOrderFields & { cart_id?: number | null }>(parcels.map(p => p.lines ?? []), l => l.cart_id === cartId)
+    : parcelPreparation([...new Set(items.map(i => i.seller_id ?? null))].map(seller => items.filter(i => (i.seller_id ?? null) === seller)), i => i.id === cartId)
 
   const [confirm, setConfirm] = useState<{ stage: ConfirmStage; key: string; quote: CheckoutQuote } | null>(null)
   const [checking, setChecking] = useState(false)           // re-checking the cart before the modal
@@ -1013,6 +1024,8 @@ export default function CheckoutPage() {
 
       // The order exists: the next checkout is a new attempt
       clearCheckoutAttempt()
+      // For the confirmation's made-to-order estimate
+      const placed = { parcels: (res.parcels ?? []).map(p => ({ seller_name: p.seller_name, lines: p.lines ?? [] })) }
 
       // Guest order: confirmation with the tracking link + optional account
       if (res.is_guest && res.tracking_token) {
@@ -1030,6 +1043,7 @@ export default function CheckoutPage() {
           email:          res.email ?? null,
           recipient_name: form.recipient_name,
           has_account:    !!res.has_account,
+          ...placed,
         })
         window.scrollTo({ top: 0 })
         return
@@ -1054,6 +1068,7 @@ export default function CheckoutPage() {
         order_number:   res.order_number,
         total:          res.total,
         payment_method: paymentMethod,
+        ...placed,
       })
     } catch (caught) {
       // Shown on the checkout; the buyer decides to try again (no automatic retry)
@@ -1145,6 +1160,9 @@ export default function CheckoutPage() {
               <p style={{ fontSize: 12, color: '#78350f', margin: 0 }}>{t.rich('success.d17Reference', { number: success.order_number, b: c => <strong>{c}</strong> })}</p>
             </div>
           )}
+          <div style={{ marginBottom: 20 }}>
+            <MadeToOrderNotice parcels={success.parcels} listParcels />
+          </div>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
             <Link href="/orders" style={{ padding: '12px 24px', background: 'linear-gradient(135deg,#dc2626,#b91c1c)', color: '#fff', fontWeight: 800, fontSize: 14, borderRadius: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 8 }}>
               <ShoppingBag size={16} /> {t('success.viewOrders')}
@@ -1312,6 +1330,7 @@ export default function CheckoutPage() {
                       {bnVariantText && <p dir="auto" style={{ fontSize: 13, color: '#334155', fontWeight: 700, margin: '3px 0 0' }}>{bnVariantText}</p>}
                       <p style={{ fontSize: 12, color: '#64748b', margin: '3px 0 0' }}>{t('unitPrice', { price: fmt(quoteLineFor(null)?.unit_price ?? bnEffectivePrice) })}</p>
                       <PromoBreakdown line={quoteLineFor(null)} fmt={fmt} t={t} />
+                      <MadeToOrderLine line={bnProduct} parcelDays={longestPreparation([bnProduct])} />
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
                         <div role="group" aria-label={tc('quantity')} style={{ display: 'inline-flex', alignItems: 'center', border: '1.5px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
                           <button type="button" className="co-qty" onClick={() => setBnQuantity(bnQuantity - 1)} disabled={bnQuantity <= 1} aria-label={tp('decrease')}>
@@ -1351,11 +1370,18 @@ export default function CheckoutPage() {
                         )}
                         <p style={{ fontSize: 12, color: '#64748b', margin: '3px 0 0' }}>{item.quantity} × {fmt(quoteLineFor(item.id)?.unit_price ?? item.price)}</p>
                         <PromoBreakdown line={quoteLineFor(item.id)} fmt={fmt} t={t} />
+                        <MadeToOrderLine line={quoteLineFor(item.id) ?? item} parcelDays={parcelDaysOf(item.id)} />
                       </div>
                       <span style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(quoteLineFor(item.id)?.total ?? item.line_total)}</span>
                     </div>
                   )
                 })}
+
+                {(() => {
+                  const lines: MadeToOrderFields[] = isBuyNow ? (bnProduct ? [bnProduct] : []) : items
+                  if (!lines.some(l => l.is_made_to_order)) return null
+                  return <div style={{ padding: '10px 0 4px' }}><MadeToOrderNotice lines={lines} shops={parcels.length || 1} /></div>
+                })()}
 
                 {sellerGroups.map(g => {
                   const st = couponState(g.sellerId)

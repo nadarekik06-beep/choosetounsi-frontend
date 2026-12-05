@@ -120,6 +120,9 @@ export interface CartItem {
   seller_id?: number | null
   seller_name?: string | null
   is_sponsored?: boolean
+  /** "Sur commande" line: made after the order (stock then = the per-line maximum) */
+  is_made_to_order?: boolean
+  preparation_days?: number | null
   /** false: delivery_charge is charged once per shop parcel at checkout */
   free_delivery?: boolean
   delivery_charge?: number
@@ -281,6 +284,9 @@ export interface QuoteLine {
   promo_ended_price?: number | null
   /** The seller's coupon applied to this line (promoted lines are skipped, never stacked) */
   coupon_applied?: boolean
+  /** "Sur commande" line: made after the order */
+  is_made_to_order?: boolean
+  preparation_days?: number | null
 }
 
 export type PaymentMethodSwitches = Record<'cod' | 'card' | 'd17' | 'wallet', boolean>

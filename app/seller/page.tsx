@@ -132,9 +132,11 @@ function KpiCard({ title, value, subtitle, change, icon: Icon, accent, dark }: {
 function TopProductCard({ product, rank, dark }: { product: TopProduct; rank: number; dark: boolean }) {
   const t   = useTranslations('seller.overview');
   const tc  = useTranslations('seller.common');
+  const td  = useTranslations('deliveryEstimate');
   const fmt = usePrice();
   const { number } = useFormat();
   const [imgErr, setImgErr] = useState(false);
+  const madeToOrder = !!product.is_made_to_order;
   const bg        = dark ? '#161b27' : '#ffffff';
   const border    = dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
   const textMain  = dark ? '#ffffff' : '#0f172a';
@@ -169,8 +171,8 @@ function TopProductCard({ product, rank, dark }: { product: TopProduct; rank: nu
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 15, fontWeight: 900, color: '#db142e', letterSpacing: '-0.01em' }}>{fmt(product.price)}</span>
-        <span style={{ fontSize: 11, fontWeight: 700, color: product.stock === 0 ? ink('#ef4444', dark) : product.stock <= 10 ? ink('#f59e0b', dark) : ink('#10b981', dark) }}>
-          {product.stock === 0 ? tc('outShort') : tc('inStock', { count: product.stock })}
+        <span style={{ fontSize: 11, fontWeight: 700, color: madeToOrder ? ink('#f59e0b', dark) : product.stock === 0 ? ink('#ef4444', dark) : product.stock <= 10 ? ink('#f59e0b', dark) : ink('#10b981', dark) }}>
+          {madeToOrder ? td('madeToOrder') : product.stock === 0 ? tc('outShort') : tc('inStock', { count: product.stock })}
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6 }}>

@@ -29,6 +29,8 @@ export interface WizProduct {
   /** Base price (what the backend compares a pack price with and computes discounts from) */
   price: number
   stock: number | null
+  /** "Sur commande": never out of stock (stock is then null) */
+  made_to_order?: boolean
   primary_image_url: string | null
   is_active: boolean
   is_approved: boolean
@@ -41,7 +43,7 @@ export type Unavailable = 'inactive' | 'pending' | 'outOfStock' | null
 export function unavailableReason(p: WizProduct): Unavailable {
   if (!p.is_active) return 'inactive'
   if (!p.is_approved) return 'pending'
-  if (p.stock !== null && p.stock <= 0) return 'outOfStock'
+  if (!p.made_to_order && p.stock !== null && p.stock <= 0) return 'outOfStock'
   return null
 }
 
@@ -56,13 +58,14 @@ export function toWizProduct(p: any): WizProduct {
     id: p.id,
     name: p.name,
     price: Number(p.price) || 0,
-    stock: typeof p.stock === 'number' ? p.stock : null,
+    stock: !p.is_made_to_order && typeof p.stock === 'number' ? p.stock : null,
+    made_to_order: !!p.is_made_to_order,
     primary_image_url: p.primary_image_url ?? null,
     is_active: p.is_active !== false,
     is_approved: p.is_approved !== false,
     has_variants: !!p.has_variants,
     variants: variants.map(v => ({
-      id: v.id, label: v.label ?? '', stock: v.stock ?? 0,
+      id: v.id, label: v.label ?? '', stock: p.is_made_to_order ? 100 : v.stock ?? 0,
       price_override: v.price_override != null ? Number(v.price_override) : null,
       is_active: v.is_active !== false,
     })),
@@ -85,6 +88,7 @@ export default function ProductPickStep({
   intro?: ReactNode
 }) {
   const t = useTranslations('seller.wizard')
+  const td = useTranslations('deliveryEstimate')
   const fmt = useFormat()
   const [query, setQuery] = useState('')
 
@@ -186,6 +190,7 @@ export default function ProductPickStep({
                           {p.stock > 0 ? t('inStock', { count: p.stock }) : t('reason.outOfStock')}
                         </span>
                       )}
+                      {p.made_to_order && <span style={{ color: '#92400e', fontWeight: 700 }}>{td('madeToOrder')}</span>}
                       {p.has_variants && <span>{t('variantCount', { count: p.variants.length })}</span>}
                     </span>
                     {reason && (

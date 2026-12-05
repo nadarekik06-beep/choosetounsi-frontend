@@ -39,6 +39,8 @@ import { useQuickView } from '@/app/shop/_components/QuickView'
 import CardGallery from './CardGallery'
 import { cardImages, cardSwatches, type CardProduct } from './cardData'
 import FreeDeliveryBadge from './FreeDeliveryBadge'
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
+import { isSoldOut } from '@/lib/madeToOrder'
 import './product-card.css'
 
 export type { CardProduct } from './cardData'
@@ -123,7 +125,8 @@ export default function ProductCard({
   const selectedIndex = swatch == null ? null : images.indexOf(swatches.find(s => s.id === swatch)?.image ?? '')
 
   const href = hrefOverride ?? `/products/${product.slug}`
-  const soldOut = product.stock <= 0
+  const soldOut = isSoldOut(product)
+  const madeToOrder = !!product.is_made_to_order
   const variants = product.variants ?? []
   // Unknown variants (a payload without them): let the product page ask, never add a bare line
   const needsOptions = variantId == null && (product.variants === undefined || variants.length > 1)
@@ -193,6 +196,7 @@ export default function ProductCard({
             <ProductPromoBadges product={product} inline />
             {badge}
           </>}
+          {madeToOrder && <MadeToOrderBadge />}
         </div>
         {!isDeal && <ProductPromoOverlay product={product} badges={false} />}
         {overlay}
@@ -271,7 +275,7 @@ export default function ProductCard({
         {/* Cards: only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
         {product.free_delivery && <FreeDeliveryBadge free style={{ marginTop: 3 }} />}
         {isDeal && savings > 0.0005 && <p className="sp-card__save">{tc('save', { amount: fmt.price(savings) })}</p>}
-        {!soldOut && product.stock <= 5 && <p className="sp-card__low">{t('onlyLeft', { count: product.stock })}</p>}
+        {!soldOut && !madeToOrder && product.stock <= 5 && <p className="sp-card__low">{t('onlyLeft', { count: product.stock })}</p>}
         {footer}
         {(isDeal || isRow) && (
           <button type="button" className={`sp-card__cta${added ? ' is-done' : ''}${isRow ? ' sp-card__cta--row' : ''}`} onClick={onAdd} disabled={adding || soldOut}>

@@ -139,7 +139,9 @@ function OccasionPicker({ selected, onChange }: { selected: Occasion[]; onChange
 // Per-product preparation time in business days (Mon–Fri, minus holidays), like Etsy's processing
 // time. The live preview uses the SAME estimate function as the storefront (lib/deliveryEstimate).
 
-function MadeToOrderField({ checked, days, error, onToggle, onDays }: {
+function MadeToOrderField({ checked, days, error, onToggle, onDays, anchor = true }: {
+  /** false for the second copy shown on the variants step (the anchor id stays unique) */
+  anchor?: boolean
   checked: boolean; days: string; error?: string
   onToggle: (on: boolean) => void; onDays: (v: string) => void
 }) {
@@ -149,7 +151,7 @@ function MadeToOrderField({ checked, days, error, onToggle, onDays }: {
   const valid = checked && Number.isInteger(n) && n >= 1 && n <= 30
   const live = useDeliveryEstimate(valid ? n : null)
   return (
-    <div id="pf-made-to-order" style={{ marginTop: 14 }}>
+    <div id={anchor ? 'pf-made-to-order' : undefined} style={{ marginTop: 14 }}>
       <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
         <input type="checkbox" checked={checked} onChange={e => onToggle(e.target.checked)}
           style={{ marginTop: 3, width: 16, height: 16, accentColor: '#db142e', flexShrink: 0 }} />
@@ -373,6 +375,7 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
   const t = useTranslations('seller.productForm')
   const tv = useTranslations('seller.variants')
   const tw = useTranslations('seller.productForm.wizard')
+  const td = useTranslations('deliveryEstimate')
   const { currency, price: formatPrice } = useFormat()
   // New products: step-by-step wizard. Edits: the single form.
   const wizard = !isEdit
@@ -609,14 +612,17 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
     const issue = variantIssues[0]
     if (issue) {
       e.variants = issue.code === 'noAxis' ? tv('errors.noAxis', { axis: issue.axis }) : tv(`errors.${issue.code}`)
-    } else if (hasVariantRows && !isEdit && variantTotalStock <= 0) {
+    } else if (hasVariantRows && !isEdit && !form.is_made_to_order && variantTotalStock <= 0) {
       e.variants = tv('errors.noStock')
     }
   }
 
   if (hasVariantRows) {
-    if (Object.keys(validateVariantStocks(variantRows)).length > 0) e.variants ??= t('errors.variants')
+    if (Object.keys(validateVariantStocks(variantRows, form.is_made_to_order)).length > 0) e.variants ??= t('errors.variants')
     if (variantRows.some(r => r.price_override !== '' && r.price_override != null && !(Number(r.price_override) > 0))) e.variants ??= tv('errors.price')
+  } else if (form.is_made_to_order) {
+    // Made to order: stock optional (empty is saved as 0)
+    if (form.stock.trim() !== '' && !/^\d+$/.test(form.stock.trim())) e.stock = t('errors.stock')
   } else if (!isEdit && (form.stock.trim() === '' || Number(form.stock) < 1) && /^\d*$/.test(form.stock.trim())) {
     // New product: at least 1 (the "Your stock is 0" dialog explains why)
     e.stock = tw('stockMin')
@@ -640,7 +646,7 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
   const validate = () => {
     const e = computeErrors()
     if (variantAxes.length > 0) setShowVariantErrors(true)
-    setVariantStockErrors(hasVariantRows ? validateVariantStocks(variantRows) : {})
+    setVariantStockErrors(hasVariantRows ? validateVariantStocks(variantRows, form.is_made_to_order) : {})
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -686,10 +692,10 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
   const goNext = () => {
     if (step === 'variants') {
       if (variantAxes.length > 0) setShowVariantErrors(true)
-      setVariantStockErrors(hasVariantRows ? validateVariantStocks(variantRows) : {})
-      if (hasVariantRows && variantTotalStock <= 0) { setStockDialog(true); return }
+      setVariantStockErrors(hasVariantRows ? validateVariantStocks(variantRows, form.is_made_to_order) : {})
+      if (!form.is_made_to_order && hasVariantRows && variantTotalStock <= 0) { setStockDialog(true); return }
     }
-    if (step === 'pricing' && !hasVariantRows && (form.stock.trim() === '' || Number(form.stock) <= 0)) { setStockDialog(true); return }
+    if (!form.is_made_to_order && step === 'pricing' && !hasVariantRows && (form.stock.trim() === '' || Number(form.stock) <= 0)) { setStockDialog(true); return }
     const mine = Object.fromEntries(Object.entries(computeErrors()).filter(([k]) => stepOfKey(k, priceInVariants) === step))
     if (Object.keys(mine).length) {
       setErrors(prev => ({ ...prev, ...mine }))
@@ -849,13 +855,13 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
           return {
             ...(row.id ? { id: row.id } : {}),
             option_ids:     row.option_ids.filter(id => id > 0),
-            stock:          row.stock,
+            stock:          Number(row.stock) || 0,
             price_override: override !== '' && override != null ? override : null,
             sku:            row.sku || undefined,
             is_active:      row.is_active,
           }
         })
-      const finalStock      = hasVariantRows ? variantTotalStock : parseInt(form.stock, 10)
+      const finalStock      = hasVariantRows ? variantTotalStock : (form.stock.trim() === '' ? 0 : parseInt(form.stock, 10))
       const baseDropped = keepCurrentPrices && (priceDrops ?? []).some(d => d.id === undefined)
 
       const payload: Record<string, any> = {
@@ -956,9 +962,9 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
       return
     }
     // New product with 0 stock: explain and send back to the stock field
-    if (!isEdit && finalStockValue <= 0) { setStockDialog(true); return }
+    if (!form.is_made_to_order && !isEdit && finalStockValue <= 0) { setStockDialog(true); return }
     // Edit to 0 stock is allowed (sold out) but confirmed
-    if (isEdit && finalStockValue <= 0 && !stockConfirmed) { setOosConfirm(true); return }
+    if (!form.is_made_to_order && isEdit && finalStockValue <= 0 && !stockConfirmed) { setOosConfirm(true); return }
     if (removedKeys.length && !window.confirm(t('confirmRemovedColors', { colors: removedKeys.map(colorLabel).join(', ') }))) return
 
     const drops = findPriceDrops()
@@ -1155,18 +1161,19 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                 {!priceInVariants && priceField}
                 {!priceInVariants && <CommissionPreview price={form.price} productId={(p as any)?.id ?? null} />}
                 {!hasVariantRows && (
-                  <Field label={t('stock')} required error={errors.stock}>
+                  <Field label={t('stock')} required={!form.is_made_to_order} error={errors.stock}
+                    hint={form.is_made_to_order ? t('stockOptionalMto') : undefined}>
                     <span id="pf-stock" />
-                    <input id="pf-stock-input" type="number" min={isEdit ? 0 : 1} step={1} inputMode="numeric" value={form.stock}
+                    <input id="pf-stock-input" type="number" min={isEdit || form.is_made_to_order ? 0 : 1} step={1} inputMode="numeric" value={form.stock}
                       onChange={e => set('stock', e.target.value.replace(/[^\d]/g, ''))}
-                      placeholder={isEdit ? '0' : '1'}
+                      placeholder={form.is_made_to_order ? '—' : isEdit ? '0' : '1'}
                       className={inputCls(errors.stock ? 'err' : undefined)} />
                   </Field>
                 )}
                 {hasVariantRows && (
                   <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: 'rgba(219,20,46,0.04)', border: '1.5px solid rgba(219,20,46,0.18)', borderRadius: 12, padding: '10px 14px' }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: variantTotalStock > 0 ? '#111' : '#b91c1c' }}>{tw('totalFromVariants', { count: variantTotalStock })}</span>
-                    <span style={{ fontSize: 11, color: '#5b6472' }}>{tw('variantStockHint')}</span>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: variantTotalStock > 0 || form.is_made_to_order ? '#111' : '#b91c1c' }}>{tw('totalFromVariants', { count: variantTotalStock })}</span>
+                    <span style={{ fontSize: 11, color: '#5b6472' }}>{form.is_made_to_order ? t('stockOptionalMto') : tw('variantStockHint')}</span>
                     {wizard && (
                       <button type="button" onClick={() => goTo(steps.indexOf('variants'))} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', color: '#db142e', fontWeight: 800, fontSize: 12, cursor: 'pointer', textDecoration: 'underline', fontFamily: 'inherit' }}>
                         {tw('editVariantStock')}
@@ -1341,7 +1348,20 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                 {!axesLoading && variantAxes.length === 0 && <div style={{ background: '#f8fafc', border: '1px solid #e5e7eb', borderRadius: 10, padding: '12px 14px', fontSize: 12, color: '#5b6472' }}>{t('noVariantAxes')}</div>}
                 {!axesLoading && variantAxes.length > 0 && (
                   <>
-                    <VariantBuilder key={builderKey} axes={variantAxes} existingVariants={variantRows} onChange={rows => { setVariantRows(rows); setVariantStockErrors({}); setErrors(prev => prev.variants ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== 'variants')) : prev) }} basePrice={form.price} disabled={saving} externalStockErrors={variantStockErrors}
+                    {/* Wizard: this step comes before "Prix & stock", so the choice is offered here too */}
+                    {wizard && (
+                      <div style={{ marginBottom: 16 }}>
+                        <MadeToOrderField
+                          anchor={false}
+                          checked={form.is_made_to_order}
+                          days={form.preparation_days}
+                          error={errors.preparation_days}
+                          onToggle={on => setForm(f => ({ ...f, is_made_to_order: on, preparation_days: on ? f.preparation_days : '' }))}
+                          onDays={v => set('preparation_days', v.replace(/\D/g, '').slice(0, 2))}
+                        />
+                      </div>
+                    )}
+                    <VariantBuilder key={builderKey} madeToOrder={form.is_made_to_order} axes={variantAxes} existingVariants={variantRows} onChange={rows => { setVariantRows(rows); setVariantStockErrors({}); setErrors(prev => prev.variants ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== 'variants')) : prev) }} basePrice={form.price} disabled={saving} externalStockErrors={variantStockErrors}
                       multicolorLabel={multicolorLabel} onMulticolorLabelChange={setMulticolorLabel}
                       onIssuesChange={setVariantIssues} showErrors={showVariantErrors} />
                     {/* Setup problems are already shown inline by the builder */}
@@ -1420,7 +1440,7 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                 { key: 'name', label: tw('checklist.name'), ok: !liveErrors.name, step: 'basic' },
                 { key: 'short', label: tw('checklist.shortDescription'), ok: !liveErrors.short_description, step: 'basic' },
                 { key: 'photos', label: tw('checklist.photos'), ok: !Object.keys(liveErrors).some(k => k.startsWith('images')) && totalImages > 0, step: 'photos' },
-                { key: 'stock', label: tw('checklist.stock'), ok: finalStockValue >= 1 && !liveErrors.stock && !liveErrors.variants, step: hasVariantRows ? 'variants' : 'pricing' },
+                { key: 'stock', label: form.is_made_to_order ? td('madeToOrder') : tw('checklist.stock'), ok: (form.is_made_to_order ? !liveErrors.preparation_days : finalStockValue >= 1) && !liveErrors.stock && !liveErrors.variants, step: hasVariantRows ? 'variants' : 'pricing' },
                 { key: 'price', label: tw('checklist.price'), ok: priceOk, step: priceInVariants ? 'variants' : 'pricing' },
               ]
               return (
@@ -1439,8 +1459,8 @@ function ProductForm({ product, radar, onClose, onSaved }: ProductModalProps) { 
                           {form.short_description.trim() && <p style={{ fontSize: 11.5, color: '#475569', margin: '3px 0 0', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{form.short_description}</p>}
                           <p style={{ fontSize: 15, fontWeight: 900, color: '#db142e', margin: '8px 0 4px' }}>{priceOk ? formatPrice(Number(form.price)) : '—'}</p>
                           <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999,
-                            background: finalStockValue > 0 ? 'rgba(25,143,65,0.1)' : 'rgba(219,20,46,0.08)', color: finalStockValue > 0 ? '#198f41' : '#b91c1c' }}>
-                            {finalStockValue > 0 ? tw('inStock') : tw('outOfStock')}
+                            background: form.is_made_to_order ? '#fef3c7' : finalStockValue > 0 ? 'rgba(25,143,65,0.1)' : 'rgba(219,20,46,0.08)', color: form.is_made_to_order ? '#92400e' : finalStockValue > 0 ? '#198f41' : '#b91c1c' }}>
+                            {form.is_made_to_order ? td('madeToOrder') : finalStockValue > 0 ? tw('inStock') : tw('outOfStock')}
                           </span>
                         </div>
                       </div>

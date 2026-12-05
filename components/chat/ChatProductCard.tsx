@@ -1,5 +1,6 @@
 'use client'
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import Link from 'next/link'
 import { useFlashTimeLeft } from '@/app/components/promotions/FlashCountdownBadge'
 import { DiscountBadge } from '@/app/components/promotions/ProductPrice'
@@ -38,6 +39,7 @@ export interface ChatProduct {
   flash_sale: boolean
   flash_ends_at?: string | null
   url: string
+  is_made_to_order?: boolean
 }
 
 const LABELS: Record<ChatLang, { from: string; currency: string; flash: string; by: string }> = {
@@ -118,6 +120,7 @@ export default function ChatProductCard({ product, lang }: { product: ChatProduc
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+          {product.is_made_to_order && <MadeToOrderBadge />}
           {product.seller && (
             <span dir="auto" style={{
               fontSize: 11, color: '#6b7280', maxWidth: 140,

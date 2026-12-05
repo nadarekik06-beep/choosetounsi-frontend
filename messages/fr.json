@@ -13,7 +13,19 @@
     "readyIn": "{days, plural, one {Préparé en # jour ouvrable} other {Préparé en # jours ouvrables}}",
     "sellerPreviewRange": "Le client verra : livraison estimée en {range} jours ouvrables.",
     "sellerPreviewSingle": "Le client verra : livraison estimée en {n, plural, one {# jour ouvrable} other {# jours ouvrables}}.",
-    "orderBadge": "Sur commande — {days} j"
+    "orderBadge": "Sur commande — {days} j",
+    "blockTitle": "Produit fabriqué sur commande",
+    "blockExplain": "{days, plural, one {Le vendeur le prépare après votre commande : préparation en # jour ouvrable.} other {Le vendeur le prépare après votre commande : préparation en # jours ouvrables.}}",
+    "blockExplainNoDays": "Le vendeur le prépare après votre commande.",
+    "stepPrep": "Préparation",
+    "stepPickup": "Ramassage",
+    "stepDelivery": "Livraison chez vous",
+    "days": "{days, plural, one {# jour} other {# jours}}",
+    "reassure": "Préparé spécialement pour vous",
+    "cartNoticeRange": "Ce panier contient des produits sur commande : livraison estimée entre {from} et {to}",
+    "cartNoticeSingle": "Ce panier contient des produits sur commande : livraison estimée le {date}",
+    "cartNoticePerLine": "Ce panier contient des produits sur commande : la livraison estimée est indiquée sur chaque article concerné.",
+    "cartNoticeParcels": "Votre commande contient des produits sur commande. Un colis par boutique :"
   },
   "meta": {
     "title": "ChooseTounsi — La marketplace des vendeurs tunisiens",
@@ -3200,7 +3212,8 @@
         "inStock": "En stock",
         "outOfStock": "Rupture de stock",
         "stepHasErrors": "Cette étape contient des erreurs"
-      }
+      },
+      "stockOptionalMto": "Optionnel pour un produit sur commande."
     },
     "variants": {
       "stockRequired": "Le stock est obligatoire.",
@@ -3221,7 +3234,8 @@
         "stock": "Stock *",
         "price": "Prix ({currency})",
         "sku": "Réf.",
-        "active": "Actif"
+        "active": "Actif",
+        "stockOptional": "Stock"
       },
       "step2": "Étape 2 — Stock par combinaison ({count, plural, one {# variante} other {# variantes}})",
       "help": {
@@ -3264,7 +3278,8 @@
       "customPricesHint": "Changez le prix seulement pour les variantes concernées. Les autres gardent le prix de base.",
       "basePriceFirst": "Saisissez d'abord le prix de base ci-dessus.",
       "advanced": "Options avancées (référence, activer / désactiver)",
-      "priceInvalid": "Le prix doit être supérieur à 0."
+      "priceInvalid": "Le prix doit être supérieur à 0.",
+      "stockOptionalMto": "Optionnel pour un produit sur commande."
     },
     "attributes": {
       "select": "Choisir : {name}",

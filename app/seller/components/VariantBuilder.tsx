@@ -55,11 +55,12 @@ export function calculateTotalStock(variants: VariantRow[]): number {
   return variants.reduce((sum, row) => sum + (row.is_active === false ? 0 : (Number(row.stock) || 0)), 0)
 }
 
-export function validateVariantStocks(variants: VariantRow[]): Record<number, string> {
+export function validateVariantStocks(variants: VariantRow[], madeToOrder = false): Record<number, string> {
   const errors: Record<number, string> = {}
   variants.forEach((row, idx) => {
     const val = row.stock
     if (val === null || val === undefined || String(val) === '') {
+      if (madeToOrder) return          // made to order: stock is optional
       errors[idx] = 'stockRequired'   // message key in seller.variants
     } else if (!Number.isInteger(Number(val)) || Number(val) < 0) {
       errors[idx] = 'stockWhole'
@@ -115,6 +116,8 @@ interface Props {
   onIssuesChange?: (issues: VariantIssue[]) => void
   /** Show the setup problems inline (after a submit attempt) */
   showErrors?: boolean
+  /** "Sur commande": the stock per combination becomes optional */
+  madeToOrder?: boolean
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -174,6 +177,7 @@ export default function VariantBuilder({
   basePrice,
   disabled = false,
   externalStockErrors = {},
+  madeToOrder = false,
   multicolorLabel = '',
   onMulticolorLabelChange,
   onIssuesChange,
@@ -297,9 +301,9 @@ export default function VariantBuilder({
   // ── Notify parent ──────────────────────────────────────────────────────────
   useEffect(() => {
     onChange(rows)
-    setStockErrors(validateVariantStocks(rows))
+    setStockErrors(validateVariantStocks(rows, madeToOrder))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows])
+  }, [rows, madeToOrder])
 
   // ── Setup problems ─────────────────────────────────────────────────────────
   const issues = useMemo((): VariantIssue[] => {
@@ -855,6 +859,10 @@ export default function VariantBuilder({
             </div>
           </div>
 
+          {madeToOrder && (
+            <p style={{ ...hintStyle, margin: '0 0 10px' }}>{t('stockOptionalMto')}</p>
+          )}
+
           {hasStockErrors && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8,
@@ -941,9 +949,9 @@ export default function VariantBuilder({
               <span key={h} style={{
                 fontSize: 9, fontWeight: 800, textTransform: 'uppercase',
                 letterSpacing: '0.08em',
-                color: h === 'stock' ? '#dc2626' : '#5b6472',
+                color: h === 'stock' && !madeToOrder ? '#dc2626' : '#5b6472',
               }}>
-                {t(`cols.${h}`, { currency })}
+                {t(h === 'stock' && madeToOrder ? 'cols.stockOptional' : `cols.${h}`, { currency })}
               </span>
             ))}
           </div>
@@ -1013,12 +1021,12 @@ export default function VariantBuilder({
 
                   {/* Stock */}
                   <div>
-                    <span className="vb-mlabel" style={{ color: '#dc2626' }}>{t('cols.stock', { currency })}</span>
+                    <span className="vb-mlabel" style={madeToOrder ? undefined : { color: '#dc2626' }}>{t(madeToOrder ? 'cols.stockOptional' : 'cols.stock', { currency })}</span>
                     <input
-                      type="number" min="0" step="1" inputMode="numeric" required
+                      type="number" min="0" step="1" inputMode="numeric" required={!madeToOrder}
                       data-variant-stock=""
-                      aria-label={`${t('cols.stock', { currency })} ${label}`}
-                      value={row.stock ?? ''}
+                      aria-label={`${t(madeToOrder ? 'cols.stockOptional' : 'cols.stock', { currency })} ${label}`}
+                      value={madeToOrder && Number(row.stock) === 0 ? '' : row.stock ?? ''}
                       onChange={e => {
                         const raw    = e.target.value
                         const parsed = raw === '' ? 0 : Math.max(0, Math.floor(Number(raw)))
@@ -1028,7 +1036,7 @@ export default function VariantBuilder({
                         if (e.target.value === '') updateRow(rowIdx, 'stock', 0)
                       }}
                       disabled={disabled}
-                      placeholder="0"
+                      placeholder={madeToOrder ? '—' : '0'}
                       style={bigInput(!!stockError)}
                     />
                     {stockError && (

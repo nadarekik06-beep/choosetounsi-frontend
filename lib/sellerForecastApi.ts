@@ -53,6 +53,8 @@ export interface MonthBucket extends Bucket { month: string }
 
 export interface StockView {
   current: number; lead_time_days: number; safety_days: number;
+  /** "Sur commande": no stock to run out of */
+  made_to_order?: boolean;
   days_left: number | null; stockout_date: string | null;
   reorder_qty: number; reorder_by: string | null;
 }

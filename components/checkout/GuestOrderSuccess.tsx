@@ -3,6 +3,7 @@
 // Confirmation of a guest order: number + total, "the delivery agent will call
 // you on …", the tracking link, and the optional one-step account.
 
+import { MadeToOrderNotice, type MadeToOrderParcel } from '@/app/components/delivery/MadeToOrderLine'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -18,6 +19,8 @@ export interface GuestSuccess {
   email: string | null
   recipient_name: string
   has_account: boolean
+  /** The order's shop parcels, for the made-to-order estimates */
+  parcels?: MadeToOrderParcel[]
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -85,6 +88,8 @@ export default function GuestOrderSuccess({ order, fmt }: { order: GuestSuccess;
             })}
           </p>
         </div>
+
+        <MadeToOrderNotice parcels={order.parcels ?? []} listParcels />
 
         {/* The courier calls to confirm */}
         <div style={{ ...card, display: 'flex', gap: 12, alignItems: 'flex-start', background: 'rgba(25,143,65,0.06)', border: '1px solid rgba(25,143,65,0.25)' }}>

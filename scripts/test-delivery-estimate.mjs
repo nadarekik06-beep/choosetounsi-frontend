@@ -4,6 +4,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   estimateDelivery,
+  estimateFromOrderDate,
+  longestPreparation,
+  parcelPreparation,
   secondsToBetterEstimate,
   formatDeliveryDate,
   normalizeSettings,
@@ -119,4 +122,74 @@ test('settings from the API are sanitised, bad input falls back to the defaults'
 test('a settings set with no working day cannot loop forever', () => {
   const e = estimateDelivery(at('2026-11-19 12:00'), 2, { ...S, working_days: [] })
   assert.equal(e.deliveryMin, '2026-11-19')
+})
+
+// ── Orders already placed (confirmation, "My orders", tracking): counted from the order's date ──
+
+const PLACED = [
+  ['ordered Fri 4 Dec, prep 0', '2026-12-04T10:00:00.000000Z', 0, 'Tue, Dec 8 – Wed, Dec 9'],
+  ['ordered Sat 5 Dec, prep 0', '2026-12-05T10:00:00+00:00', 0, 'Tue, Dec 8 – Wed, Dec 9'],
+  ['ordered Sun 6 Dec, prep 0', '2026-12-06T10:00:00Z', 0, 'Tue, Dec 8 – Wed, Dec 9'],
+  ['ordered Fri 4 Dec, prep 5', '2026-12-04T10:00:00Z', 5, 'Tue, Dec 15 – Wed, Dec 16'],
+  ['ordered Sat 5 Dec, prep 5', '2026-12-05T10:00:00Z', 5, 'Tue, Dec 15 – Wed, Dec 16'],
+  ['ordered Sun 6 Dec, prep 5', '2026-12-06T10:00:00Z', 5, 'Tue, Dec 15 – Wed, Dec 16'],
+  ['ordered Tue 15 Dec, prep 5 (holiday Thu 17)', '2026-12-15T10:00:00Z', 5, 'Fri, Dec 25 – Mon, Dec 28'],
+  ['ordered on the holiday Thu 17 Dec, prep 0', '2026-12-17T10:00:00Z', 0, 'Mon, Dec 21 – Tue, Dec 22'],
+]
+
+for (const [label, placedAt, n, expected] of PLACED) {
+  test(`${label} → ${expected}`, () => {
+    assert.equal(pretty(estimateFromOrderDate(placedAt, n, S)), expected)
+  })
+}
+
+test('an order date is read on the Tunis calendar (Fri 23:30 UTC is already Saturday)', () => {
+  assert.equal(estimateFromOrderDate('2026-12-04T23:30:00Z', 0, S).orderDay, '2026-12-05')
+})
+
+test('no estimate without a readable order date', () => {
+  assert.equal(estimateFromOrderDate(null, 3, S), null)
+  assert.equal(estimateFromOrderDate('not a date', 3, S), null)
+})
+
+test('a parcel waits for its longest made-to-order line', () => {
+  assert.equal(longestPreparation([{ is_made_to_order: false }, { is_made_to_order: true, preparation_days: 2 }, { is_made_to_order: true, preparation_days: 5 }]), 5)
+  assert.equal(longestPreparation([{ is_made_to_order: false, preparation_days: null }]), null)
+  assert.equal(longestPreparation(undefined), null)
+})
+
+// ── One shop = one parcel: every line of it shows the parcel's longest preparation ──
+
+const normal = (id) => ({ id, is_made_to_order: false, preparation_days: null })
+const mto = (id, days) => ({ id, is_made_to_order: true, preparation_days: days })
+const SHOP_A = [normal(1), mto(2, 2), mto(3, 5)]
+const SHOP_B = [mto(4, 1)]
+const SHOP_C = [normal(5), normal(6)]
+const PARCELS = [SHOP_A, SHOP_B, SHOP_C]
+const daysOf = (id, parcels = PARCELS) => parcelPreparation(parcels, l => l.id === id)
+
+test('every line of a shop parcel takes its longest preparation, normal lines included', () => {
+  assert.deepEqual([1, 2, 3].map(id => daysOf(id)), [5, 5, 5])
+  const dates = [1, 2, 3].map(id => range(estimateFromOrderDate('2026-12-05T10:00:00Z', daysOf(id), S)))
+  assert.deepEqual(dates, Array(3).fill('2026-12-15 – 2026-12-16'))
+})
+
+test('another shop keeps its own estimate', () => {
+  assert.equal(daysOf(4), 1)
+  assert.equal(range(estimateFromOrderDate('2026-12-05T10:00:00Z', daysOf(4), S)), '2026-12-09 – 2026-12-10')
+})
+
+test('a parcel without a made-to-order line is left alone', () => {
+  assert.equal(daysOf(5), null)
+  assert.equal(daysOf(6), null)
+  assert.equal(daysOf(99), null)
+})
+
+test('a normal line counts as 0 days, whatever it carries', () => {
+  assert.equal(parcelPreparation([[{ id: 1, is_made_to_order: false, preparation_days: 9 }, mto(2, 3)]], l => l.id === 1), 3)
+})
+
+test('a pack line spread over two parcels waits for the longest', () => {
+  const pack = { id: 7, is_made_to_order: false }
+  assert.equal(daysOf(7, [[pack, mto(8, 2)], [pack, mto(9, 4)]]), 4)
 })

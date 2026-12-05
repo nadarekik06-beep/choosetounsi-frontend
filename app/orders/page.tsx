@@ -43,6 +43,8 @@ import { useWilayaLabel } from '@/lib/i18n/wilayas'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { API_BASE, STORAGE_URL } from '@/lib/constants'
+import MadeToOrderLine from '@/app/components/delivery/MadeToOrderLine'
+import { longestPreparation } from '@/lib/deliveryEstimate'
 import GuestOrdersHub from '@/components/guest/GuestOrdersHub'
 import GuestOrdersLinkOffer from '@/components/guest/GuestOrdersLinkOffer'
 
@@ -65,6 +67,9 @@ interface OrderItem {
   quantity: number
   unit_price: number
   total: number
+  /** Made to order when bought (preparation time frozen on the line) */
+  is_made_to_order?: boolean
+  preparation_days?: number | null
   resolved_image_url?: string | null
   seller_order_id?: number | null
   seller_order_status?: string | null
@@ -371,8 +376,8 @@ function OrderTracker({ order, group }: { order: Order; group: SellerGroup }) {
 
 // ─── Item Row ─────────────────────────────────────────────────────────────────
 
-function ItemRow({ item, groupStatus, reviewed, onRate, onExchange }: {
-  item: OrderItem; groupStatus: string; reviewed: boolean; onRate: (item: OrderItem) => void; onExchange: (item: OrderItem) => void
+function ItemRow({ item, groupStatus, orderedAt, parcelDays, reviewed, onRate, onExchange }: {
+  item: OrderItem; groupStatus: string; orderedAt: string; parcelDays: number | null; reviewed: boolean; onRate: (item: OrderItem) => void; onExchange: (item: OrderItem) => void
 }) {
   const t = useTranslations('orders')
   const tx = useTranslations('exchange')
@@ -439,6 +444,8 @@ function ItemRow({ item, groupStatus, reviewed, onRate, onExchange }: {
             <span style={{ marginInlineStart: 8, fontWeight: 800, color: '#d946ef' }}>↩ {t('returnedQty', { count: returnedQty })}</span>
           )}
         </p>
+        <MadeToOrderLine line={item} parcelDays={parcelDays} orderedAt={orderedAt}
+          showEstimate={!['delivered', 'cancelled', 'refunded', 'refused', 'returned_to_seller', 'partially_returned'].includes(groupStatus)} />
         {item.exchange ? (
           <a href={`/complaints?id=${item.exchange.complaint_id}`} style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 800, color: item.exchange.exchanged ? '#198f41' : '#1d4ed8', textDecoration: 'none' }}>
             🔁 {tx(`marker.${item.exchange.exchanged ? 'exchanged' : 'pending'}`, { ref: item.exchange.reference })}
@@ -540,7 +547,7 @@ function SellerGroupSection({ group, showSeparator, reviewedMap, onRate, order, 
       <OrderTracker order={order} group={group} />
       <div style={{ padding: '2px 20px' }}>
         {group.items.map(item => (
-          <ItemRow key={item.id} item={item} groupStatus={group.status} reviewed={!!reviewedMap[item.id]} onRate={onRate} onExchange={onExchange} />
+          <ItemRow key={item.id} item={item} groupStatus={group.status} orderedAt={order.created_at} parcelDays={longestPreparation(group.items)} reviewed={!!reviewedMap[item.id]} onRate={onRate} onExchange={onExchange} />
         ))}
       </div>
     </div>

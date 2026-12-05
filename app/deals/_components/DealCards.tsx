@@ -1,5 +1,6 @@
 'use client'
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import { useState, type CSSProperties } from 'react'
 import ProductImage from '@/app/components/product/ProductImage'
 import Link from 'next/link'
@@ -109,7 +110,7 @@ export function PackCard({ item, index }: { item: DealItem; index: number }) {
         ) : (
           <div className="sp-card__ph"><ImageOff size={28} aria-hidden="true" /></div>
         )}
-        <div className="sp-card__badges"><OfferBadge item={item} /></div>
+        <div className="sp-card__badges"><OfferBadge item={item} />{pack.is_made_to_order && <MadeToOrderBadge />}</div>
       </div>
       <div className="sp-card__body">
         {shop && (

@@ -14,6 +14,8 @@
  * review or countdown = cancel; during placing nothing can be closed.
  */
 
+import MadeToOrderLine, { MadeToOrderNotice } from '@/app/components/delivery/MadeToOrderLine'
+import { longestPreparation } from '@/lib/deliveryEstimate'
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { X, Package, Truck, MapPin, Phone, CreditCard, CheckCircle, Zap, Ticket } from 'lucide-react'
@@ -194,6 +196,7 @@ export default function OrderConfirmModal({
                             {t('qtyUnit', { qty: l.quantity, price: fmt(l.unit_price) })}
                             {crossed && <s style={{ color: '#94a3b8', marginInlineStart: 6 }}>{fmt(crossed)}</s>}
                           </p>
+                          <MadeToOrderLine line={l} parcelDays={longestPreparation(lines)} />
                         </div>
                         <span style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(l.total)}</span>
                       </div>
@@ -217,6 +220,8 @@ export default function OrderConfirmModal({
               </section>
             )
           })}
+
+          <MadeToOrderNotice lines={quote.parcels.flatMap(p => p.lines ?? [])} shops={quote.parcels.length} />
 
           {/* Delivery + payment */}
           <section style={{ border: '1px solid #f1f5f9', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>

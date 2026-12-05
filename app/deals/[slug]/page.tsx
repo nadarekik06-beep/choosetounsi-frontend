@@ -1,5 +1,6 @@
 'use client'
 
+import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -50,6 +51,7 @@ interface PackItemData {
     id: number; name: string; slug: string
     price: number; primary_image_url: string | null
     has_variants: boolean
+    is_made_to_order?: boolean
   } | null
 }
 
@@ -64,6 +66,9 @@ interface PackDetail {
   free_delivery?: boolean
   delivery_charge?: number
   seller: { id: number; name: string } | null
+  /** One of its products is made to order */
+  is_made_to_order?: boolean
+  preparation_days?: number | null
   items: PackItemData[]
   items_count: number
 }
@@ -363,13 +368,15 @@ function PackItemRow({
                     {v.label}
                   </p>
                   <p style={{ fontSize: 10, margin: 0, color: '#94a3b8', fontWeight: 500 }}>
-                    {fmt(price)} ·{' '}
-                    <span style={{
-                      color: outOfStock ? '#ef4444' : v.stock <= 5 ? '#f59e0b' : '#10b981',
-                      fontWeight: 700,
-                    }}>
-                      {outOfStock ? tc('outOfStock') : t('left', { count: v.stock })}
-                    </span>
+                    {fmt(price)}
+                    {!product.is_made_to_order && <>{' '}·{' '}
+                      <span style={{
+                        color: outOfStock ? '#ef4444' : v.stock <= 5 ? '#f59e0b' : '#10b981',
+                        fontWeight: 700,
+                      }}>
+                        {outOfStock ? tc('outOfStock') : t('left', { count: v.stock })}
+                      </span>
+                    </>}
                   </p>
                 </button>
               )
@@ -642,6 +649,10 @@ export default function PackDetailPage() {
             )}
 
             <div style={{ height: 1, background: '#f1f5f9', margin: '0 0 18px' }} />
+
+            {pack.is_made_to_order && (
+              <div style={{ marginBottom: 18 }}><MadeToOrderBlock preparationDays={pack.preparation_days} /></div>
+            )}
 
             {/* Pricing */}
             <div style={{ marginBottom: 20 }}>

@@ -10,7 +10,9 @@ import { useCart } from '@/context/CartContext'
 import { API_BASE } from '@/lib/constants'
 import { currentLocale } from '@/lib/i18n/clientLocale'
 import ProductPrice, { type PricedProduct } from '@/app/components/promotions/ProductPrice'
-import DeliveryEstimateBox, { MadeToOrderInfo } from '@/app/components/delivery/DeliveryEstimateBox'
+import DeliveryEstimateBox from '@/app/components/delivery/DeliveryEstimateBox'
+import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
+import { isSoldOut } from '@/lib/madeToOrder'
 import { Stars, TierBadge, asTier } from './primitives'
 
 interface QuickProduct extends PricedProduct {
@@ -108,8 +110,7 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
   }, [onClose])
 
-  // Made to order only counts with a valid number of days
-  const madeToOrderDays = product?.is_made_to_order && product.preparation_days ? product.preparation_days : null
+  const madeToOrder = !!product?.is_made_to_order
 
   const images = (() => {
     const out: string[] = []
@@ -120,7 +121,7 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   })()
   const variants = product?.variants ?? []
   const needsOptions = variants.length > 1
-  const soldOut = product ? product.stock <= 0 : false
+  const soldOut = product ? isSoldOut(product) : false
   const fav = product ? isFavorited(product.id) : false
   const tier = asTier(seed.plan)
   const shopName = product?.seller?.business_name || product?.seller?.name
@@ -188,14 +189,15 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
           {product && (
             <>
               <ProductPrice product={product} size="lg" pack />
-              <p className={`sp-qv__stock${soldOut ? ' is-out' : ''}`}>{soldOut ? tp('soldOut') : t('inStock')}</p>
+              {!madeToOrder && <p className={`sp-qv__stock${soldOut ? ' is-out' : ''}`}>{soldOut ? tp('soldOut') : t('inStock')}</p>}
               {(product.short_description || product.description) && (
                 <p className="sp-qv__desc">{product.short_description || product.description}</p>
               )}
               {needsOptions && <p className="sp-qv__note">{t('options')}</p>}
               <div style={{ marginTop: 12 }}>
-                {madeToOrderDays !== null && <MadeToOrderInfo preparationDays={madeToOrderDays} compact />}
-                <DeliveryEstimateBox preparationDays={madeToOrderDays} compact />
+                {madeToOrder
+                  ? <MadeToOrderBlock preparationDays={product.preparation_days} compact />
+                  : <DeliveryEstimateBox compact />}
               </div>
             </>
           )}

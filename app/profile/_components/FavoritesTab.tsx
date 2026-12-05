@@ -1,5 +1,6 @@
 'use client'
 
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -9,7 +10,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { profileApi, type FollowedSeller } from '@/lib/profileApi'
 import { AvatarImage, EmptyState, Skeleton } from '@/components/profile/ui'
 
-interface Fav { id: number; name: string; slug: string; image_url: string | null; price: number; final_price?: number }
+interface Fav { id: number; name: string; slug: string; image_url: string | null; price: number; final_price?: number; is_made_to_order?: boolean }
 
 export default function FavoritesTab() {
   const t   = useTranslations('profile.favoritesTab')
@@ -48,6 +49,7 @@ export default function FavoritesTab() {
                 <div>
                   <span style={{ color: '#111', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} dir="auto">{f.name}</span>
                   <span>{fmt.price(f.final_price ?? f.price)}</span>
+                  {f.is_made_to_order && <MadeToOrderBadge />}
                 </div>
               </Link>
             ))}
