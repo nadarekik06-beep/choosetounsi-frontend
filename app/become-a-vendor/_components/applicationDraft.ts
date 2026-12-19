@@ -1,4 +1,5 @@
 import type { PickupAddressValue } from '@/lib/pickupAddress'
+import { clearPendingFiles } from './applicationFiles'
 
 /**
  * Application draft, saved in localStorage on every change so a reload, a closed
@@ -41,6 +42,7 @@ export function readApplicationDraft(): ApplicationDraft | null {
 }
 
 export function clearApplicationDraft(): void {
+  void clearPendingFiles()   // the photos kept for the Google round trip go with the draft
   try { localStorage.removeItem(DRAFT_KEY) } catch {}
   try { sessionStorage.removeItem(DRAFT_KEY) } catch {}
 }

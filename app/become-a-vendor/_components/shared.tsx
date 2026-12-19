@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ElementType, type ReactNode, type CSSProperties } from 'react'
 import { Leaf, Flame, Crown, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useInView } from '@/app/hooks/useInView'
 import { useReducedMotion } from '@/app/hooks/useReducedMotion'
 import { useFormat } from '@/lib/i18n/useFormat'
 import type { SellerPlanInfo, PlanKey } from '@/lib/platformApi'
@@ -77,9 +76,11 @@ export function useLandingData(enabled = true) {
 export function Reveal({ as: Tag = 'div', index = 0, className = '', threshold = 0.18, children, style, ...rest }: {
   as?: ElementType; index?: number; className?: string; threshold?: number; children: ReactNode; style?: CSSProperties
 } & Record<string, unknown>) {
-  const { ref, seen } = useInView<HTMLElement>({ threshold, rootMargin: '0px 0px -40px 0px' })
+  // Content is visible at once (no scroll-reveal): `threshold` is kept so callers don't change.
+  void threshold
+  const ref = useRef<HTMLElement>(null)
   return (
-    <Tag ref={ref} className={`vl-reveal${seen ? ' is-in' : ''} ${className}`} style={{ '--i': index, ...style } as CSSProperties} {...rest}>
+    <Tag ref={ref} className={`vl-reveal is-in ${className}`} style={{ '--i': index, ...style } as CSSProperties} {...rest}>
       {children}
     </Tag>
   )

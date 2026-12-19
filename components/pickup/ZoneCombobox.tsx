@@ -19,6 +19,12 @@ interface Props {
   error?: string
   dark?: boolean
   disabled?: boolean
+  /** Big touch-friendly field + options (seller application): 16px text, 52px options, no inner scroll. */
+  large?: boolean
+  /** Ids of the helper / error lines describing this field. */
+  describedBy?: string
+  /** Placeholder override. */
+  placeholder?: string
 }
 
 export function ZoneBadge({ type, dark }: { type: ZoneOption['type']; dark?: boolean }) {
@@ -36,7 +42,7 @@ export function ZoneBadge({ type, dark }: { type: ZoneOption['type']; dark?: boo
   )
 }
 
-export default function ZoneCombobox({ id, value, onChange, error, dark, disabled }: Props) {
+export default function ZoneCombobox({ id, value, onChange, error, dark, disabled, large, describedBy, placeholder }: Props) {
   const t       = useTranslations('pickupAddress')
   const locale  = useLocale()
   const autoId  = useId()
@@ -67,12 +73,12 @@ export default function ZoneCombobox({ id, value, onChange, error, dark, disable
     const timer = setTimeout(() => {
       setLoading(true); setFailed(false)
       searchZones(query.trim(), ctrl.signal)
-        .then(list => { setOptions(list); setActive(list.length ? 0 : -1) })
+        .then(list => { const l = large ? list.slice(0, 8) : list; setOptions(l); setActive(l.length ? 0 : -1) })
         .catch(e => { if (e?.name !== 'AbortError') { setOptions([]); setFailed(true) } })
         .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
     }, 200)
     return () => { clearTimeout(timer); ctrl.abort() }
-  }, [query, searchable])
+  }, [query, searchable, large])
 
   // Keep the highlighted option visible
   useEffect(() => {
@@ -125,28 +131,29 @@ export default function ZoneCombobox({ id, value, onChange, error, dark, disable
           aria-controls={listId}
           aria-autocomplete="list"
           aria-invalid={!!error}
+          aria-describedby={describedBy}
           aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
           spellCheck={false}
           disabled={disabled}
           dir="ltr"
-          placeholder={t('zonePlaceholder')}
+          placeholder={placeholder ?? t('zonePlaceholder')}
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true); if (value) onChange(null) }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => { setOpen(false); setTouched(true) }, 150)}
           onKeyDown={onKeyDown}
           style={{
-            width: '100%', paddingBlock: 11, paddingInlineStart: 38, paddingInlineEnd: value ? 118 : 38, borderRadius: 12, textOverflow: 'ellipsis', fontSize: 14, fontFamily: 'inherit', outline: 'none',
+            width: '100%', paddingBlock: large ? 14 : 11, minHeight: large ? 52 : undefined, paddingInlineStart: 38, paddingInlineEnd: value ? 118 : large ? 48 : 38, borderRadius: 12, textOverflow: 'ellipsis', fontSize: large ? 16 : 14, fontFamily: 'inherit', outline: 'none',
             background: surface, color: text, border: `1.5px solid ${border}`,
           }}
         />
         {value ? (
-          <span style={{ position: 'absolute', insetInlineEnd: 36, top: '50%', transform: 'translateY(-50%)' }}><ZoneBadge type={value.type} dark={dark} /></span>
+          <span style={{ position: 'absolute', insetInlineEnd: large ? 44 : 36, top: '50%', transform: 'translateY(-50%)' }}><ZoneBadge type={value.type} dark={dark} /></span>
         ) : null}
         {query && !disabled && (
           <button type="button" onClick={clear} aria-label={t('zoneClear')}
-            style={{ position: 'absolute', insetInlineEnd: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: muted, padding: 4, display: 'flex' }}>
+            style={{ position: 'absolute', insetInlineEnd: large ? 2 : 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: muted, padding: large ? 14 : 4, display: 'flex' }}>
             <X size={15} />
           </button>
         )}
@@ -156,7 +163,7 @@ export default function ZoneCombobox({ id, value, onChange, error, dark, disable
         <ul id={listId} ref={listRef} role="listbox" aria-label={t('zone')} dir="ltr"
           style={{
             position: 'absolute', zIndex: 1000, insetInlineStart: 0, insetInlineEnd: 0, top: 'calc(100% + 4px)', margin: 0, padding: 4,
-            listStyle: 'none', maxHeight: 280, overflowY: 'auto', borderRadius: 12, background: surface,
+            listStyle: 'none', maxHeight: large ? undefined : 280, overflowY: large ? 'visible' : 'auto', borderRadius: 12, background: surface,
             border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : '#e5e7eb'}`, boxShadow: '0 12px 32px rgba(0,0,0,0.18)',
           }}>
           {loading && <li style={{ padding: '10px 12px', fontSize: 13, color: muted }}>{t('zoneLoading')}</li>}
@@ -167,12 +174,12 @@ export default function ZoneCombobox({ id, value, onChange, error, dark, disable
               onMouseDown={e => { e.preventDefault(); pick(z) }}
               onMouseEnter={() => setActive(i)}
               style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 8, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: 10, padding: large ? '12px 12px' : '9px 10px', minHeight: large ? 52 : undefined, borderRadius: 8, cursor: 'pointer',
                 background: i === active ? (dark ? 'rgba(219,20,46,0.18)' : '#fef2f2') : 'transparent',
               }}>
               <MapPin size={14} aria-hidden style={{ flexShrink: 0, color: i === active ? '#db142e' : muted }} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span dir="ltr" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{z.display_label}</span>
+                <span dir="ltr" style={{ display: 'block', fontSize: large ? 16 : 13, fontWeight: 600, color: text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: large ? 'normal' : 'nowrap', textAlign: 'start' }}>{z.display_label}</span>
                 {locale === 'ar' && z.name_ar && <span dir="rtl" style={{ display: 'block', fontSize: 11, color: muted }}>{z.name_ar}</span>}
               </span>
               <ZoneBadge type={z.type} dark={dark} />
@@ -182,7 +189,7 @@ export default function ZoneCombobox({ id, value, onChange, error, dark, disable
       )}
 
       {touched && !value && query.trim() !== '' && !open && !error && (
-        <p role="alert" style={{ fontSize: 12, color: '#ef4444', margin: '4px 0 0' }}>{t('zoneMustPick')}</p>
+        <p role="alert" style={{ fontSize: large ? 15 : 12, color: '#b91c1c', margin: '6px 0 0', fontWeight: 600 }}>{t('zoneMustPick')}</p>
       )}
     </div>
   )

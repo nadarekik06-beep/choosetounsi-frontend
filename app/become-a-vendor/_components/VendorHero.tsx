@@ -6,7 +6,7 @@ import { useReducedMotion } from '@/app/hooks/useReducedMotion'
 import { useFormat } from '@/lib/i18n/useFormat'
 import TunisianPattern from '@/app/components/home/illustrations/TunisianPattern'
 import StoreStage from './StoreStage'
-import { ArrowIcon, CheckIcon, Eyebrow } from './shared'
+import { CheckIcon } from './shared'
 
 // Illustrative demo orders for the animated shop scene (decorative, aria-hidden).
 const DEMO_ORDERS = [
@@ -97,37 +97,43 @@ interface VendorHeroProps {
   hasApplication: boolean
 }
 
-const VendorHero = forwardRef<HTMLElement, VendorHeroProps>(function VendorHero({ onPrimary, onPlans, hasApplication }, ref) {
-  const t = useTranslations('vendor.landing.hero')
+/** True from 960px up: the shop illustration is not even mounted on a phone. */
+function useWide() {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 960px)')
+    const update = () => setWide(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  return wide
+}
+
+/**
+ * Compact hero: one title line, one short subtitle, the three reassurance badges. The
+ * application form follows right below it, so on a phone nothing else competes for the
+ * first screen. The shop illustration only exists on desktop.
+ */
+const VendorHero = forwardRef<HTMLElement, VendorHeroProps>(function VendorHero(_props, ref) {
+  const t  = useTranslations('vendor.landing.hero')
+  const ta = useTranslations('vendor.apply')
+  const wide = useWide()
 
   return (
-    <section ref={ref} className="vl-hero" aria-labelledby="vl-hero-title">
+    <section ref={ref} className="vl-hero vl-hero--compact" aria-labelledby="vl-hero-title">
       <TunisianPattern color="#db142e" className="vl-pattern vl-pattern--hero" />
       <div className="vl-container vl-hero__grid">
         <div className="vl-hero__copy">
-          <div className="vl-hero__in" style={{ '--i': 0 } as React.CSSProperties}>
-            <Eyebrow>{t('eyebrow')}</Eyebrow>
-          </div>
-          <h1 id="vl-hero-title" className="vl-title vl-title--red vl-hero__title vl-hero__in" style={{ '--i': 1 } as React.CSSProperties}>
-            {t('title1')}<br /><em>{t('title2')}</em>
-          </h1>
-          <p className="vl-lead vl-hero__in" style={{ '--i': 2 } as React.CSSProperties}>{t('subtitle')}</p>
-          <div className="vl-hero__actions vl-hero__in" style={{ '--i': 3 } as React.CSSProperties}>
-            <button type="button" className="vl-btn vl-btn--primary" onClick={onPrimary}>
-              {hasApplication ? t('ctaStatus') : t('ctaPrimary')}
-              <ArrowIcon />
-            </button>
-            <button type="button" className="vl-btn vl-btn--ghost" onClick={onPlans}>
-              {t('ctaSecondary')}
-            </button>
-          </div>
-          <ul className="vl-hero__trust vl-hero__in" style={{ '--i': 4 } as React.CSSProperties}>
+          <h1 id="vl-hero-title" className="vl-title vl-title--red vl-hero__title">{ta('heroTitle')}</h1>
+          <p className="vl-lead">{ta('heroSub')}</p>
+          <ul className="vl-hero__trust">
             {(['trust1', 'trust2', 'trust3'] as const).map(k => (
               <li key={k}><span className="vl-hero__tick"><CheckIcon size={10} /></span>{t(k)}</li>
             ))}
           </ul>
         </div>
-        <ShopScene />
+        {wide && <div className="vl-hero__scene"><ShopScene /></div>}
       </div>
     </section>
   )

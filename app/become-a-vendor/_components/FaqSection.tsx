@@ -17,8 +17,11 @@ const RULES = [
 ]
 
 function commissionRulePoints(plans: SellerPlans | null, t: VendorT): string[] {
-  if (!plans) return []
+  // "No fee if you don't sell" holds whatever the rates are: shown even before the plans load.
+  const always = [t('apply.commissionNoFee'), t('apply.commissionOnlySales')]
+  if (!plans) return always
   return [
+    ...always,
     t('rules.commissionGreen', { rate: formatCommission(plans.free) }),
     t('rules.commissionRed', { rate: formatCommission(plans.red) }),
     t('rules.commissionBlack', { rate: formatCommission(plans.black) }),
@@ -26,14 +29,13 @@ function commissionRulePoints(plans: SellerPlans | null, t: VendorT): string[] {
   ]
 }
 
-function FaqItem({ q, children }: { q: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+function FaqItem({ q, open, onToggle, children }: { q: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   const id = useId()
   return (
     <li className={`vl-faq__item${open ? ' is-open' : ''}`}>
       <h3 className="vl-faq__h">
         <button type="button" className="vl-faq__q" aria-expanded={open} aria-controls={`${id}-a`} id={`${id}-q`}
-          onClick={() => setOpen(o => !o)}>
+          onClick={onToggle}>
           <span>{q}</span>
           <span className="vl-faq__icon" aria-hidden="true"><Plus size={18} /></span>
         </button>
@@ -50,16 +52,13 @@ function FaqItem({ q, children }: { q: string; children: ReactNode }) {
 export default function FaqSection({ plans }: { plans: SellerPlans | null }) {
   const t  = useTranslations('vendor')
   const tf = useTranslations('vendor.landing.faq')
-  const free = plans?.free
+  // One question open at a time (across both lists)
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const toggle = (k: string) => setOpenKey(cur => (cur === k ? null : k))
 
   const general: { key: string; a: ReactNode }[] = [
-    {
-      key: 'cost',
-      a: !free ? '…'
-        : free.max_products === null
-          ? tf('a.costUnlimited', { plan: free.name, rate: formatCommission(free) })
-          : tf('a.cost', { plan: free.name, count: free.max_products, rate: formatCommission(free) }),
-    },
+    // Static copy: the answer never depends on the plans having loaded
+    { key: 'cost',     a: tf('a.cost') },
     { key: 'review',   a: tf('a.review') },
     { key: 'payout',   a: tf('a.payout') },
     { key: 'delivery', a: tf('a.delivery') },
@@ -73,7 +72,7 @@ export default function FaqSection({ plans }: { plans: SellerPlans | null }) {
 
         <Reveal as="ul" className="vl-faq__list">
           {general.map(({ key, a }) => (
-            <FaqItem key={key} q={tf(`q.${key}`)}><p>{a}</p></FaqItem>
+            <FaqItem key={key} q={tf(`q.${key}`)} open={openKey === `g:${key}`} onToggle={() => toggle(`g:${key}`)}><p>{a}</p></FaqItem>
           ))}
         </Reveal>
 
@@ -86,7 +85,7 @@ export default function FaqSection({ plans }: { plans: SellerPlans | null }) {
             const own = Array.from({ length: points }, (_, i) => t(`rules.${key}.p${i + 1}`))
             const list = key === 'commission' ? [...commissionRulePoints(plans, t), ...own] : own
             return (
-              <FaqItem key={key} q={t(`rules.${key}.title`)}>
+              <FaqItem key={key} q={t(`rules.${key}.title`)} open={openKey === `r:${key}`} onToggle={() => toggle(`r:${key}`)}>
                 <ul className="vl-faq__points">
                   {list.map(p => <li key={p}>{p}</li>)}
                 </ul>

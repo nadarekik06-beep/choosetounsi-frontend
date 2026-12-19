@@ -2364,7 +2364,7 @@
         "eyebrow": "Nos offres",
         "title1": "Choisissez votre",
         "title2": "piment",
-        "subtitle": "Commencez gratuitement, évoluez après validation.",
+        "subtitle": "Green Pepper est entièrement gratuit. Red et Black Pepper sont optionnels.",
         "popular": "Populaire",
         "afterApproval": "Disponible après validation",
         "noCard": "Sans carte bancaire",
@@ -2413,12 +2413,12 @@
           "upgrade": "Puis-je changer d’offre ?"
         },
         "a": {
-          "cost": "Rien. L’offre {plan} est gratuite à vie : jusqu’à {count} produits et {rate} de commission par vente.",
+          "cost": "L’inscription et l’offre Green Pepper sont entièrement gratuites. Une commission est prélevée uniquement quand vous vendez.",
           "review": "Notre équipe examine chaque candidature sous 2 à 3 jours ouvrés.",
           "payout": "Vos gains sont versés tous les 14 jours.",
           "delivery": "Un coursier récupère vos colis à votre adresse d’enlèvement et les livre partout en Tunisie.",
           "upgrade": "Oui. Une fois validé, passez à Red ou Black Pepper en un clic depuis votre espace vendeur.",
-          "costUnlimited": "Rien. L’offre {plan} est gratuite à vie : produits illimités et {rate} de commission par vente."
+          "costUnlimited": "L’inscription et l’offre Green Pepper sont entièrement gratuites. Une commission est prélevée uniquement quand vous vendez."
         }
       },
       "final": {
@@ -2658,6 +2658,74 @@
         "photosBusy": "Un instant, on prépare encore vos photos… Appuyez à nouveau sur Envoyer dans quelques secondes.",
         "whatsapp": "Écrire sur WhatsApp"
       }
+    },
+    "apply": {
+      "heroTitle": "Ouvrez votre boutique gratuitement",
+      "heroSub": "Remplissez le formulaire ci-dessous. C’est simple et ça prend 5 minutes.",
+      "formTitle": "Votre candidature",
+      "stepLabel": "Étape {n} sur 3 — {name}",
+      "stepNames": {
+        "1": "Votre activité",
+        "2": "Adresse de ramassage",
+        "3": "Photos"
+      },
+      "required": "obligatoire",
+      "optional": "facultatif",
+      "restored": "Bon retour ! Vos réponses ont été restaurées.",
+      "restoredFiles": "Ajoutez à nouveau vos photos, puis envoyez.",
+      "startOver": "Recommencer",
+      "fullNameHelp": "Prénom et nom de la personne responsable.",
+      "fullNamePlaceholder": "Ex : Amel Ben Salah",
+      "phoneHelp": "8 chiffres. Nous vous appelons ou vous écrivons sur WhatsApp à ce numéro.",
+      "phonePlaceholder": "Ex : 22 123 456",
+      "phoneDigits": "Le numéro doit contenir 8 chiffres.",
+      "businessNameHelp": "Le nom que verront vos clients.",
+      "businessNamePlaceholder": "Ex : Boutique Yasmine",
+      "categoriesLabel": "Que vendez-vous ?",
+      "categoriesHelp": "Touchez 1 à 5 catégories.",
+      "categoriesCount": "{n} / {max} sélectionnées",
+      "categoriesFull": "Vous avez choisi 5 catégories, c’est le maximum. Touchez une catégorie choisie pour la retirer.",
+      "categoriesFailed": "Les catégories n’ont pas pu être chargées.",
+      "subcategoriesHelp": "Facultatif : choisissez tout ce qui vous correspond.",
+      "loadingApp": "Chargement…",
+      "description": "Description de votre activité",
+      "descriptionHelp": "Quelques phrases sur ce que vous vendez. Vous pouvez passer cette question.",
+      "descriptionPlaceholder": "Ex : Je fabrique des paniers en palme à la main, à Nabeul, depuis 10 ans.",
+      "socialTitle": "Vos liens (facultatif)",
+      "socialHelp": "Collez le lien ou écrivez juste le nom, on complète pour vous.",
+      "profileTitle": "Photo de profil ou logo",
+      "profileHelp": "Votre logo ou une photo de vous. Les clients aiment voir un visage.",
+      "addPhoto": "Ajouter une photo",
+      "changePhoto": "Changer",
+      "removePhoto": "Supprimer",
+      "productsTitle": "Photos de vos produits",
+      "productsHelp": "Ajoutez au moins 1 photo de vos produits (jusqu’à 5).",
+      "addProducts": "Ajouter des photos de produits",
+      "addMoreProducts": "Ajouter d’autres photos",
+      "photosCount": "{n} / {max} photos",
+      "captionLabel": "Description de la photo {n} (facultatif)",
+      "captionPlaceholder": "Ex : Panier en palme, 25 DT",
+      "removeProduct": "Supprimer cette photo",
+      "back": "← Retour",
+      "next": "Continuer →",
+      "send": "✓ Envoyer ma candidature",
+      "update": "Mettre à jour ma candidature",
+      "helpButton": "Besoin d’aide ? Écrivez-nous sur WhatsApp",
+      "helpMessage": "Bonjour, j’ai besoin d’aide pour remplir ma candidature vendeur",
+      "errorsTitle": "Un petit détail à corriger :",
+      "sending": "Envoi en cours…",
+      "done": {
+        "title": "Merci ! Votre candidature est envoyée.",
+        "updatedTitle": "Merci ! Votre candidature est mise à jour.",
+        "next": "Et maintenant ?",
+        "s1": "Notre équipe examine votre candidature sous 2 à 3 jours ouvrés.",
+        "s2": "On vous contacte par téléphone ou WhatsApp.",
+        "s3": "Ensuite, vous ajoutez vos produits et vous commencez à vendre."
+      },
+      "commissionNoFee": "Aucun frais si vous ne vendez pas",
+      "commissionOnlySales": "Commission prélevée uniquement sur les ventes réalisées",
+      "faqCost": "L’inscription et l’offre Green Pepper sont entièrement gratuites. Une commission est prélevée uniquement quand vous vendez.",
+      "plansSubtitle": "Green Pepper est entièrement gratuit. Red et Black Pepper sont optionnels."
     }
   },
   "seller": {
@@ -6814,7 +6882,31 @@
       "postalCode": "Le code postal doit comporter 4 chiffres."
     },
     "mapZoomIn": "Zoomez d’abord : cliquez ensuite exactement sur votre local pour placer le marqueur.",
-    "geoImprecise": "Position trop approximative (± {m} m) : la carte est centrée dessus, cliquez exactement sur votre local pour placer le marqueur."
+    "geoImprecise": "Position trop approximative (± {m} m) : la carte est centrée dessus, cliquez exactement sur votre local pour placer le marqueur.",
+    "easy": {
+      "contactNote": "Cette adresse est visible uniquement par l’équipe ChooseTounsi et le livreur.",
+      "zone": "Zone (délégation / secteur)",
+      "zoneHelp": "Tapez quelques lettres (ex : Sfax), puis touchez votre zone dans la liste.",
+      "zonePlaceholder": "Ex : Sfax Ville",
+      "adresse": "Adresse complète",
+      "adresseHelp": "Rue, numéro, immeuble… comme sur un colis.",
+      "adressePlaceholder": "Ex : 12 Rue des Fleurs, Imm. Jasmin",
+      "map": "Position de votre boutique sur la carte",
+      "mapHelp": "Touchez la carte pour placer le repère exactement sur votre local, ou utilisez le bouton ci-dessous.",
+      "useMyPosition": "📍 Utiliser ma position",
+      "locating": "Recherche de votre position…",
+      "saved": "✓ Position enregistrée",
+      "postal": "Code postal",
+      "postalHelp": "4 chiffres. Ex : 3000",
+      "contact": "Personne à contacter",
+      "contactHelp": "La personne que le livreur appellera.",
+      "phone": "Téléphone",
+      "phoneHelp": "8 chiffres, le numéro du livreur pour vous joindre.",
+      "notes": "Indications pour le livreur",
+      "notesPlaceholder": "Ex : 2e étage, à côté de la pharmacie",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière"
+    }
   },
   "legal": {
     "eyebrow": "Informations légales",

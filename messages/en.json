@@ -2364,7 +2364,7 @@
         "eyebrow": "Our plans",
         "title1": "Pick your",
         "title2": "pepper",
-        "subtitle": "Start free, upgrade once approved.",
+        "subtitle": "Green Pepper is completely free. Red and Black Pepper are optional.",
         "popular": "Popular",
         "afterApproval": "Available after approval",
         "noCard": "No credit card needed",
@@ -2413,12 +2413,12 @@
           "upgrade": "Can I change plans?"
         },
         "a": {
-          "cost": "Nothing. The {plan} plan is free forever: up to {count} products and {rate} commission per sale.",
+          "cost": "Registration and the Green Pepper plan are completely free. A commission is charged only when you sell.",
           "review": "Our team reviews every application within 2–3 business days.",
           "payout": "Your earnings are paid out every 14 days.",
           "delivery": "A courier collects your parcels from your pickup address and delivers them across Tunisia.",
           "upgrade": "Yes. Once approved, switch to Red or Black Pepper in one click from your seller space.",
-          "costUnlimited": "Nothing. The {plan} plan is free forever: unlimited products and {rate} commission per sale."
+          "costUnlimited": "Registration and the Green Pepper plan are completely free. A commission is charged only when you sell."
         }
       },
       "final": {
@@ -2658,6 +2658,74 @@
         "photosBusy": "One moment, we're still preparing your photos… Tap Send again in a few seconds.",
         "whatsapp": "Message us on WhatsApp"
       }
+    },
+    "apply": {
+      "heroTitle": "Open your shop for free",
+      "heroSub": "Fill in the form below. It is simple and takes about 5 minutes.",
+      "formTitle": "Your application",
+      "stepLabel": "Step {n} of 3 — {name}",
+      "stepNames": {
+        "1": "Your business",
+        "2": "Pickup address",
+        "3": "Photos"
+      },
+      "required": "required",
+      "optional": "optional",
+      "restored": "Welcome back! Your answers have been restored.",
+      "restoredFiles": "Add your photos again, then send.",
+      "startOver": "Start over",
+      "fullNameHelp": "First and last name of the person in charge.",
+      "fullNamePlaceholder": "E.g. Amel Ben Salah",
+      "phoneHelp": "8 digits. We will call or WhatsApp you on this number.",
+      "phonePlaceholder": "E.g. 22 123 456",
+      "phoneDigits": "The number must have 8 digits.",
+      "businessNameHelp": "The name your customers will see.",
+      "businessNamePlaceholder": "E.g. Yasmine Boutique",
+      "categoriesLabel": "What do you sell?",
+      "categoriesHelp": "Tap 1 to 5 categories.",
+      "categoriesCount": "{n} / {max} selected",
+      "categoriesFull": "You picked 5 categories, the maximum. Tap a selected one to remove it.",
+      "categoriesFailed": "The categories could not be loaded.",
+      "subcategoriesHelp": "Optional: pick everything that fits.",
+      "loadingApp": "Loading…",
+      "description": "About your business",
+      "descriptionHelp": "A few sentences about what you sell. You can skip this.",
+      "descriptionPlaceholder": "E.g. I make palm baskets by hand in Nabeul, for 10 years.",
+      "socialTitle": "Your links (optional)",
+      "socialHelp": "Paste the link or just type the name, we complete it for you.",
+      "profileTitle": "Profile photo or logo",
+      "profileHelp": "Your logo or a photo of you. Customers like to see a face.",
+      "addPhoto": "Add a photo",
+      "changePhoto": "Change",
+      "removePhoto": "Remove",
+      "productsTitle": "Photos of your products",
+      "productsHelp": "Add at least 1 photo of your products (up to 5).",
+      "addProducts": "Add product photos",
+      "addMoreProducts": "Add more photos",
+      "photosCount": "{n} / {max} photos",
+      "captionLabel": "Caption for photo {n} (optional)",
+      "captionPlaceholder": "E.g. Palm basket, 25 TND",
+      "removeProduct": "Remove this photo",
+      "back": "← Back",
+      "next": "Continue →",
+      "send": "✓ Send my application",
+      "update": "Update my application",
+      "helpButton": "Need help? Message us on WhatsApp",
+      "helpMessage": "Hello, I need help to fill in my seller application",
+      "errorsTitle": "A small detail to fix:",
+      "sending": "Sending…",
+      "done": {
+        "title": "Thank you! Your application is sent.",
+        "updatedTitle": "Thank you! Your application is updated.",
+        "next": "What happens next?",
+        "s1": "Our team reviews your application within 2 to 3 working days.",
+        "s2": "We contact you by phone or WhatsApp.",
+        "s3": "Then you add your products and start selling."
+      },
+      "commissionNoFee": "No fees if you do not sell",
+      "commissionOnlySales": "Commission is charged only on completed sales",
+      "faqCost": "Registration and the Green Pepper plan are completely free. A commission is charged only when you sell.",
+      "plansSubtitle": "Green Pepper is completely free. Red and Black Pepper are optional."
     }
   },
   "seller": {
@@ -6814,7 +6882,31 @@
       "postalCode": "Postal code must be 4 digits."
     },
     "mapZoomIn": "Zoom in first, then click exactly on your shop to place the pin.",
-    "geoImprecise": "Your position is too approximate (± {m} m): the map is centred on it, click exactly on your shop to place the pin."
+    "geoImprecise": "Your position is too approximate (± {m} m): the map is centred on it, click exactly on your shop to place the pin.",
+    "easy": {
+      "contactNote": "This address is visible only to the ChooseTounsi team and the courier.",
+      "zone": "Area (delegation / sector)",
+      "zoneHelp": "Type a few letters (e.g. Sfax), then tap your area in the list.",
+      "zonePlaceholder": "E.g. Sfax Ville",
+      "adresse": "Full address",
+      "adresseHelp": "Street, number, building… as on a parcel.",
+      "adressePlaceholder": "E.g. 12 Rue des Fleurs, Jasmin building",
+      "map": "Your shop on the map",
+      "mapHelp": "Tap the map to place the pin exactly on your shop, or use the button below.",
+      "useMyPosition": "📍 Use my location",
+      "locating": "Finding your location…",
+      "saved": "✓ Location saved",
+      "postal": "Postal code",
+      "postalHelp": "4 digits. E.g. 3000",
+      "contact": "Contact person",
+      "contactHelp": "The person the courier will call.",
+      "phone": "Phone",
+      "phoneHelp": "8 digits, the number the courier uses to reach you.",
+      "notes": "Notes for the courier",
+      "notesPlaceholder": "E.g. 2nd floor, next to the pharmacy",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    }
   },
   "legal": {
     "eyebrow": "Legal information",

@@ -128,3 +128,18 @@ export function checkLink(kind: SocialNetwork | 'website', raw: string): { issue
   if (!LINK_PATTERN.test(value)) return { issue: issue(`${kind}Help`), value }
   return { issue: null, value }
 }
+
+// ── Phone typing (seller application: fixed "+216" prefix, 8 digits) ─────────
+
+/** What the seller typed or pasted → at most 8 digits ("+216 22 123 456" → "22123456"). */
+export function phoneDigits(raw: string): string {
+  let d = (raw ?? '').replace(/\D/g, '')
+  if (d.startsWith('00216')) d = d.slice(5)
+  else if (d.startsWith('216') && d.length > 8) d = d.slice(3)
+  return d.slice(0, 8)
+}
+
+/** Digits shown in groups while typing: "22123" → "22 123". */
+export function groupPhone(digits: string): string {
+  return [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 8)].filter(Boolean).join(' ')
+}

@@ -3,7 +3,8 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { CheckCircle } from 'lucide-react'
+import { CheckCircle, MessageCircle } from 'lucide-react'
+import { WHATSAPP_URL } from '@/lib/contactInfo'
 import { useTranslations } from 'next-intl'
 import { isAuthenticated } from '@/lib/auth'
 import AuthModal, { type AuthModalTab } from '@/components/auth/AuthModal'
@@ -18,7 +19,6 @@ import PlansSection from './_components/PlansSection'
 import SellerShowcase from './_components/SellerShowcase'
 import FaqSection from './_components/FaqSection'
 import FinalCta from './_components/FinalCta'
-import StickyMobileCta from './_components/StickyMobileCta'
 import LockedPlanModal from './_components/LockedPlanModal'
 import ApplicationForm, { type ExistingApplication } from './_components/ApplicationForm'
 import { PendingHero, PendingNext } from './_components/PendingView'
@@ -29,6 +29,7 @@ import { SectionHeading, scrollToEl, useLandingData } from './_components/shared
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import './_components/landing.css'
 import './_components/seller.css'
+import './_components/apply.css'
 
 /** Neutral hero-shaped placeholder while role + subscription load: no flash of the wrong variant. */
 function PageSkeleton({ label }: { label: string }) {
@@ -53,6 +54,7 @@ function PageSkeleton({ label }: { label: string }) {
 
 export default function BecomeVendorPage() {
   const t  = useTranslations('vendor')
+  const ta = useTranslations('vendor.apply')
   const tl = useTranslations('vendor.landing')
   const tc = useTranslations('common')
   const reduced   = useReducedMotion()
@@ -110,8 +112,23 @@ export default function BecomeVendorPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
+  // The floating assistant would cover the form buttons on a phone (see apply.css)
+  useEffect(() => {
+    document.body.classList.add('ct-vendor-apply')
+    return () => document.body.classList.remove('ct-vendor-apply')
+  }, [])
+
   // ── Handlers ──────────────────────────────────────────────────────────────
-  const scrollToForm  = useCallback(() => scrollToEl(formRef.current, reduced), [reduced])
+  // Scroll to the application, then put the cursor in the first empty field
+  const scrollToForm  = useCallback(() => {
+    scrollToEl(formRef.current, reduced)
+    window.setTimeout(() => {
+      const fields = formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        '.ap-card input:not([type=file]):not([type=hidden]):not([disabled]), .ap-card textarea:not([disabled])')
+      const first = Array.from(fields ?? []).find(f => f.value === '') ?? fields?.[0]
+      first?.focus({ preventScroll: true })
+    }, reduced ? 50 : 600)
+  }, [reduced])
   const scrollToPlans = useCallback(() => scrollToEl(plansRef.current, reduced), [reduced])
   const handleGreenClick = useCallback(() => { setTimeout(scrollToForm, 100) }, [scrollToForm])
 
@@ -145,17 +162,22 @@ export default function BecomeVendorPage() {
         <Navbar />
         <main className="vl vl-done">
           <TunisianPattern color="#198f41" className="vl-pattern" />
-          <div className="vl-done__card">
-            <div className="vl-done__icon"><CheckCircle size={44} aria-hidden="true" /></div>
+          <div className="vl-done__card" role="status">
+            <div className="ap-done__icon" aria-hidden="true">✓</div>
             <h1 className="vl-title vl-done__title">
-              {success.wasUpdate ? t('success.updatedTitle') : t('success.submittedTitle')}
+              {success.wasUpdate ? ta('done.updatedTitle') : ta('done.title')}
             </h1>
-            <p className="vl-done__p">{success.wasUpdate ? t('success.updatedBody') : t('success.submittedBody')}</p>
-            <p className="vl-done__p">
-              {t.rich('success.planNote', { b: c => <strong className="vl-done__strong">{c}</strong> })}
-            </p>
-            <p className="vl-done__note">{t('success.upgradeNote')}</p>
-            <Link href="/" className="vl-btn vl-btn--primary">{tc('backHome')}</Link>
+            <p className="vl-done__p" style={{ fontWeight: 800, color: '#111827', fontSize: '1.125rem', margin: '4px 0 12px' }}>{ta('done.next')}</p>
+            <ol className="ap-done__steps">
+              <li>{ta('done.s1')}</li>
+              <li>{ta('done.s2')}</li>
+              <li>{ta('done.s3')}</li>
+            </ol>
+            <a href={`${WHATSAPP_URL}?text=${encodeURIComponent(ta('helpMessage'))}`} target="_blank" rel="noopener noreferrer"
+              className="ap-btn ap-btn--whatsapp" style={{ marginBottom: 12 }}>
+              <MessageCircle size={22} aria-hidden="true" />{ta('helpButton')}
+            </a>
+            <Link href="/" className="ap-btn ap-btn--ghost">{tc('backHome')}</Link>
           </div>
         </main>
       </>
@@ -178,14 +200,15 @@ export default function BecomeVendorPage() {
 
   // The application section: the form for clients, the status banner (+ view / edit) for applicants.
   const applySection = (
-    <section ref={formRef} id="apply" className="vl-section vl-apply" aria-labelledby="vl-apply-title">
+    <section ref={formRef} id="apply" className={`vl-section vl-apply${pending ? '' : ' vl-apply--first'}`} aria-labelledby="vl-apply-title">
       <TunisianPattern color="#198f41" className="vl-pattern" />
       <div className="vl-container vl-apply__inner">
-        <SectionHeading id="vl-apply-title" tone="green"
-          eyebrow={pending ? t('pending.applyEyebrow') : t('formEyebrow')}
-          line1={pending ? t('pending.applyTitle1') : tl('form.title1')}
-          line2={pending ? t('pending.applyTitle2') : tl('form.title2')}
-          lead={pending ? undefined : t('formSubtitle')} />
+        {pending ? (
+          <SectionHeading id="vl-apply-title" tone="green"
+            eyebrow={t('pending.applyEyebrow')} line1={t('pending.applyTitle1')} line2={t('pending.applyTitle2')} />
+        ) : (
+          <h2 id="vl-apply-title" className="ap-apply-title">{ta('formTitle')}</h2>
+        )}
         <ApplicationForm onSuccess={handleSuccess} onApplication={setApplication} scrollToForm={scrollToForm}
           guest={guest} resolvingAuth={resolving} onRequireAuth={setAuthTab} />
       </div>
@@ -222,15 +245,14 @@ export default function BecomeVendorPage() {
         <>
           <main className="vl">
             <VendorHero ref={heroRef} onPrimary={scrollToForm} onPlans={scrollToPlans} hasApplication={application !== null} />
-            <WhySection />
-            <HowItWorks />
-            <PlansSection ref={plansRef} plans={livePlans} failed={plansFailed} onRetry={retryPlans} onSelect={selectPlan} />
-            <SellerShowcase sellers={landing.data?.sellers} />
             {applySection}
+            <WhySection />
+            <PlansSection ref={plansRef} plans={livePlans} failed={plansFailed} onRetry={retryPlans} onSelect={selectPlan} />
+            <HowItWorks />
+            <SellerShowcase sellers={landing.data?.sellers} />
             <FaqSection plans={livePlans} />
             <FinalCta onClick={scrollToForm} />
           </main>
-          <StickyMobileCta heroRef={heroRef} hideRef={formRef} label={tl('sticky')} icon="🏪" onClick={scrollToForm} />
         </>
       )}
     </>

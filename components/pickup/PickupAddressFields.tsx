@@ -18,8 +18,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Crosshair, LocateFixed, MapPinned } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Crosshair, LocateFixed, MapPinned } from 'lucide-react'
 import ZoneCombobox from './ZoneCombobox'
+import PhoneInput from './PhoneInput'
 import type { MapFocus } from './PickupMap'
 import {
   distanceKm, GEO_MAX_ACCURACY_M, inTunisia, zoneCenter,
@@ -40,12 +41,15 @@ interface Props {
   dark?: boolean
   disabled?: boolean
   idPrefix?: string
-  /** 'guide': soft amber hints with 💡 instead of red errors (seller application form). */
-  tone?: 'error' | 'guide'
+  /** 'guide': soft amber hints with 💡 instead of red errors. 'easy': the large, plain-language
+   *  layout of the seller application (zone, address, map, postal code, contact, phone, notes). */
+  tone?: 'error' | 'guide' | 'easy'
 }
 
 export default function PickupAddressFields({ value, onChange, errors = {}, dark, disabled, idPrefix = 'pk', tone = 'error' }: Props) {
   const t = useTranslations('pickupAddress')
+  const te = useTranslations('pickupAddress.easy')
+  const tap = useTranslations('vendor.apply')
   // Centre of the zone it was fetched for (stale once another zone is picked)
   const [fetched,  setFetched]  = useState<{ zoneId: number; center: ZoneCenter | null } | null>(null)
   const [focus,    setFocus]    = useState<MapFocus | null>(null)
@@ -136,6 +140,110 @@ export default function PickupAddressFields({ value, onChange, errors = {}, dark
     return <p role="alert" style={{ fontSize: 12, color: '#ef4444', margin: '5px 0 0', fontWeight: 600 }}>{msg}</p>
   }
   const id = (k: string) => `${idPrefix}-${k}`
+
+
+  // ── Easy layout (seller application): big fields, one column, plain words ──
+  if (tone === 'easy') {
+    const eErr = (k: keyof PickupErrors) => {
+      const e = errors[k]
+      if (!e) return null
+      const msg = /^[a-zA-Z]+$/.test(e) ? t(`errors.${e}`) : e
+      return <p id={id(`${k}-err`)} role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{msg}</span></p>
+    }
+    const desc = (k: keyof PickupErrors, help = true) => [errors[k] ? id(`${k}-err`) : null, help ? id(`${k}-help`) : null].filter(Boolean).join(' ') || undefined
+    const pinned = value.latitude != null && value.longitude != null
+    const Req = () => <span className="ap-req">{tap('required')}</span>
+    const Opt = () => <span className="ap-opt">({tap('optional')})</span>
+    return (
+      <div className="ap-fields">
+        {/* 1. Zone */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('zone')}>{te('zone')} <Req /></label>
+          <p id={id('zone-help')} className="ap-help">{te('zoneHelp')}</p>
+          <ZoneCombobox id={id('zone')} value={value.zone} onChange={z => set('zone', z)} error={errors.zone} disabled={disabled}
+            large placeholder={te('zonePlaceholder')} describedBy={desc('zone')} />
+          {value.zone && <p className="ap-help ap-help--ok">{t('gouvernorat')} : <b dir="ltr">{value.zone.gouvernorat}</b></p>}
+          {eErr('zone')}
+        </div>
+
+        {/* 2. Adresse complète */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('adresse')}>{te('adresse')} <Req /></label>
+          <p id={id('adresse-help')} className="ap-help">{te('adresseHelp')}</p>
+          <input id={id('adresse')} className={`ap-input${errors.adresse_complete ? ' is-invalid' : ''}`} dir="auto" autoComplete="street-address"
+            disabled={disabled} placeholder={te('adressePlaceholder')} maxLength={200}
+            value={value.adresse_complete} onChange={e => set('adresse_complete', e.target.value)}
+            aria-invalid={!!errors.adresse_complete || undefined} aria-describedby={desc('adresse_complete')} />
+          {eErr('adresse_complete')}
+        </div>
+
+        {/* 3. Map */}
+        <div className="ap-field ap-map" id={id('map')} tabIndex={-1}>
+          <span className="ap-label"><MapPinned size={20} color="#db142e" aria-hidden="true" /> {te('map')} <Req /></span>
+          <p id={id('pin-help')} className="ap-help">{te('mapHelp')}</p>
+          <button type="button" className="ap-btn ap-btn--soft" onClick={myPosition} disabled={disabled || locating}>
+            {locating ? te('locating') : te('useMyPosition')}
+          </button>
+          <PickupMap
+            latitude={value.latitude}
+            longitude={value.longitude}
+            onChange={disabled ? undefined : placePin}
+            focus={focus}
+            height={340}
+            labels={{ loading: t('mapLoading'), failed: t('mapFailed'), zoomIn: t('mapZoomIn') }}
+          />
+          {pinned && <p role="status" className="ap-saved">{te('saved')}</p>}
+          {far && (
+            <div role="status" className="ap-warn">
+              <AlertTriangle size={18} aria-hidden="true" />
+              <p>{t('pinFar', { km: Math.round(distance!), zone: value.zone?.display_label ?? '' })}</p>
+            </div>
+          )}
+          {geoError && <p role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{geoError}</span></p>}
+          {eErr('pin')}
+        </div>
+
+        {/* 4. Code postal */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('postal')}>{te('postal')} <Req /></label>
+          <p id={id('postal-help')} className="ap-help">{te('postalHelp')}</p>
+          <input id={id('postal')} className={`ap-input ap-input--short${errors.code_postal ? ' is-invalid' : ''}`} dir="ltr" type="text" inputMode="numeric" pattern="[0-9]*"
+            autoComplete="postal-code" placeholder="3000" maxLength={4} disabled={disabled}
+            value={value.code_postal} onChange={e => set('code_postal', e.target.value.replace(/\D/g, '').slice(0, 4))}
+            aria-invalid={!!errors.code_postal || undefined} aria-describedby={desc('code_postal')} />
+          {eErr('code_postal')}
+        </div>
+
+        {/* 5. Personne à contacter */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('contact')}>{te('contact')} <Req /></label>
+          <p id={id('contact-help')} className="ap-help">{te('contactHelp')}</p>
+          <input id={id('contact')} className={`ap-input${errors.contact_name ? ' is-invalid' : ''}`} dir="auto" autoComplete="name" disabled={disabled} maxLength={191}
+            value={value.contact_name} onChange={e => set('contact_name', e.target.value)}
+            aria-invalid={!!errors.contact_name || undefined} aria-describedby={desc('contact_name')} />
+          {eErr('contact_name')}
+        </div>
+
+        {/* 6. Téléphone */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('phone')}>{te('phone')} <Req /></label>
+          <p id={id('phone-help')} className="ap-help">{te('phoneHelp')}</p>
+          <PhoneInput id={id('phone')} value={value.phone} onChange={v => set('phone', v)} disabled={disabled}
+            placeholder={tap('phonePlaceholder')} invalid={!!errors.phone} describedBy={desc('phone')} />
+          {eErr('phone')}
+        </div>
+
+        {/* 7. Indications */}
+        <div className="ap-field">
+          <label className="ap-label" htmlFor={id('notes')}>{te('notes')} <Opt /></label>
+          <input id={id('notes')} className={`ap-input${errors.indications ? ' is-invalid' : ''}`} dir="auto" placeholder={te('notesPlaceholder')} maxLength={500} disabled={disabled}
+            value={value.indications} onChange={e => set('indications', e.target.value)}
+            aria-invalid={!!errors.indications || undefined} aria-describedby={desc('indications', false)} />
+          {eErr('indications')}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

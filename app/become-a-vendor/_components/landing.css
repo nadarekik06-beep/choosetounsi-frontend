@@ -322,16 +322,13 @@
     #f7f7f5;
 }
 .vl-plans {
-  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  margin-inline: -16px; padding: 26px 8vw 30px; scrollbar-width: none;
-  scroll-padding-inline: 8vw;
+  /* phones: the three cards stacked, no sideways swipe */
+  display: flex; flex-direction: column; gap: 16px; overflow: visible; margin: 0 auto; max-width: 460px; padding: 20px 0 8px;
 }
-.vl-plans::-webkit-scrollbar { display: none; }
-.vl-plan-slot { flex: 0 0 min(84vw, 360px); scroll-snap-align: center; display: flex; }
-.vl-plan-slot.vl-reveal { transform: translateY(40px) scale(.94); transition: opacity .7s ease, transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 130ms); }
-.vl-plan-slot.vl-reveal.is-in { transform: none; }
+.vl-plan-slot { flex: none; width: 100%; display: flex; }
+.vl-plan-slot > * { width: 100%; }
 @media (min-width: 900px) {
-  .vl-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; align-items: stretch; overflow: visible; margin: 0; padding: 28px 0 8px; }
+  .vl-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px; align-items: stretch; overflow: visible; margin: 0; max-width: none; padding: 28px 0 8px; }
   .vl-plan-slot { flex: none; }
 }
 
@@ -493,7 +490,8 @@
 .vl-dot::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: rgba(17,17,17,.18); transition: transform .3s var(--ease), background .3s; }
 .vl-dot.is-active::before { background: var(--red); transform: scaleX(2.6); }
 .vl-dot:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; border-radius: 8px; }
-@media (min-width: 900px) { .vl-dots { display: none; } }
+/* the plans are stacked on phones and in a grid above: no pagination dots */
+.vl-dots { display: none; }
 .vl-plans-note {
   display: flex; justify-content: center; align-items: center; gap: 8px; width: fit-content; max-width: 100%;
   margin: 28px auto 0; padding: 10px 18px; border-radius: 999px; text-align: center;
@@ -727,3 +725,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-flash { animation: none; outline: 2px solid #fbbf24; outline-offset: 2px; }
 }
+
+/* How it works, compact */
+.vl-how { padding-block: clamp(32px, 6vw, 64px); }
+.vl-how .vl-head { margin-bottom: 24px; }

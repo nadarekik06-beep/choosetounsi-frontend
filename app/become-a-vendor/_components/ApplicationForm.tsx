@@ -2,48 +2,29 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
-  X, Upload, CheckCircle, AlertCircle,
-  User, Check, Clock, RefreshCw, Eye, UserPlus, Paperclip, MessageCircle,
+  CheckCircle, AlertCircle, Clock, RefreshCw, Eye, UserPlus, MessageCircle, Camera, ImagePlus, Trash2,
 } from 'lucide-react'
 import { api, getUser, refreshUser } from '@/lib/auth'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
+import './apply.css'
 import PickupAddressFields from '@/components/pickup/PickupAddressFields'
+import PhoneInput from '@/components/pickup/PhoneInput'
 import {
   emptyPickupAddress, pickupErrorsFromApi, pickupFromApi, pickupPayload, validatePickupAddress,
   type PickupAddressValue, type PickupErrors,
 } from '@/lib/pickupAddress'
 import {
   checkBusinessName, checkCategories, checkDescription, checkFullName, checkLink, checkPhone,
-  formatPhone, normalizePhone, LIMITS, type Issue,
+  normalizePhone, phoneDigits, LIMITS, type Issue,
 } from '@/lib/sellerApplication/normalize'
 import { prepareImage, type PreparedImage } from '@/lib/sellerApplication/prepareImage'
 import { WHATSAPP_URL } from '@/lib/contactInfo'
 
 import BrandLoader from '@/components/brand/BrandLoader'
 import { saveApplicationDraft, readApplicationDraft, clearApplicationDraft } from './applicationDraft'
+import { savePendingFiles, takePendingFiles, clearPendingFiles } from './applicationFiles'
 import { API_BASE } from '@/lib/constants'
-const FALLBACK_CATEGORIES = [
-  'Fashion & Clothing','Electronics & Tech','Home & Living','Food & Grocery',
-  'Beauty & Personal Care','Health & Wellness','Sports & Outdoors',
-  'Arts & Crafts','Books & Stationery','Kids & Baby','Automotive','Other',
-]
-
-const COMPLETENESS_WEIGHTS = {
-  full_name:            5,
-  phone_number:         5,
-  business_name:        10,
-  categories:           10,
-  subcategories:        5,
-  pickup_zone:          8,
-  pickup_pin:           7,
-  profile_picture:      20,
-  sample_images:        15,
-  sample_images_bonus:  5,
-  business_description: 5,
-  social_link:          5,
-} as const
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface FormState {
@@ -54,7 +35,6 @@ interface FormState {
   facebook_url: string
   instagram_url: string
   website_url: string
-  pricing_range: '' | 'budget' | 'mid' | 'premium'
   business_description: string
 }
 
@@ -65,6 +45,7 @@ interface ApiCategory {
   name: string
   label: string
   slug: string
+  icon?: string | null
 }
 
 interface ApiSubcategory {
@@ -115,53 +96,23 @@ export interface ExistingApplication {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** `hint`: the field needs a look (soft amber, never red). */
-function inputCls(hint?: string | null) {
+/** Label above a field, with its "obligatoire" / "(facultatif)" tag. */
+function FieldLabel({ htmlFor, children, required, optional }: { htmlFor?: string; children: React.ReactNode; required?: boolean; optional?: boolean }) {
+  const tap = useTranslations('vendor.apply')
   return (
-    'w-full px-4 py-3 rounded-xl border text-sm text-gray-800 placeholder:text-gray-400 ' +
-    'outline-none transition-all duration-200 bg-white/90 backdrop-blur-sm ' +
-    (hint
-      ? 'border-amber-400 focus:ring-2 focus:ring-amber-100'
-      : 'border-gray-200 focus:border-red-400 focus:ring-2 focus:ring-red-100')
-  )
-}
-
-/** The line under a field: a 💡 hint (what to fix and why) or a green confirmation. */
-function GuideLine({ hint, success }: { hint?: string | null; success?: string | null }) {
-  if (hint) {
-    return (
-      <p role="status" aria-live="polite" className="ct-guide-hint">
-        <span aria-hidden="true">💡</span><span>{hint}</span>
-      </p>
-    )
-  }
-  if (success) return <p className="ct-guide-ok">{success}</p>
-  return null
-}
-
-function Field({ label, id, hint, ok, success, children, optional }: {
-  label: string; id: string; hint?: string | null; ok?: boolean; success?: string | null
-  children: React.ReactNode; optional?: boolean
-}) {
-  const tc = useTranslations('common')
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-gray-700" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span>
-          {label}
-          {optional && (
-            <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#9ca3af', marginInlineStart: 6 }}>
-              ({tc('optional')})
-            </span>
-          )}
-        </span>
-        {ok && !hint && <span className="ct-guide-check" aria-hidden="true"><Check size={10} strokeWidth={3} /></span>}
-      </label>
+    <label className="ap-label" htmlFor={htmlFor}>
       {children}
-      <GuideLine hint={hint} success={success} />
-    </div>
+      {required && <span className="ap-req">{tap('required')}</span>}
+      {optional && <span className="ap-opt">({tap('optional')})</span>}
+    </label>
   )
 }
+
+/** The red error line under a field (icon + plain words); announced when it appears. */
+function FieldError({ id, msg }: { id: string; msg: string | null }) {
+  return msg ? <p id={id} role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{msg}</span></p> : null
+}
+
 
 /** Under a photo picker: "preparing…", "made lighter ✓", or what's missing. */
 function PhotoGuide({ busy, note, hint }: {
@@ -172,16 +123,16 @@ function PhotoGuide({ busy, note, hint }: {
   const tgd = useTranslations('vendor.guide')
   if (busy) {
     return (
-      <p className="ct-guide-ok" style={{ color: '#6b7280', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <p className="ap-help" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <BrandLoader variant="inline" size={12} />{tgd('photoWorking')}
       </p>
     )
   }
-  if (hint) return <GuideLine hint={hint} />
+  if (hint) return <p role="status" className="ap-note">{hint}</p>
   if (!note) return null
-  if (note.kind === 'unreadable') return <GuideLine hint={tgd('photoUnreadable')} />
-  if (note.kind === 'kept') return <GuideLine hint={tgd('samplesKept', { count: note.count })} />
-  return <GuideLine success={tgd(note.kind === 'converted' ? 'photoConverted' : 'photoReduced')} />
+  if (note.kind === 'unreadable') return <p role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{tgd('photoUnreadable')}</span></p>
+  if (note.kind === 'kept') return <p role="status" className="ap-note">{tgd('samplesKept', { count: note.count })}</p>
+  return <p role="status" className="ap-help ap-help--ok">{tgd(note.kind === 'converted' ? 'photoConverted' : 'photoReduced')}</p>
 }
 
 // ── Status Banner ─────────────────────────────────────────────────────────────
@@ -208,32 +159,32 @@ function ApplicationStatusBanner({ app, onEdit }: { app: ExistingApplication; on
           <Icon size={20} color={config.iconColor} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontWeight: 800, fontSize: '0.95rem', color: config.titleColor, marginBottom: 4 }}>{config.title}</p>
+          <p style={{ fontWeight: 800, fontSize: '1.125rem', color: config.titleColor, marginBottom: 4 }}>{config.title}</p>
           {isPending && (
-            <p style={{ fontSize: '0.8rem', color: '#92400e', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '1rem', color: '#92400e', lineHeight: 1.5, margin: 0 }}>
               {t('pendingBody', { date: fmt.date(app.created_at, 'long') })}
             </p>
           )}
           {isApproved && (
-            <p style={{ fontSize: '0.8rem', color: '#15803d', lineHeight: 1.5, margin: 0 }}>
+            <p style={{ fontSize: '1rem', color: '#15803d', lineHeight: 1.5, margin: 0 }}>
               {t.rich('approvedBody', { b: c => <strong>{c}</strong> })}
             </p>
           )}
           {isRejected && (
             <>
               {app.rejection_reason && (
-                <p style={{ fontSize: '0.8rem', color: '#dc2626', lineHeight: 1.5, margin: '0 0 10px' }}>
+                <p style={{ fontSize: '1rem', color: '#dc2626', lineHeight: 1.5, margin: '0 0 10px' }}>
                   <strong>{t('reason')}</strong> {app.rejection_reason}
                 </p>
               )}
-              <p style={{ fontSize: '0.8rem', color: '#991b1b', margin: 0 }}>
+              <p style={{ fontSize: '1rem', color: '#991b1b', margin: 0 }}>
                 {t('rejectedBody')}
               </p>
             </>
           )}
         </div>
         {(isPending || isRejected) && (
-          <button onClick={onEdit} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: 'white', border: `1px solid ${config.border}`, color: config.titleColor, fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap' }}>
+          <button onClick={onEdit} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '12px 16px', minHeight: 48, borderRadius: 10, background: 'white', border: `1px solid ${config.border}`, color: config.titleColor, fontSize: '1rem', fontWeight: 700, cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap' }}>
             {isPending ? <Eye size={13} /> : <RefreshCw size={13} />}
             {isPending ? t('view') : t('editResubmit')}
           </button>
@@ -263,7 +214,7 @@ interface ApplicationFormProps {
 
 const FORM_KEYS = [
   'full_name', 'phone_number', 'business_name', 'facebook_url', 'instagram_url',
-  'website_url', 'pricing_range', 'business_description',
+  'website_url', 'business_description',
 ] as const
 
 type SubmitProblem =
@@ -281,8 +232,8 @@ type PhotoNote =
 
 /** The fields each step checks, in screen order (the first one to fix is scrolled to). */
 const STEP_FIELDS: Record<1 | 2 | 3, string[]> = {
-  1: ['full_name', 'phone_number', 'business_name', 'business_category', 'pricing_range'],
-  2: ['pk:adresse_complete', 'pk:zone', 'pk:pin', 'pk:contact_name', 'pk:phone', 'pk:code_postal', 'pk:indications'],
+  1: ['full_name', 'phone_number', 'business_name', 'business_category'],
+  2: ['pk:zone', 'pk:adresse_complete', 'pk:pin', 'pk:code_postal', 'pk:contact_name', 'pk:phone', 'pk:indications'],
   3: ['profile_picture', 'sample_images', 'business_description', 'facebook_url', 'instagram_url', 'website_url'],
 }
 const STEP_OF = (key: string): 1 | 2 | 3 =>
@@ -328,6 +279,8 @@ export default function ApplicationForm({
   const [existingId,   setExistingId]   = useState<number | null>(null)
 
   const tgd = useTranslations('vendor.guide')
+  const tap = useTranslations('vendor.apply')
+  const tpe = useTranslations('pickupAddress.easy')
 
   const [step,        setStep]        = useState<1 | 2 | 3>(1)
   const [loading,     setLoading]     = useState(false)
@@ -348,7 +301,7 @@ export default function ApplicationForm({
     return {
       full_name: user?.name ?? '', phone_number: '', business_name: '',
       facebook_url: '', instagram_url: '', website_url: '',
-      pricing_range: '', business_description: '',
+      business_description: '',
     }
   })
 
@@ -367,59 +320,29 @@ export default function ApplicationForm({
 
   const [samples,              setSamples]              = useState<SampleItem[]>([])
   const [apiCategories,        setApiCategories]        = useState<ApiCategory[]>([])
-  const [categoriesLoading,    setCategoriesLoading]    = useState(false)
+  // true from the first render: no English fallback list flashes before the translated one
+  const [categoriesLoading,    setCategoriesLoading]    = useState(true)
+  const [categoriesFailed,     setCategoriesFailed]     = useState(false)
   const [selectedCategories,   setSelectedCategories]   = useState<string[]>([])
   const [subcategoriesMap,     setSubcategoriesMap]     = useState<Record<string, ApiSubcategory[]>>({})
   const [subcategoriesLoading, setSubcategoriesLoading] = useState(false)
   const [selectedSubcats,      setSelectedSubcats]      = useState<string[]>([])
 
-  // ── Completeness score ────────────────────────────────────────────────
-  const completenessScore = (() => {
-    let score = 0
-    if (form.full_name.trim())         score += COMPLETENESS_WEIGHTS.full_name
-    if (form.phone_number.trim())      score += COMPLETENESS_WEIGHTS.phone_number
-    if (form.business_name.trim())     score += COMPLETENESS_WEIGHTS.business_name
-    if (selectedCategories.length > 0) score += COMPLETENESS_WEIGHTS.categories
-    if (selectedSubcats.length > 0)    score += COMPLETENESS_WEIGHTS.subcategories
-    if (pickup.zone)                   score += COMPLETENESS_WEIGHTS.pickup_zone
-    if (pickup.latitude != null)       score += COMPLETENESS_WEIGHTS.pickup_pin
-    if (profilePic || profilePicExisting) score += COMPLETENESS_WEIGHTS.profile_picture
-    if (samples.length >= 1)           score += COMPLETENESS_WEIGHTS.sample_images
-    if (samples.length >= 2)           score += COMPLETENESS_WEIGHTS.sample_images_bonus
-    if (form.business_description.trim().length >= 50) score += COMPLETENESS_WEIGHTS.business_description
-    if (form.facebook_url || form.instagram_url || form.website_url) score += COMPLETENESS_WEIGHTS.social_link
-    return Math.min(score, 100)
-  })()
-
-  const completenessColor =
-    completenessScore >= 80 ? '#198f41' :
-    completenessScore >= 50 ? '#f59e0b' : '#db142e'
-
-  const completenessHint = (() => {
-    if (!form.full_name.trim() || !form.phone_number.trim() || !form.business_name.trim())
-      return t('hints.basic')
-    if (selectedCategories.length === 0) return t('hints.category')
-    if (selectedSubcats.length === 0 && Object.keys(subcategoriesMap).length > 0)
-      return t('hints.subcategory')
-    if (!pickup.zone || pickup.latitude == null) return t('hints.location')
-    if (!profilePic && !profilePicExisting)
-      return t('hints.picture')
-    if (samples.length === 0) return t('hints.sample')
-    if (samples.length === 1) return t('hints.sampleMore')
-    if (!form.business_description.trim()) return t('hints.description')
-    if (!form.facebook_url && !form.instagram_url && !form.website_url) return t('hints.social')
-    return t('hints.done')
-  })()
-
   // ── Fetch categories ──────────────────────────────────────────────────
-  useEffect(() => {
+  const loadCategories = useCallback(() => {
     setCategoriesLoading(true)
+    setCategoriesFailed(false)
     fetch(`${API_BASE}/categories`)
       .then(r => r.json())
-      .then(json => setApiCategories(withBaseName(json?.data ?? [])))
-      .catch(() => {})
+      .then(json => {
+        const rows = withBaseName((json?.data ?? []) as LocalizedRow[]) as ApiCategory[]
+        setApiCategories(rows)
+        if (!rows.length) setCategoriesFailed(true)
+      })
+      .catch(() => setCategoriesFailed(true))
       .finally(() => setCategoriesLoading(false))
   }, [])
+  useEffect(() => { loadCategories() }, [loadCategories])
 
   // ── Fetch subcategories when categories change ────────────────────────
   useEffect(() => {
@@ -496,7 +419,6 @@ export default function ApplicationForm({
         facebook_url:         app.facebook_url         ?? '',
         instagram_url:        app.instagram_url        ?? '',
         website_url:          app.website_url          ?? '',
-        pricing_range:        (app.pricing_range as FormState['pricing_range']) ?? '',
         business_description: app.business_description ?? '',
       })
 
@@ -540,10 +462,22 @@ export default function ApplicationForm({
   const [resuming, setResuming] = useState(false)
   const [restored, setRestored] = useState(false)
 
-  const saveDraft = () => saveApplicationDraft({
+  // A draft is worth keeping only when the seller typed or chose something (the name
+  // pre-filled from the account does not count).
+  const prefilledName = useRef(typeof window !== 'undefined' ? (getUser()?.name ?? '') : '')
+  const hasContent = () =>
+    form.full_name.trim() !== prefilledName.current.trim() ||
+    !!(form.phone_number || form.business_name.trim() || form.facebook_url.trim() || form.instagram_url.trim() ||
+       form.website_url.trim() || form.business_description.trim()) ||
+    selectedCategories.length > 0 || selectedSubcats.length > 0 ||
+    !!(pickup.adresse_complete.trim() || pickup.zone || pickup.latitude != null || pickup.code_postal ||
+       pickup.indications.trim() || pickup.contact_name.trim() || pickup.phone)
+
+  /** `withFiles`: the page is about to leave for sign-in, keep the photos too (IndexedDB). */
+  const saveDraft = (withFiles = false) => { if (withFiles) void savePendingFiles(profilePic, samples); if (hasContent()) saveApplicationDraft({
     step, form: { ...form }, pickup, categories: selectedCategories, subcategories: selectedSubcats,
     userId: getUser()?.id ?? null, appId: existingId,
-  })
+  }) }
 
   // Autosave starts once the saved draft (if any) has been read back, or the
   // empty first render would overwrite it.
@@ -554,6 +488,12 @@ export default function ApplicationForm({
   const restoreDraft = useCallback((appId: number | null = null): boolean => {
     const d = usableDraft(appId)
     if (!d) return false
+    // A draft with nothing in it (older versions saved empty ones) is not "coming back"
+    const f = d.form ?? {}
+    const empty = !FORM_KEYS.some(k => k !== 'full_name' && typeof f[k] === 'string' && f[k].trim() !== '')
+      && !(d.categories?.length) && !(d.pickup && (d.pickup.adresse_complete || d.pickup.zone || d.pickup.latitude != null || d.pickup.code_postal))
+      && (!f.full_name || f.full_name.trim() === prefilledName.current.trim())
+    if (empty) { clearApplicationDraft(); return false }
     setForm(prev => {
       const next = { ...prev }
       FORM_KEYS.forEach(k => { if (typeof d.form[k] === 'string') (next as Record<string, string>)[k] = d.form[k] })
@@ -565,9 +505,14 @@ export default function ApplicationForm({
     pendingSubcats.current = Array.isArray(d.subcategories) ? d.subcategories : []
     setStep(d.step === 2 || d.step === 3 ? d.step : 1)
     setRestored(true)
-    setTimeout(scrollToForm, 300)
+    // Photos kept before a Google sign-in: put them back, once
+    void takePendingFiles().then(f => {
+      if (!f) return
+      if (f.profile) { setProfilePic(f.profile); setProfilePicPreview(URL.createObjectURL(f.profile)); setProfilePicExisting(null) }
+      if (f.samples.length) setSamples(f.samples.slice(0, LIMITS.samples).map(x => ({ file: x.file, preview: URL.createObjectURL(x.file), caption: x.caption, isExisting: false })))
+    })
     return true
-  }, [scrollToForm])
+  }, [])
 
   // Signed-in users: load their application (as before). Guests: no API call.
   // Signed in from the modal after clicking Submit: same check, then send.
@@ -602,11 +547,12 @@ export default function ApplicationForm({
   const formVisible = (!existingApp || isEditing) && !loadFailed
   useEffect(() => {
     if (!draftReady.current || !formVisible || resuming) return
-    const timer = setTimeout(() => saveApplicationDraft({
-      step, form: { ...form }, pickup, categories: selectedCategories, subcategories: selectedSubcats,
-      userId: getUser()?.id ?? null, appId: existingId,
-    }), 400)
+    // Nothing typed: nothing saved (and nothing left over from before)
+    const timer = setTimeout(() => {
+      if (hasContent()) saveDraft(); else if (!restored) clearApplicationDraft()
+    }, 400)
     return () => clearTimeout(timer)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, form, pickup, selectedCategories, selectedSubcats, existingId, formVisible, resuming])
 
   // Pending subcategories (see pendingSubcats): applied once every selected category's list has loaded.
@@ -633,13 +579,23 @@ export default function ApplicationForm({
       setProblem(null)
     }
 
-  /** Leaving a field: check it gently (hint or ✓) and tidy what was typed. */
+  /** The phone field keeps only the 8 digits (spaces and a pasted "+216" are dropped as the seller types). */
+  const handlePhone = (digits: string) => {
+    setForm(prev => ({ ...prev, phone_number: digits }))
+    clearServerError('phone_number')
+    setProblem(null)
+  }
+
+  /** Leaving a field: check it gently and tidy what was typed (links get their https://). */
   const handleBlur = (key: keyof FormState) => () => {
     setTouched(prev => (prev[key] ? prev : { ...prev, [key]: true }))
     setForm(prev => {
       const v = prev[key]
-      // "+216 22-123-456" → "22123456"; spaces around any text trimmed
-      const tidy = key === 'phone_number' && !checkPhone(v) ? normalizePhone(v) : v.trim()
+      let tidy = v.trim()
+      if (key === 'facebook_url' || key === 'instagram_url' || key === 'website_url') {
+        const c = checkLink(LINK_KIND[key], v)
+        if (!c.issue && c.value) tidy = c.value
+      }
       return tidy === v ? prev : { ...prev, [key]: tidy }
     })
   }
@@ -701,6 +657,10 @@ export default function ApplicationForm({
     }
   }
 
+  const removeProfile = () => {
+    setProfilePic(null); setProfilePicPreview(null); setProfilePicExisting(null)
+    setPhotoNotes(p => ({ ...p, profile_picture: undefined }))
+  }
   const removeSample   = (idx: number) => setSamples(prev => prev.filter((_, i) => i !== idx))
   const updateCaption  = (idx: number, caption: string) => {
     setSamples(prev => prev.map((s, i) => i === idx ? { ...s, caption } : s))
@@ -748,25 +708,23 @@ export default function ApplicationForm({
     }
   }
 
-  /** The hint under a field: the server's words first, then ours once the field was left. */
-  const hintOf = (key: string): string | null => {
+  const issueText = (i: Issue) => (i.code.startsWith('phone') ? tap('phoneDigits') + (i.code === 'phonePrefix' ? ' ' + tgd('phonePrefix') : '') : tgd(i.code, i.values))
+
+  /** The red error under a field: the server's words first, then ours once the field was left (or a step was checked). */
+  const errorOf = (key: string): string | null => {
     if (errors[key]) return errors[key]
     if (!touched[key]) return null
     const i = issueOf(key)
-    return i ? tgd(i.code, i.values) : null
+    return i && i.blocking ? issueText(i) : null
+  }
+  /** Advice that does not stop anything (a short description): a calm note, not an error. */
+  const noteOf = (key: string): string | null => {
+    if (errors[key] || !touched[key]) return null
+    const i = issueOf(key)
+    return i && !i.blocking ? issueText(i) : null
   }
 
-  /** Green check: left once, filled in, nothing left to say. */
-  const okOf = (key: string, filled: boolean) => !!touched[key] && filled && !errors[key] && !issueOf(key)
-
-  /** "On utilisera : https://instagram.com/… ✓" under a valid link. */
-  const linkSuccess = (k: keyof typeof LINK_KIND) => {
-    if (!touched[k] || errors[k]) return null
-    const { issue, value } = linkCheck(k)
-    return !issue && value ? tgd('willUse', { value }) : null
-  }
-
-  const PICKUP_ORDER: (keyof PickupErrors)[] = ['adresse_complete', 'zone', 'pin', 'contact_name', 'phone', 'code_postal', 'indications']
+  const PICKUP_ORDER: (keyof PickupErrors)[] = ['zone', 'adresse_complete', 'pin', 'code_postal', 'contact_name', 'phone', 'indications']
 
   /** Fields that stop a step, in screen order. */
   const blockingFields = (s: 1 | 2 | 3): string[] => {
@@ -803,7 +761,7 @@ export default function ApplicationForm({
       const el = document.getElementById(GUIDE_DOM[target] ?? target)
       if (!el) return
       el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true })
+      if (el instanceof HTMLElement) el.focus({ preventScroll: true })
       el.classList.remove('ct-flash')
       void el.offsetWidth   // restart the animation
       el.classList.add('ct-flash')
@@ -837,6 +795,31 @@ export default function ApplicationForm({
   }
   const prev = () => setStep(s => (s > 1 ? (s - 1) as 1|2|3 : s))
 
+  // New step → back to the top of the form (not on the first render)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const firstStep = useRef(true)
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return }
+    const el = cardRef.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top
+    if (top < 0 || top > window.innerHeight * 0.5) {
+      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+    }
+  }, [step])
+
+  /** "Recommencer": forget the restored answers and the saved draft. */
+  const startOver = () => {
+    clearApplicationDraft()
+    setForm({ full_name: getUser()?.name ?? '', phone_number: '', business_name: '', facebook_url: '', instagram_url: '', website_url: '', business_description: '' })
+    setPickup(emptyPickupAddress())
+    setPickupErrors({})
+    setSelectedCategories([]); setSelectedSubcats([]); pendingSubcats.current = null
+    setProfilePic(null); setProfilePicPreview(null); setProfilePicExisting(null)
+    setSamples([]); setErrors({}); setTouched({}); setProblem(null); setPhotoNotes({})
+    setStep(1); setRestored(false)
+  }
+
   // ── Submit ────────────────────────────────────────────────────────────
 
   const handleSubmit = async () => {
@@ -847,7 +830,7 @@ export default function ApplicationForm({
     }
     // Guest: keep the draft, ask for an account; the application is sent once signed in.
     if (guest) {
-      saveDraft()
+      saveDraft(true)
       awaitingAuth.current = true
       onRequireAuth?.('register')
       return
@@ -865,7 +848,6 @@ export default function ApplicationForm({
         facebook_url:         linkCheck('facebook_url').value,
         instagram_url:        linkCheck('instagram_url').value,
         website_url:          linkCheck('website_url').value,
-        pricing_range:        form.pricing_range,
         business_description: form.business_description.trim(),
       }
       Object.entries(values).forEach(([k, v]) => { if (v) fd.append(k, v) })
@@ -960,47 +942,61 @@ export default function ApplicationForm({
 
   const availableSubcats: ApiSubcategory[] = selectedCategories.flatMap(cat => subcategoriesMap[cat] ?? [])
 
-  // ─── FIX: showForm only when existingApp is genuinely null (no real application)
-  // OR when user explicitly clicked Edit.
-  // existingApp being null means: loaded and confirmed no application exists.
+  // Only when existingApp is genuinely null (no real application) or the seller clicked Edit.
   const showForm = formVisible
   const needsReattach = restored && (!(profilePic || profilePicExisting) || samples.length === 0)
+  const maxCats = selectedCategories.length >= LIMITS.categories
+  const helpHref = `${WHATSAPP_URL}?text=${encodeURIComponent(tap('helpMessage'))}`
+  const stepName = tap(`stepNames.${step}`)
+
+  /** id + a11y attributes of a text field: its helper line and its error are linked. */
+  const fp = (key: string, opts: { help?: boolean } = { help: true }) => {
+    const bad = !!errorOf(key)
+    const ids = [bad ? `${key}-err` : null, opts.help !== false ? `${key}-help` : null].filter(Boolean).join(' ')
+    return {
+      id: key,
+      className: 'ap-input' + (bad ? ' is-invalid' : ''),
+      'aria-invalid': bad || undefined,
+      'aria-describedby': ids || undefined,
+    }
+  }
+
+  const profileSrc = profilePicPreview
+  const profileErr = errorOf('profile_picture')
+  const samplesErr = errorOf('sample_images')
 
   return (
         <>
           {(resolvingAuth || resuming) && (
-            <div role="status" aria-live="polite" style={{ position:'fixed', inset:0, zIndex:9998, background:'rgba(255,255,255,0.82)', backdropFilter:'blur(3px)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:14, padding:24, textAlign:'center' }}>
+            <div role="status" aria-live="polite" style={{ position:'fixed', inset:0, zIndex:9998, background:'rgba(255,255,255,0.88)', backdropFilter:'blur(3px)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:14, padding:24, textAlign:'center' }}>
               <BrandLoader variant="section" />
-              <p style={{ margin:0, fontWeight:800, fontSize:'1rem', color:'#111' }}>{resuming ? tg('sendingTitle') : tg('checkingTitle')}</p>
-              <p style={{ margin:0, fontSize:'0.85rem', color:'#6b7280', maxWidth:360 }}>{tg('sendingBody')}</p>
+              <p style={{ margin:0, fontWeight:800, fontSize:'1.125rem', color:'#111' }}>{resuming ? tg('sendingTitle') : tg('checkingTitle')}</p>
+              <p style={{ margin:0, fontSize:'1rem', color:'#374151', maxWidth:360 }}>{tg('sendingBody')}</p>
             </div>
           )}
 
           {!appLoading && loadFailed && (
-            <div role="alert" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:12, background:'#fff7ed', border:'1.5px solid #fed7aa', borderRadius:16, padding:'16px 20px' }}>
-              <span style={{ display:'flex', alignItems:'center', gap:8, fontSize:'0.85rem', fontWeight:600, color:'#9a3412' }}>
-                <AlertCircle size={16} aria-hidden="true" />{t('loadFailed')}
-              </span>
-              <button type="button" onClick={loadExistingApplication} style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'9px 16px', borderRadius:999, border:'none', background:'#db142e', color:'#fff', fontSize:'0.8rem', fontWeight:800, cursor:'pointer' }}>
-                <RefreshCw size={13} aria-hidden="true" />{t('retry')}
+            <div role="alert" className="ap-banner ap-banner--warn">
+              <span className="ap-banner__row"><AlertCircle size={18} aria-hidden="true" />{t('loadFailed')}</span>
+              <button type="button" className="ap-btn ap-btn--primary" onClick={loadExistingApplication}>
+                <RefreshCw size={16} aria-hidden="true" />{t('retry')}
               </button>
             </div>
           )}
 
           {appLoading && (
-            <div style={{ textAlign:'center', padding:'20px', color:'#9ca3af', fontSize:'0.85rem', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+            <div style={{ textAlign:'center', padding:'20px', color:'#374151', fontSize:'1rem', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
               <BrandLoader variant="inline" size={16} />
               {t('loadingApplication')}
             </div>
           )}
 
-          {/* ─── FIX: only show banner when existingApp has a real numeric id ─── */}
           {!appLoading && existingApp && typeof existingApp.id === 'number' && !isEditing && (
             <ApplicationStatusBanner
               app={existingApp}
               onEdit={() => {
                 setIsEditing(true)
-                // Edits saved before a reload come back (restoreDraft scrolls to the form)
+                // Edits saved before a reload come back
                 const restoredEdits = editDraftFor.current != null && restoreDraft(editDraftFor.current)
                 editDraftFor.current = null
                 if (!restoredEdits) setTimeout(scrollToForm, 100)
@@ -1009,200 +1005,135 @@ export default function ApplicationForm({
           )}
 
           {!appLoading && showForm && (
-            <div className="form-section">
-              {/* Guest: account needed to send (not blocking) / restored draft: re-attach files */}
-              {(guest || needsReattach) && (
-                <div style={{ padding:'16px 28px 0', display:'flex', flexDirection:'column', gap:10 }}>
-                  {guest && (
-                    <div style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'8px 12px', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:12, padding:'10px 14px' }}>
-                      <UserPlus size={16} color="#198f41" aria-hidden="true" style={{ flexShrink:0 }} />
-                      <span style={{ flex:'1 1 220px', fontSize:'0.8rem', color:'#166534', lineHeight:1.5 }}>{tg('notice')}</span>
-                      <button type="button" onClick={() => { saveDraft(); awaitingAuth.current = false; onRequireAuth?.('login') }}
-                        style={{ background:'none', border:'none', padding:0, fontSize:'0.78rem', fontWeight:800, color:'#198f41', textDecoration:'underline', cursor:'pointer', fontFamily:'inherit' }}>
-                        {tg('loginLink')}
-                      </button>
-                    </div>
-                  )}
-                  {needsReattach && (
-                    <div role="status" style={{ display:'flex', alignItems:'flex-start', gap:10, background:'#fffbeb', border:'1px solid #fde68a', borderRadius:12, padding:'10px 14px' }}>
-                      <Paperclip size={16} color="#b45309" aria-hidden="true" style={{ flexShrink:0, marginTop:2 }} />
-                      <span style={{ fontSize:'0.8rem', color:'#92400e', lineHeight:1.5 }}>{tg('reattach')}</span>
-                    </div>
-                  )}
+            <div className="ap-card" ref={cardRef}>
+              {restored && (
+                <div role="status" className="ap-banner ap-banner--ok">
+                  <span>{tap('restored')}{needsReattach ? ` ${tap('restoredFiles')}` : ''}</span>
+                  <span className="ap-banner__row">
+                    <button type="button" className="ap-link" onClick={startOver}>{tap('startOver')}</button>
+                  </span>
                 </div>
               )}
 
-              {/* Step indicator */}
-              <div style={{ padding:'24px 28px', borderBottom:'1px solid #f0f0f0' }}>
-                <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                  {([1,2,3] as const).map(s => (
-                    <div key={s} style={{ display:'flex', alignItems:'center', gap:10 }}>
-                      <div className="step-dot" style={{ background:step===s ? '#db142e' : step>s ? '#198f41' : '#f0f0f0', color:step>=s ? 'white' : '#999', boxShadow:step===s ? '0 4px 14px rgba(219,20,46,0.35)' : 'none' }}>
-                        {step > s ? '✓' : s}
-                      </div>
-                      {s < 3 && <div style={{ height:2, width:36, background:step>s ? '#198f41' : '#e5e7eb', borderRadius:1, transition:'background 0.3s' }} />}
-                    </div>
+              {guest && (
+                <p className="ap-login-hint">
+                  <button type="button" className="ap-link" onClick={() => { saveDraft(true); awaitingAuth.current = false; onRequireAuth?.('login') }}>
+                    {tg('loginLink')}
+                  </button>
+                </p>
+              )}
+
+              {/* Stepper */}
+              <div className="ap-stepper">
+                <p className="ap-stepper__label" aria-live="polite">{tap('stepLabel', { n: step, name: stepName })}</p>
+                <div className="ap-stepper__bars" aria-hidden="true">
+                  {([1, 2, 3] as const).map(s => (
+                    <span key={s} className={`ap-stepper__bar${step > s ? ' is-done' : step === s ? ' is-current' : ''}`} />
                   ))}
-                  <span style={{ marginInlineStart:8, fontSize:'0.78rem', color:'#999', fontWeight:600 }}>
-                    {step===1 ? t('steps.business') : step===2 ? t('steps.location') : t('steps.media')}
-                  </span>
                 </div>
               </div>
 
-              <div style={{ padding:'28px', display:'flex', flexDirection:'column', gap:18 }}>
-
-                {/* Completeness bar */}
-                <div style={{ background:'#f8f8f6', borderRadius:12, padding:'14px 16px', border:'1px solid #e5e7eb' }}>
-                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-                    <span style={{ fontSize:'0.78rem', fontWeight:700, color:'#374151' }}>{t('completeness')}</span>
-                    <span style={{ fontSize:'0.78rem', fontWeight:800, color:completenessColor }}>{completenessScore}%</span>
-                  </div>
-                  <div style={{ height:6, background:'#e5e7eb', borderRadius:999, overflow:'hidden' }}>
-                    <div style={{ height:'100%', borderRadius:999, width:`${completenessScore}%`, background:completenessColor, transition:'width 0.4s ease, background 0.3s' }} />
-                  </div>
-                  <p style={{ fontSize:'0.72rem', color:'#9ca3af', marginTop:6, marginBottom:0 }}>💡 {completenessHint}</p>
-                </div>
+              <div className="ap-form">
 
                 {/* ══ STEP 1 ══ */}
                 {step === 1 && (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Field label={t('fields.fullName')} id="full_name" hint={hintOf('full_name')} ok={okOf('full_name', !!form.full_name.trim())}>
-                        <div style={{ position:'relative' }}>
-                          <input id="full_name" type="text" autoComplete="name" maxLength={LIMITS.name} placeholder={t('fields.fullNamePlaceholder')} value={form.full_name} onChange={handleChange('full_name')} onBlur={handleBlur('full_name')} aria-invalid={!!hintOf('full_name')} className={inputCls(hintOf('full_name')) + (namePrefilled ? ' pe-12' : '')} />
-                          {namePrefilled && (
-                            <div style={{ position:'absolute', insetInlineEnd:10, top:'50%', transform:'translateY(-50%)' }}>
-                              <div style={{ display:'flex', alignItems:'center', gap:3, background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:99, padding:'2px 7px' }}>
-                                <User size={9} color="#16a34a" />
-                                <span style={{ fontSize:9, fontWeight:800, color:'#16a34a' }}>{t('auto')}</span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </Field>
-                      <Field label={t('fields.phone')} id="phone_number" hint={hintOf('phone_number')} ok={okOf('phone_number', !!form.phone_number.trim())}
-                        success={okOf('phone_number', !!form.phone_number.trim()) ? tgd('willUse', { value: formatPhone(normalizePhone(form.phone_number)) }) : null}>
-                        <input id="phone_number" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" placeholder="22 123 456" value={form.phone_number} onChange={handleChange('phone_number')} onBlur={handleBlur('phone_number')} aria-invalid={!!hintOf('phone_number')} className={inputCls(hintOf('phone_number'))} />
-                      </Field>
+                    <div className="ap-field">
+                      <FieldLabel htmlFor="full_name" required>{t('fields.fullName')}</FieldLabel>
+                      <p id="full_name-help" className="ap-help">{tap('fullNameHelp')}</p>
+                      <input {...fp('full_name')} type="text" autoComplete="name" maxLength={LIMITS.name} placeholder={tap('fullNamePlaceholder')}
+                        value={form.full_name} onChange={handleChange('full_name')} onBlur={handleBlur('full_name')} />
+                      <FieldError id="full_name-err" msg={errorOf('full_name')} />
                     </div>
 
-                    <Field label={t('fields.businessName')} id="business_name" hint={hintOf('business_name')} ok={okOf('business_name', !!form.business_name.trim())}>
-                      <input id="business_name" type="text" autoComplete="organization" maxLength={LIMITS.name} placeholder={t('fields.businessNamePlaceholder')} value={form.business_name} onChange={handleChange('business_name')} onBlur={handleBlur('business_name')} aria-invalid={!!hintOf('business_name')} className={inputCls(hintOf('business_name'))} />
-                    </Field>
+                    <div className="ap-field">
+                      <FieldLabel htmlFor="phone_number" required>{t('fields.phone')}</FieldLabel>
+                      <p id="phone_number-help" className="ap-help">{tap('phoneHelp')}</p>
+                      <PhoneInput id="phone_number" value={form.phone_number} onChange={handlePhone}
+                        onBlur={() => setTouched(p => ({ ...p, phone_number: true }))}
+                        placeholder={tap('phonePlaceholder')} invalid={!!errorOf('phone_number')}
+                        describedBy={[errorOf('phone_number') ? 'phone_number-err' : '', 'phone_number-help'].filter(Boolean).join(' ')} />
+                      <FieldError id="phone_number-err" msg={errorOf('phone_number')} />
+                    </div>
 
-                    {/* Categories + Subcategories */}
-                    <div className="flex flex-col gap-1.5" id="business_category" style={{ borderRadius:12 }}>
-                      <label className="text-sm font-semibold text-gray-700">
-                        {t('fields.categories')}
-                        <span style={{ fontSize:'0.72rem', fontWeight:400, color:'#9ca3af', marginInlineStart:6 }}>{t('fields.categoriesHint')}</span>
-                      </label>
+                    <div className="ap-field">
+                      <FieldLabel htmlFor="business_name" required>{t('fields.businessName')}</FieldLabel>
+                      <p id="business_name-help" className="ap-help">{tap('businessNameHelp')}</p>
+                      <input {...fp('business_name')} type="text" autoComplete="organization" maxLength={LIMITS.name} placeholder={tap('businessNamePlaceholder')}
+                        value={form.business_name} onChange={handleChange('business_name')} onBlur={handleBlur('business_name')} />
+                      <FieldError id="business_name-err" msg={errorOf('business_name')} />
+                    </div>
+
+                    {/* Categories: every one visible as a big chip, no inner scroll */}
+                    <div className="ap-field" id="business_category" tabIndex={-1} role="group" aria-labelledby="business_category-label">
+                      <span id="business_category-label" className="ap-label">{tap('categoriesLabel')}<span className="ap-req">{tap('required')}</span></span>
+                      <p className="ap-help">{tap('categoriesHelp')}</p>
                       {categoriesLoading ? (
-                        <BrandLoader variant="section" size="sm" label={t('loadingCategories')} />
+                        <div className="ap-chips" aria-busy="true" aria-label={t('loadingCategories')}>
+                          {Array.from({ length: 8 }, (_, i) => <span key={i} className="ap-skel" />)}
+                        </div>
+                      ) : categoriesFailed ? (
+                        <div className="ap-banner ap-banner--warn">
+                          <span>{tap('categoriesFailed')}</span>
+                          <button type="button" className="ap-btn ap-btn--ghost" onClick={loadCategories}><RefreshCw size={18} aria-hidden="true" />{t('retry')}</button>
+                        </div>
                       ) : (
-                        <div style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:8, maxHeight:240, overflowY:'auto', padding:4 }}>
-                          {(apiCategories.length > 0 ? apiCategories.map(c => c.name) : FALLBACK_CATEGORIES).map(catName => {
-                            const isSelected = selectedCategories.includes(catName)
+                        <div className="ap-chips">
+                          {apiCategories.map(cat => {
+                            const isSelected = selectedCategories.includes(cat.name)
                             return (
-                              <button key={catName} type="button" onClick={() => toggleCategory(catName)} aria-pressed={isSelected}
-                                style={{ padding:'8px 12px', borderRadius:10, textAlign:'start', fontSize:'0.78rem', fontWeight:isSelected ? 700 : 500, cursor:'pointer', border:isSelected ? '2px solid #db142e' : '1.5px solid #e5e7eb', background:isSelected ? '#fef2f2' : 'white', color:isSelected ? '#db142e' : '#374151', transition:'all 0.15s ease', display:'flex', alignItems:'center', gap:6 }}>
-                                {isSelected && (
-                                  <span style={{ width:14, height:14, borderRadius:'50%', background:'#db142e', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                                    <Check size={9} color="white" />
-                                  </span>
-                                )}
-                                {catLabel(catName)}
+                              <button key={cat.id} type="button" className="ap-chip" onClick={() => toggleCategory(cat.name)}
+                                aria-pressed={isSelected} disabled={!isSelected && maxCats}>
+                                <span className="ap-chip__icon" aria-hidden="true">{cat.icon || '📦'}</span>
+                                <span className="ap-chip__label">{cat.label}</span>
+                                <span className="ap-chip__tick" aria-hidden="true">✓</span>
                               </button>
                             )
                           })}
                         </div>
                       )}
-                      {selectedCategories.length > 0 && (
-                        <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:4 }}>
-                          {selectedCategories.map(c => (
-                            <span key={c} style={{ display:'inline-flex', alignItems:'center', gap:4, background:'#fef2f2', color:'#db142e', border:'1px solid #fecaca', borderRadius:999, padding:'2px 10px', fontSize:'0.72rem', fontWeight:700 }}>
-                              {catLabel(c)}
-                              <button type="button" onClick={() => toggleCategory(c)} aria-label={t('removeCategory', { name: catLabel(c) })} style={{ background:'none', border:'none', cursor:'pointer', color:'#db142e', padding:0, lineHeight:1, display:'flex' }}>
-                                <X size={10} />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <GuideLine hint={hintOf('business_category')} />
+                      <p className={`ap-counter${selectedCategories.length ? ' is-ok' : ''}`} aria-live="polite">
+                        {tap('categoriesCount', { n: selectedCategories.length, max: LIMITS.categories })}
+                      </p>
+                      {maxCats && <p className="ap-note" role="status">{tap('categoriesFull')}</p>}
+                      <FieldError id="business_category-err" msg={errorOf('business_category')} />
 
-                      {selectedCategories.length > 0 && (
-                        <div style={{ marginTop:12, background:'#f8f8f6', borderRadius:12, padding:'14px', border:'1px solid #e5e7eb' }}>
-                          <p style={{ fontSize:'0.78rem', fontWeight:700, color:'#374151', marginBottom:10 }}>
-                            {t('fields.subcategories')}
-                            <span style={{ fontSize:'0.72rem', fontWeight:400, color:'#9ca3af', marginInlineStart:6 }}>{t('fields.subcategoriesHint')}</span>
-                          </p>
+                      {selectedCategories.length > 0 && (subcategoriesLoading || availableSubcats.length > 0) && (
+                        <div className="ap-subs">
+                          <div>
+                            <span className="ap-label">{t('fields.subcategories')}<span className="ap-opt">({tap('optional')})</span></span>
+                            <p className="ap-help">{tap('subcategoriesHelp')}</p>
+                          </div>
                           {subcategoriesLoading && (
-                            <div style={{ fontSize:'0.75rem', color:'#9ca3af', display:'flex', alignItems:'center', gap:6 }}>
-                              <BrandLoader variant="inline" size={12} />{t('loadingSubcategories')}
-                            </div>
+                            <p className="ap-help" style={{ display:'flex', alignItems:'center', gap:8 }}>
+                              <BrandLoader variant="inline" size={14} />{t('loadingSubcategories')}
+                            </p>
                           )}
-                          {!subcategoriesLoading && availableSubcats.length === 0 && (
-                            <p style={{ fontSize:'0.75rem', color:'#9ca3af', margin:0 }}>{t('noSubcategories')}</p>
-                          )}
-                          {!subcategoriesLoading && availableSubcats.length > 0 && (
-                            <>
-                              {selectedCategories.map(catName => {
-                                const subs = subcategoriesMap[catName] ?? []
-                                if (subs.length === 0) return null
-                                return (
-                                  <div key={catName} style={{ marginBottom:12 }}>
-                                    <p style={{ fontSize:'0.68rem', fontWeight:800, color:'#db142e', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:8 }}>{catLabel(catName)}</p>
-                                    <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-                                      {subs.map(sub => {
-                                        const isSelected = selectedSubcats.includes(sub.name)
-                                        return (
-                                          <button key={sub.id} type="button" onClick={() => toggleSubcat(sub.name)} aria-pressed={isSelected}
-                                            className={`subcat-chip${isSelected ? ' selected' : ''}`}>
-                                            {isSelected && <Check size={10} style={{ display:'inline', marginInlineEnd:3 }} />}
-                                            {sub.label ?? sub.name}
-                                          </button>
-                                        )
-                                      })}
-                                    </div>
-                                  </div>
-                                )
-                              })}
-                              {selectedSubcats.length > 0 && (
-                                <p style={{ fontSize:'0.72rem', color:'#198f41', marginTop:6, fontWeight:600 }}>
-                                  ✓ {t('subcategoriesSelected', { count: selectedSubcats.length })}
-                                </p>
-                              )}
-                            </>
+                          {!subcategoriesLoading && selectedCategories.map(catName => {
+                            const subs = subcategoriesMap[catName] ?? []
+                            if (subs.length === 0) return null
+                            return (
+                              <div key={catName}>
+                                <p className="ap-subs__title">{catLabel(catName)}</p>
+                                <div className="ap-subs__chips">
+                                  {subs.map(sub => {
+                                    const isSelected = selectedSubcats.includes(sub.name)
+                                    return (
+                                      <button key={sub.id} type="button" className="ap-chip ap-chip--sub" onClick={() => toggleSubcat(sub.name)} aria-pressed={isSelected}>
+                                        <span className="ap-chip__label">{sub.label ?? sub.name}</span>
+                                        <span className="ap-chip__tick" aria-hidden="true">✓</span>
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )
+                          })}
+                          {!subcategoriesLoading && selectedSubcats.length > 0 && (
+                            <p className="ap-counter is-ok">✓ {t('subcategoriesSelected', { count: selectedSubcats.length })}</p>
                           )}
                         </div>
                       )}
-                    </div>
-
-                    {/* Pricing range */}
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-semibold text-gray-700">
-                        {t('fields.pricing')}
-                        <span style={{ fontSize:'0.72rem', fontWeight:400, color:'#9ca3af', marginInlineStart:6 }}>({tc('optional')})</span>
-                      </label>
-                      <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:8 }}>
-                        {([
-                          { value:'budget', label:t('pricing.budget'),  desc:t('pricing.budgetDesc'),  emoji:'💚' },
-                          { value:'mid',    label:t('pricing.mid'),     desc:t('pricing.midDesc'),     emoji:'💛' },
-                          { value:'premium',label:t('pricing.premium'), desc:t('pricing.premiumDesc'), emoji:'🖤' },
-                        ] as const).map(opt => {
-                          const isSelected = form.pricing_range === opt.value
-                          return (
-                            <button key={opt.value} type="button"
-                              onClick={() => setForm(prev => ({ ...prev, pricing_range: prev.pricing_range === opt.value ? '' : opt.value }))}
-                              aria-pressed={isSelected}
-                              style={{ padding:'12px 10px', borderRadius:12, textAlign:'center', border:isSelected ? '2px solid #db142e' : '1.5px solid #e5e7eb', background:isSelected ? '#fef2f2' : 'white', cursor:'pointer', transition:'all 0.15s ease' }}>
-                              <div style={{ fontSize:'1.2rem', marginBottom:4 }}>{opt.emoji}</div>
-                              <div style={{ fontSize:'0.78rem', fontWeight:700, color:isSelected ? '#db142e' : '#374151' }}>{opt.label}</div>
-                              <div style={{ fontSize:'0.68rem', color:'#9ca3af', marginTop:2 }}>{opt.desc}</div>
-                            </button>
-                          )
-                        })}
-                      </div>
                     </div>
                   </>
                 )}
@@ -1210,174 +1141,152 @@ export default function ApplicationForm({
                 {/* ══ STEP 2 ══ */}
                 {step === 2 && (
                   <>
-                    <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:12, padding:'12px 16px' }}>
-                      <p style={{ fontSize:'0.78rem', color:'#dc2626', fontWeight:600, margin:0 }}>{t('locationNote')}</p>
-                    </div>
-                    {/* Pickup address: Intigo's "Nouvelle adresse" fields (zone + map pin required) */}
-                    <p style={{ fontSize:'0.78rem', color:'#6b7280', margin:0 }}>{tpa('subtitle')}</p>
-                    <PickupAddressFields value={pickup} onChange={changePickup} errors={pickupErrors} disabled={loading} idPrefix="apply-pk" tone="guide" />
+                    <p className="ap-banner ap-banner--info" style={{ margin: 0 }}>{tpe('contactNote')}</p>
+                    <PickupAddressFields value={pickup} onChange={changePickup} errors={pickupErrors} disabled={loading} idPrefix="apply-pk" tone="easy" />
                   </>
                 )}
 
                 {/* ══ STEP 3 ══ */}
                 {step === 3 && (
                   <>
-                    {/* Profile picture */}
-                    <div id="profile_picture" style={{ borderRadius:12 }}>
-                      <label style={{ fontSize:'0.85rem', fontWeight:700, color:'#374151', display:'block', marginBottom:8 }}>
-                        {t('fields.picture')} <span style={{ color:'#db142e' }}>*</span>
-                        <span style={{ color:'#9ca3af', fontWeight:400, fontSize:'0.78rem', marginInlineStart:4 }}>({tc('required')})</span>
-                      </label>
-                      <div style={{ display:'flex', alignItems:'center', gap:16 }}>
-                        <div onClick={() => profileRef.current?.click()} role="button" tabIndex={0} aria-label={t('uploadPhoto')}
-                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); profileRef.current?.click() } }}
-                          style={{ width:72, height:72, borderRadius:16, border:hintOf('profile_picture') ? '2px dashed #f59e0b' : '2px dashed #e5e7eb', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', overflow:'hidden', background:hintOf('profile_picture') ? '#fffbeb' : '#fafafa', flexShrink:0 }}>
-                          {profilePicPreview
-                            ? <img src={profilePicPreview} alt={t('fields.picture')} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
-                            : <Upload size={20} color={hintOf('profile_picture') ? '#f59e0b' : '#d1d5db'} />}
-                        </div>
-                        <div>
-                          <button type="button" onClick={() => profileRef.current?.click()} style={{ color:'#db142e', fontWeight:700, fontSize:'0.85rem', background:'none', border:'none', cursor:'pointer' }}>
-                            {profilePicPreview ? t('changePhoto') : t('uploadPhoto')}
-                          </button>
-                          <p style={{ fontSize:'0.72rem', color:'#9ca3af', margin:'2px 0 0' }}>{t('photoHint')}</p>
-                          {profilePicExisting && !profilePic && (
-                            <p style={{ fontSize:'0.68rem', color:'#198f41', margin:'3px 0 0', fontWeight:600 }}>{t('photoLoaded')}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div style={{ marginTop:8 }}>
-                        <PhotoGuide busy={photosBusy > 0 && !profilePic && !profilePicExisting} note={photoNotes.profile_picture} hint={hintOf('profile_picture')} />
-                      </div>
-                      <input ref={profileRef} type="file" accept="image/*,.heic,.heif" style={{ display:'none' }} onChange={handleProfilePic} />
-                    </div>
-
-                    {/* Product samples */}
-                    <div id="sample_images" style={{ borderRadius:12 }}>
-                      <label style={{ fontSize:'0.85rem', fontWeight:700, color:'#374151', display:'block', marginBottom:4 }}>
-                        {t('fields.samples')} <span style={{ color:'#db142e' }}>*</span>
-                        <span style={{ color:'#9ca3af', fontWeight:400, fontSize:'0.78rem', marginInlineStart:4 }}>{t('fields.samplesHint')}</span>
-                      </label>
-                      <p style={{ fontSize:'0.72rem', color:'#9ca3af', marginBottom:12, marginTop:0 }}>
-                        {t('samplesIntro')}
-                      </p>
-                      {samples.length > 0 && (
-                        <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:12 }}>
-                          {samples.map((s, i) => (
-                            <div key={i} style={{ display:'flex', alignItems:'center', gap:10, background:'#fafafa', border:s.isExisting ? '1.5px solid #bbf7d0' : '1.5px solid #e5e7eb', borderRadius:12, padding:10 }}>
-                              <div style={{ width:60, height:60, flexShrink:0, borderRadius:8, overflow:'hidden', border:'1px solid #e5e7eb' }}>
-                                <img src={s.preview} alt={t('captionFor', { n: i + 1 })} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
-                              </div>
-                              <div style={{ flex:1, minWidth:0 }}>
-                                {s.isExisting && <p style={{ fontSize:'0.65rem', color:'#198f41', fontWeight:700, margin:'0 0 3px' }}>{t('existing')}</p>}
-                                <input type="text" placeholder={t('captionFor', { n: i + 1 })} aria-label={t('captionFor', { n: i + 1 })} value={s.caption} onChange={e => updateCaption(i, e.target.value)} maxLength={LIMITS.caption}
-                                  style={{ flex:1, fontSize:'0.78rem', padding:'8px 12px', borderRadius:8, border:'1px solid #e5e7eb', outline:'none', background:'white', color:'#374151', width:'100%' }} />
-                              </div>
-                              <button type="button" onClick={() => removeSample(i)} aria-label={t('removeImage')}
-                                style={{ width:28, height:28, borderRadius:8, border:'1px solid #fecaca', background:'#fef2f2', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', flexShrink:0 }}>
-                                <X size={12} color="#dc2626" />
+                    {/* Profile photo / logo */}
+                    <div className="ap-field" id="profile_picture" tabIndex={-1} role="group" aria-labelledby="profile_picture-label">
+                      <span id="profile_picture-label" className="ap-label">{tap('profileTitle')}<span className="ap-req">{tap('required')}</span></span>
+                      <p className="ap-help">{tap('profileHelp')}</p>
+                      <div className={`ap-upload${profileErr ? ' is-invalid' : ''}`}>
+                        {profileSrc ? (
+                          <div className="ap-profile">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img className="ap-profile__img" src={profileSrc} alt={tap('profileTitle')} />
+                            <div className="ap-profile__btns">
+                              <button type="button" className="ap-btn ap-btn--ghost" onClick={() => profileRef.current?.click()}>
+                                <Camera size={20} aria-hidden="true" />{tap('changePhoto')}
+                              </button>
+                              <button type="button" className="ap-btn ap-btn--danger" onClick={removeProfile}>
+                                <Trash2 size={20} aria-hidden="true" />{tap('removePhoto')}
                               </button>
                             </div>
-                          ))}
-                        </div>
-                      )}
-                      {samples.length < 5 && (
-                        <div onClick={() => samplesRef.current?.click()} role="button" tabIndex={0}
-                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); samplesRef.current?.click() } }}
-                          style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 14px', border:hintOf('sample_images') ? '2px dashed #f59e0b' : '2px dashed #e5e7eb', borderRadius:12, cursor:'pointer', background:hintOf('sample_images') ? '#fffbeb' : '#fafafa' }}>
-                          <Upload size={16} color={hintOf('sample_images') ? '#f59e0b' : '#d1d5db'} />
-                          <span style={{ fontSize:'0.78rem', color:hintOf('sample_images') ? '#92400e' : '#9ca3af' }}>
-                            {samples.length === 0 ? t('uploadSamples') : t('addMore', { count: 5 - samples.length })}
-                          </span>
-                        </div>
-                      )}
-                      <div style={{ marginTop:8 }}>
-                        <PhotoGuide busy={photosBusy > 0} note={photoNotes.sample_images} hint={hintOf('sample_images')} />
+                          </div>
+                        ) : (
+                          <button type="button" className="ap-btn ap-btn--soft" onClick={() => profileRef.current?.click()} aria-describedby={profileErr ? 'profile_picture-err' : undefined}>
+                            <Camera size={22} aria-hidden="true" />{tap('addPhoto')}
+                          </button>
+                        )}
+                        <PhotoGuide busy={photosBusy > 0 && !profilePic && !profilePicExisting} note={photoNotes.profile_picture} hint={null} />
                       </div>
-                      {samples.length >= 2 && (
-                        <p style={{ fontSize:'0.72rem', color:'#198f41', marginTop:6, fontWeight:600 }}>{t('samplesBonus')}</p>
-                      )}
-                      <input ref={samplesRef} type="file" accept="image/*,.heic,.heif" multiple style={{ display:'none' }} onChange={handleSamples} />
+                      {profileErr && <p id="profile_picture-err" role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{profileErr}</span></p>}
+                      <input ref={profileRef} className="ap-hidden-input" tabIndex={-1} aria-hidden="true" type="file" accept="image/*,.heic,.heif" onChange={handleProfilePic} />
                     </div>
 
-                    {/* Description — optional, moved to step 3 */}
-                    <Field label={t('fields.description')} id="business_description" optional
-                      hint={hintOf('business_description')} ok={okOf('business_description', !!form.business_description.trim())}>
-                      <textarea id="business_description" rows={4}
-                        placeholder={t('fields.descriptionPlaceholder')}
-                        value={form.business_description}
-                        onChange={handleChange('business_description')}
-                        onBlur={handleBlur('business_description')}
-                        className={inputCls(errors.business_description || issueOf('business_description')?.blocking ? hintOf('business_description') : null) + ' resize-none'}
-                      />
-                      <span style={{ fontSize:'0.72rem', color:form.business_description.length >= 50 ? '#198f41' : '#bbb', textAlign:'end' }}>
-                        {form.business_description.length} / 2000{form.business_description.length >= 50 && ' ✓'}
-                      </span>
-                    </Field>
-
-                    {/* Social media */}
-                    <div>
-                      <p style={{ fontSize:'0.85rem', fontWeight:700, color:'#374151', marginBottom:12 }}>
-                        {t('fields.social')} <span style={{ color:'#9ca3af', fontWeight:400 }}>({tc('optional')})</span>
-                      </p>
-                      <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                        {([
-                          ['facebook_url',  t('fields.facebook'),  tgd('placeholderFacebook')],
-                          ['instagram_url', t('fields.instagram'), tgd('placeholderInstagram')],
-                          ['website_url',   t('fields.website'),   tgd('placeholderWebsite')],
-                        ] as const).map(([k, label, placeholder]) => (
-                          <Field key={k} label={label} id={k} hint={hintOf(k)} ok={okOf(k, !!form[k].trim())} success={linkSuccess(k)}>
-                            {/* type="text": "@boutique" or "boutique.tn" must not be refused by the browser */}
-                            <input id={k} type="text" inputMode="url" dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                              maxLength={LIMITS.link} placeholder={placeholder} value={form[k]}
-                              onChange={handleChange(k)} onBlur={handleBlur(k)} aria-invalid={!!hintOf(k)} className={inputCls(hintOf(k))} />
-                          </Field>
-                        ))}
+                    {/* Product photos */}
+                    <div className="ap-field" id="sample_images" tabIndex={-1} role="group" aria-labelledby="sample_images-label">
+                      <span id="sample_images-label" className="ap-label">{tap('productsTitle')}<span className="ap-req">{tap('required')}</span></span>
+                      <p className="ap-help">{tap('productsHelp')}</p>
+                      <div className={`ap-upload${samplesErr ? ' is-invalid' : ''}`}>
+                        {samples.length < LIMITS.samples && (
+                          <button type="button" className="ap-btn ap-btn--soft" onClick={() => samplesRef.current?.click()} aria-describedby={samplesErr ? 'sample_images-err' : undefined}>
+                            <ImagePlus size={22} aria-hidden="true" />{samples.length === 0 ? tap('addProducts') : tap('addMoreProducts')}
+                          </button>
+                        )}
+                        <p className={`ap-counter${samples.length ? ' is-ok' : ''}`} aria-live="polite" style={{ textAlign: 'start' }}>
+                          {tap('photosCount', { n: samples.length, max: LIMITS.samples })}
+                        </p>
+                        {samples.length > 0 && (
+                          <div className="ap-photos">
+                            {samples.map((s, i) => (
+                              <div key={i} className={`ap-photo${s.isExisting ? ' is-existing' : ''}`}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img className="ap-photo__img" src={s.preview} alt={t('captionFor', { n: i + 1 })} />
+                                <input className="ap-input" type="text" value={s.caption} maxLength={LIMITS.caption}
+                                  placeholder={tap('captionPlaceholder')} aria-label={tap('captionLabel', { n: i + 1 })}
+                                  onChange={e => updateCaption(i, e.target.value)} />
+                                <button type="button" className="ap-btn ap-btn--danger" onClick={() => removeSample(i)} aria-label={`${tap('removeProduct')} (${i + 1})`}>
+                                  <Trash2 size={18} aria-hidden="true" />{tap('removePhoto')}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <PhotoGuide busy={photosBusy > 0} note={photoNotes.sample_images} hint={null} />
                       </div>
+                      {samplesErr && <p id="sample_images-err" role="alert" className="ap-err"><AlertCircle size={18} aria-hidden="true" /><span>{samplesErr}</span></p>}
+                      <input ref={samplesRef} className="ap-hidden-input" tabIndex={-1} aria-hidden="true" type="file" accept="image/*,.heic,.heif" multiple onChange={handleSamples} />
                     </div>
+
+                    {/* Description (optional) */}
+                    <div className="ap-field">
+                      <FieldLabel htmlFor="business_description" optional>{tap('description')}</FieldLabel>
+                      <p id="business_description-help" className="ap-help">{tap('descriptionHelp')}</p>
+                      <textarea id="business_description" rows={7}
+                        className={'ap-textarea' + (errorOf('business_description') ? ' is-invalid' : '')}
+                        placeholder={tap('descriptionPlaceholder')} value={form.business_description}
+                        onChange={handleChange('business_description')} onBlur={handleBlur('business_description')}
+                        aria-invalid={!!errorOf('business_description') || undefined}
+                        aria-describedby={[errorOf('business_description') ? 'business_description-err' : '', 'business_description-help'].filter(Boolean).join(' ')} />
+                      <p className="ap-counter">{form.business_description.length} / {LIMITS.description}</p>
+                      <FieldError id="business_description-err" msg={errorOf('business_description')} />
+                      {noteOf('business_description') && <p className="ap-note" role="status">💡 {noteOf('business_description')}</p>}
+                    </div>
+
+                    {/* Social links (all optional) */}
+                    <fieldset className="ap-fieldset ap-social">
+                      <legend className="ap-label" style={{ marginBottom: 4 }}>{tap('socialTitle')}</legend>
+                      <p className="ap-help" style={{ marginTop: -14 }}>{tap('socialHelp')}</p>
+                      {([
+                        ['facebook_url',  t('fields.facebook'),  tgd('placeholderFacebook')],
+                        ['instagram_url', t('fields.instagram'), tgd('placeholderInstagram')],
+                        ['website_url',   t('fields.website'),   tgd('placeholderWebsite')],
+                      ] as const).map(([k, label, placeholder]) => (
+                        <div key={k} className="ap-field">
+                          <FieldLabel htmlFor={k} optional>{label}</FieldLabel>
+                          <input {...fp(k, { help: false })} type="url" inputMode="url" dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                            maxLength={LIMITS.link} placeholder={placeholder} value={form[k]} onChange={handleChange(k)} onBlur={handleBlur(k)} />
+                          <FieldError id={`${k}-err`} msg={errorOf(k)} />
+                        </div>
+                      ))}
+                    </fieldset>
                   </>
                 )}
 
                 {problem && (
-                  <div role="status" aria-live="polite" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:10, background:'#fffbeb', border:'1px solid #fde68a', borderRadius:12, padding:'12px 16px' }}>
-                    <span aria-hidden="true" style={{ flexShrink:0 }}>💡</span>
-                    <p style={{ flex:'1 1 220px', fontSize:'0.8rem', color:'#92400e', margin:0, lineHeight:1.5 }}>
+                  <div role="alert" className="ap-banner ap-banner--warn">
+                    <span className="ap-banner__row"><span aria-hidden="true">💡</span>
                       {problem.kind === 'message' ? problem.message : tgd(`submit.${problem.kind}`)}
-                    </p>
+                    </span>
                     {problem.kind === 'server' && (
-                      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
-                        style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'8px 14px', borderRadius:999, background:'#198f41', color:'#fff', fontSize:'0.78rem', fontWeight:800, textDecoration:'none', flexShrink:0 }}>
-                        <MessageCircle size={14} aria-hidden="true" />{tgd('submit.whatsapp')}
+                      <a href={helpHref} target="_blank" rel="noopener noreferrer" className="ap-btn ap-btn--whatsapp">
+                        <MessageCircle size={20} aria-hidden="true" />{tgd('submit.whatsapp')}
                       </a>
                     )}
                   </div>
                 )}
-              </div>
 
-              {/* Footer */}
-              <div style={{ padding:'18px 28px', borderTop:'1px solid #f0f0f0', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                <span style={{ fontSize:'0.75rem', color:'#9ca3af' }}>{t('stepOf', { n: step, total: 3 })}</span>
-                <div style={{ display:'flex', gap:10 }}>
-                  {step > 1 && (
-                    <button type="button" onClick={prev} style={{ padding:'10px 20px', borderRadius:12, border:'1.5px solid #e5e7eb', fontSize:'0.82rem', fontWeight:700, color:'#555', background:'white', cursor:'pointer', fontFamily:'var(--ct-barlow),sans-serif' }}>
-                      {t('back')}
+                {guest && step === 3 && (
+                  <p className="ap-banner ap-banner--info" style={{ margin: 0 }}><span className="ap-banner__row"><UserPlus size={18} aria-hidden="true" />{tg('notice')}</span></p>
+                )}
+
+                {/* Navigation: big, full width, never floating over the form */}
+                <div className="ap-nav">
+                  {step < 3 ? (
+                    <button type="button" className="ap-btn ap-btn--primary" onClick={next}>{tap('next')}</button>
+                  ) : (
+                    <button type="button" className={`ap-btn ${existingId ? 'ap-btn--primary' : 'ap-btn--green'}`} onClick={handleSubmit} disabled={loading}>
+                      {loading
+                        ? <><BrandLoader variant="inline" size={18} />{tap('sending')}</>
+                        : existingId ? <><RefreshCw size={20} aria-hidden="true" />{tap('update')}</> : tap('send')}
                     </button>
                   )}
-                  {step < 3 ? (
-                    <button type="button" onClick={next} style={{ padding:'10px 24px', borderRadius:12, background:'#db142e', color:'white', fontSize:'0.82rem', fontWeight:800, border:'none', cursor:'pointer', boxShadow:'0 4px 14px rgba(219,20,46,0.3)', fontFamily:'var(--ct-barlow),sans-serif' }}>
-                      {t('continue')}
-                    </button>
-                  ) : (
-                    <button type="button" onClick={handleSubmit} disabled={loading}
-                      style={{ padding:'10px 24px', borderRadius:12, background:loading ? '#d1d5db' : existingId ? '#0f172a' : '#198f41', color:'white', fontSize:'0.82rem', fontWeight:800, border:'none', cursor:loading ? 'not-allowed' : 'pointer', display:'flex', alignItems:'center', gap:6, fontFamily:'var(--ct-barlow),sans-serif', transition:'all 0.2s' }}>
-                      {loading
-                        ? <><BrandLoader variant="inline" size={14} />{t('submitting')}</>
-                        : existingId
-                        ? <><RefreshCw size={14} />{t('update')}</>
-                        : <>✓ {t('submit')}</>}
-                    </button>
+                  {step > 1 && (
+                    <button type="button" className="ap-btn ap-btn--ghost" onClick={prev}>{tap('back')}</button>
                   )}
                 </div>
+              </div>
+
+              {/* Help */}
+              <div className="ap-help-box">
+                <a href={helpHref} target="_blank" rel="noopener noreferrer" className="ap-btn ap-btn--whatsapp">
+                  <MessageCircle size={22} aria-hidden="true" />{tap('helpButton')}
+                </a>
               </div>
             </div>
           )}

@@ -49,7 +49,7 @@ export default function HowItWorks() {
   }, [reduced])
 
   return (
-    <section className="vl-section vl-section--tint" aria-labelledby="vl-how-title">
+    <section className="vl-section vl-section--tint vl-how" aria-labelledby="vl-how-title">
       <div className="vl-container">
         <SectionHeading id="vl-how-title" tone="green" eyebrow={t('eyebrow')} line1={t('title1')} line2={t('title2')} />
 
