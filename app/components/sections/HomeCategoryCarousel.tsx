@@ -1,71 +1,15 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { canScrollNext, canScrollPrev, scrollCarousel } from '@/lib/i18n/rtlScroll'
-import { API_BASE, STORAGE_URL } from '@/lib/constants'
+import CategoryPhoto from '@/components/categories/CategoryPhoto'
+import { useCategoryTree, type TreeCategory } from '@/lib/categoryTree'
+import { localName } from '@/lib/gender'
+import '@/components/categories/categories.css'
 
-interface Category {
-  id: number
-  name: string
-  base_name?: string // original English name (the API translates `name`)
-  name_ar: string
-  slug: string
-  icon: string | null
-  image: string | null
-}
-
-
-function resolveImageSrc(image: string | null): string | null {
-  if (!image) return null
-  if (image.startsWith('http://') || image.startsWith('https://')) return image
-  return `${STORAGE_URL}/${image}`
-}
-
-const CATEGORY_IMAGE_MAP: { keywords: string[]; src: string }[] = [
-  { keywords: ['fashion','clothing','vetement','mode','clothes','wear','tenue'], src: '/images/hoodi.png' },
-  { keywords: ['electronic','electronique','tech','phone','mobile','informatique','computer','laptop'], src: '/images/headphone.png' },
-  { keywords: ['home','living','maison','meuble','decoration','decor','interieur','furniture'], src: '/images/pouf.png' },
-  { keywords: ['food','grocery','alimentation','epicerie','nourriture','produit','cuisine','eat'], src: '/images/food.png' },
-  { keywords: ['beauty','beaute','cosmetic','soin','makeup','skincare','personal care','hygiene','parfum','perfume'], src: '/images/beauty.png' },
-  { keywords: ['health','wellness','sante','bien-etre','medical','pharmacie','sport sante'], src: '/images/health.png' },
-  { keywords: ['sport','outdoor','fitness','gym','training','sportswear','exercise','running'], src: '/images/sport.png' },
-  { keywords: ['art','craft','artisanat','handmade','diy','creation','peinture','dessin'], src: '/images/art.png' },
-  { keywords: ['book','livre','stationery','papeterie','school','ecole','fourniture','pen','notebook'], src: '/images/book.png' },
-  { keywords: ['kids','baby','enfant','bebe','child','children','jouet','toy','junior'], src: '/images/baby.png' },
-  { keywords: ['auto','automotive','car','voiture','moto','vehicule','piece','garage'], src: '/images/car.png' },
-  { keywords: ['other','autre','divers','misc','general','various'], src: '/images/box.png' },
-]
-
-// Exact slug → card, checked before the keywords (e.g. "Home Appliances" would otherwise match "home")
-const CATEGORY_IMAGE_BY_SLUG: Record<string, string> = {
-  'home-appliances':     '/images/home-appliances.png',
-  'diy-garden':          '/images/diy-garden.png',
-  'pets':                '/images/pets.png',
-  'weddings-events':     '/images/weddings-events.png',
-  'musical-instruments': '/images/musical-instruments.png',
-  'office-business':     '/images/office-business.png',
-}
-
-const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=400&q=85&auto=format&fit=crop'
-
-function getFallbackImage(cat: Category): string {
-  if (CATEGORY_IMAGE_BY_SLUG[cat.slug]) return CATEGORY_IMAGE_BY_SLUG[cat.slug]
-  const searchStr = `${cat.base_name ?? ''} ${cat.name} ${cat.slug}`.toLowerCase()
-  for (const entry of CATEGORY_IMAGE_MAP) {
-    if (entry.keywords.some(kw => searchStr.includes(kw))) return entry.src
-  }
-  return FALLBACK_IMAGE
-}
-
-function CategoryCard({ cat, index, visible }: { cat: Category; index: number; visible: boolean }) {
-  const dbImage = resolveImageSrc(cat.image)
-  const imgSrc  = dbImage ?? getFallbackImage(cat)
-  const [imgErr, setImgErr] = useState(false)
-  const finalSrc = imgErr ? FALLBACK_IMAGE : imgSrc
-
+function CategoryCard({ cat, index, visible, name }: { cat: TreeCategory; index: number; visible: boolean; name: string }) {
   return (
     <Link
       href={`/category/${cat.slug}`}
@@ -77,10 +21,10 @@ function CategoryCard({ cat, index, visible }: { cat: Category; index: number; v
       }}
     >
       <div className="ccat__img-wrap">
-        <Image src={finalSrc} alt={cat.name} fill className="ccat__img" onError={() => setImgErr(true)} unoptimized />
+        <CategoryPhoto src={cat.image_url} slug={cat.slug} name={cat.name} sizes="148px" iconSize={44} rounded="0" />
         <div className="ccat__shine" />
       </div>
-      <p className="ccat__name">{cat.name}</p>
+      <p className="ccat__name">{name}</p>
     </Link>
   )
 }
@@ -92,18 +36,10 @@ export default function HomeCategoryCarousel() {
   const [canLeft,  setCanLeft]  = useState(false)
   const [canRight, setCanRight] = useState(true)
   const [visible,  setVisible]  = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading,    setLoading]    = useState(true)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch(`${API_BASE}/categories`, { signal: controller.signal, headers: { Accept: 'application/json' } })
-      .then(r => r.json())
-      .then(json => setCategories(json.data ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-    return () => controller.abort()
-  }, [])
+  const locale = useLocale()
+  const { categories: tree, failed } = useCategoryTree()
+  const categories = useMemo(() => tree ?? [], [tree])
+  const loading = tree === null && !failed
 
   useEffect(() => {
     if (!loading && categories.length > 0) {
@@ -171,7 +107,7 @@ export default function HomeCategoryCarousel() {
         @media(max-width:640px){.ccat{width:118px}.ccat__img-wrap{width:118px;height:118px}.ccat-skeleton{width:118px}.ccat-skeleton__img{width:118px;height:118px}.cc-arrow{width:34px;height:34px}}
       `}</style>
 
-      <div className="cat-section">
+      <div className="cat-section cat-section--desk">
         <div className="cat-inner">
           <div className="cat-header">
             <h2 className="cat-title">{t('popularCategories')}</h2>
@@ -196,7 +132,7 @@ export default function HomeCategoryCarousel() {
                     </div>
                   ))
                 : categories.map((cat, i) => (
-                    <CategoryCard key={cat.id} cat={cat} index={i} visible={visible} />
+                    <CategoryCard key={cat.id} cat={cat} index={i} visible={visible} name={localName(cat, locale)} />
                   ))
               }
             </div>

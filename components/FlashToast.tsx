@@ -21,7 +21,7 @@ export default function FlashToast() {
       role="status"
       aria-live="polite"
       style={{
-        position: 'fixed', bottom: 28, left: '50%',
+        position: 'fixed', bottom: 'calc(var(--bn-h, 0px) + 28px)', left: '50%',
         transform: 'translateX(-50%)',
         background: '#111', color: '#fff',
         padding: '12px 22px', borderRadius: 999,

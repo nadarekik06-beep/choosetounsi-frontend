@@ -171,7 +171,7 @@ export default function ImageSearchModal({ file, onClose, onPickAnother }: {
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`
 
   return (
-    <div className="isr-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
+    <div className="isr-backdrop" data-ct-modal="" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
       <div className="isr-dialog" role="dialog" aria-modal="true" aria-labelledby="isr-title">
         <header className="isr-head">
           <h2 id="isr-title">{t('cropTitle')}</h2>

@@ -168,7 +168,54 @@
       "label": "تصفح الأقسام",
       "all": "الكل",
       "allAria": "عرض كل الأقسام"
+    },
+    "bottom": {
+      "label": "التنقل الرئيسي",
+      "home": "الرئيسية",
+      "categories": "الأقسام",
+      "cart": "السلة",
+      "favorites": "المفضلة",
+      "account": "حسابي",
+      "cartAria": "السلة، {count, plural, =0 {فارغة} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجاً} other {# منتج}}"
     }
+  },
+  "account": {
+    "metaTitle": "حسابي",
+    "title": "حسابي",
+    "hello": "مرحباً، {name}",
+    "guestTitle": "مرحباً بك في ChooseTounsi",
+    "guestIntro": "سجّل الدخول لتتبّع طلباتك، وإيجاد مفضلتك وإتمام طلباتك بسرعة أكبر. ليس لديك حساب؟ يمكنك تتبّع طلبك من الأسفل.",
+    "login": "تسجيل الدخول",
+    "register": "إنشاء حساب",
+    "orders": "طلباتي",
+    "ordersHint": "تتبّع منتج أو إلغاؤه أو إرجاعه",
+    "track": "تتبّع طلبي",
+    "trackHint": "طلباتك على هذا الهاتف، أو برقم الطلب ورقم الهاتف. بدون حساب.",
+    "profile": "ملفي الشخصي",
+    "profileHint": "الاسم، البريد الإلكتروني، كلمة المرور",
+    "addresses": "عناويني",
+    "addressesHint": "عناوين التوصيل المحفوظة",
+    "favorites": "مفضلتي",
+    "favoritesHint": "المنتجات التي أعجبتك",
+    "complaints": "المساعدة والشكاوى",
+    "complaintsHint": "هل لديك مشكلة مع طلب؟",
+    "store": "متجري",
+    "storeHint": "إدارة منتجاتي وطلباتي",
+    "support": "المساعدة والدعم",
+    "supportHint": "اطرح سؤالك على المساعد",
+    "language": "اللغة",
+    "languageHint": "اختر لغتك",
+    "signOut": "تسجيل الخروج",
+    "shopping": "مشترياتي",
+    "settings": "الإعدادات"
+  },
+  "categories": {
+    "title": "الأقسام",
+    "metaTitle": "الأقسام",
+    "railLabel": "الأقسام الرئيسية",
+    "seeAll": "عرض كل منتجات {name}",
+    "noSubs": "لا توجد أقسام فرعية هنا بعد. اضغط «عرض الكل» لتصفّح المنتجات.",
+    "error": "تعذّر تحميل الأقسام. تحقّق من اتصالك وأعد المحاولة."
   },
   "mega": {
     "close": "إغلاق الأقسام",
@@ -372,7 +419,8 @@
     "brandEyebrow": "مجموعة حصرية",
     "brandOriginals": "Originals",
     "brandSubtitle": "مختارة بعناية. موثّقة. حصرية لنا.",
-    "exploreAll": "اكتشف الكل"
+    "exploreAll": "اكتشف الكل",
+    "allCategories": "كل الأقسام"
   },
   "homeFeed": {
     "sponsoredBadge": "مُموَّل",
@@ -564,7 +612,12 @@
     "onSale": "في التخفيض",
     "freeDelivery": "توصيل مجاني",
     "gender": "الجنس",
-    "genderAll": "الكل"
+    "genderAll": "الكل",
+    "counting": "جارٍ الحساب…",
+    "noMatch": "لا توجد منتجات",
+    "showResults": "عرض النتائج",
+    "showProducts": "عرض {count, plural, =0 {لا منتجات} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "reset": "إعادة ضبط"
   },
   "category": {
     "sponsored": "مُموَّل",
@@ -588,7 +641,14 @@
     "genderBar": "الفئات الفرعية",
     "genderBarPrev": "الفئات الفرعية السابقة",
     "genderBarNext": "الفئات الفرعية التالية",
-    "subBarClear": "إزالة فلتر {name}"
+    "subBarClear": "إزالة فلتر {name}",
+    "backToCategories": "العودة إلى الأقسام",
+    "productCount": "{count, plural, =0 {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "genderSwitch": "اختر: الكل أو نساء أو رجال",
+    "shownOf": "عرض {shown} من أصل {total} منتج",
+    "loadMore": "عرض المزيد من المنتجات",
+    "loadingMore": "جارٍ التحميل…",
+    "sortAria": "ترتيب"
   },
   "product": {
     "selectOptions": "يرجى اختيار: {options}.",

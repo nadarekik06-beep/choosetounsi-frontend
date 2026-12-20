@@ -7,7 +7,7 @@
 
 import {
   useState, useEffect, useCallback,
-  useMemo, useRef, Suspense,
+  useMemo, useRef, useSyncExternalStore, Suspense,
 } from 'react'
 import { useParams, useSearchParams, useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -18,14 +18,22 @@ import type { CardSwatch } from '@/app/components/product/cardData'
 
 import Navbar from '@/app/components/layout/Navbar'
 import { fillGrid, useGridExtras } from '@/lib/gridFill'
-import ProductFilterSidebar, { type F, type Sort, DEFAULT_FILTERS, appendFilterParams, hasActiveFilters } from '@/app/components/filters/ProductFilterSidebar'
+import ProductFilterSidebar, { type F, type Sort, SORTS as SORT_OPTIONS, DEFAULT_FILTERS, appendFilterParams, hasActiveFilters } from '@/app/components/filters/ProductFilterSidebar'
 import { useTranslations } from 'next-intl'
 import { canScrollNext, canScrollPrev, scrollCarousel } from '@/lib/i18n/rtlScroll'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { RouteLoading } from '@/components/brand/NavigationLoader'
 import { API_BASE } from '@/lib/constants'
 import { parseGender, type Gender } from '@/lib/gender'
+import { ArrowLeft, ArrowUpDown, ChevronDown } from 'lucide-react'
 import SubcategoryIconBar from '@/app/components/category/SubcategoryIconBar'
+import MobileFilterSheet from '@/app/components/filters/MobileFilterSheet'
+import MobileSortSheet from '@/app/components/filters/MobileSortSheet'
+
+// Phones and tablets (< 1024px): bottom nav, title row, chips, Filter/Sort bar, "Load more"
+const MOBILE_Q = '(max-width: 1023.98px)'
+const subscribeMobile = (cb: () => void) => { const m = window.matchMedia(MOBILE_Q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
+const useIsMobile = () => useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_Q).matches, () => false)
 
 const SORTS: Sort[] = ['created_at', 'views', 'price_asc', 'price_desc', 'rating']
 const parseSort = (v: string | null): Sort => (SORTS.includes(v as Sort) ? (v as Sort) : DEFAULT_FILTERS.sort)
@@ -93,11 +101,13 @@ function Card({ p, idx, list = false }: { p: Product; idx: number; list?: boolea
 const Skel = () => <ProductCardSkeleton />
 
 // ─── Category bar — UNCHANGED ─────────────────────────────────────────────────
-function CatBar({ cats, active, view, setView, mOpen, setMOpen, fCount, shown, total }: {
+function CatBar({ cats, active, view, setView, setMOpen, fCount, shown, total, sort, onSortClick }: {
   cats: Category[]; active: string; view: View; setView:(v:View)=>void
   mOpen:boolean; setMOpen:(v:boolean)=>void; fCount:number; shown:number; total:number
+  sort:Sort; onSortClick:()=>void
 }) {
   const t=useTranslations('category')
+  const tf=useTranslations('filters')
   const tc=useTranslations('common')
   const ref=useRef<HTMLDivElement>(null)
   const [cl,setCl]=useState(false); const [cr,setCr]=useState(false)
@@ -123,9 +133,15 @@ function CatBar({ cats, active, view, setView, mOpen, setMOpen, fCount, shown, t
         <div className={`catbar-fade catbar-fr${cr?' show':''}`}/>
         <button className={`catbar-arr${cr?' show':''}`} onClick={()=>sb('next')} aria-label={tc('scrollNext')}><svg className="rtl-flip" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
         <div className="catbar-ctrl">
-          <button className="catbar-fb" onClick={()=>setMOpen(!mOpen)}>
+          <button className="catbar-fb" onClick={()=>setMOpen(true)} aria-haspopup="dialog">
             <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
             {t('filters')}{fCount>0&&<span className="catbar-fbdg">{fCount}</span>}
+          </button>
+          {/* Phones: opens the Sort sheet (the current order is read out by screen readers) */}
+          <button type="button" className="catbar-sort" onClick={onSortClick} aria-haspopup="dialog" aria-label={`${tf('sortBy')}: ${tf(SORT_OPTIONS.find(o=>o.k===sort)?.l??'sortNewest')}`}>
+            <ArrowUpDown size={18} aria-hidden="true"/>
+            <span className="catbar-sort-lbl">{tf('sortBy')}</span>
+            <ChevronDown size={16} aria-hidden="true"/>
           </button>
           {total>0&&<span className="catbar-cnt">{shown}/{total}</span>}
           <button className={`catbar-vb${view==='grid'?' on':''}`} onClick={()=>setView('grid')} aria-label={t('gridView')} aria-pressed={view==='grid'}>
@@ -186,13 +202,18 @@ function Inner() {
     // push (not replace) so the back button returns to the previous gender
     router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }, [sp, router, pathname])
+  const isMobile = useIsMobile()
   const [prods,setProds] = useState<Paginated|null>(null)
+  // Phones: pages pile up under a "Load more" button instead of page buttons
+  const [acc,setAcc] = useState<Product[]>([])
+  const [loadingMore,setLoadingMore] = useState(false)
   const [load, setLoad]  = useState(true)
   // holds the navigation loader until the first load is done
   usePageLoading(load)
   const [page, setPage]  = useState(1)
   const [view, setView]  = useState<View>('grid')
   const [mOpen,setMOpen] = useState(false)
+  const [sortOpen,setSortOpen] = useState(false)
   // ?sort= lives in the URL so subcategory links, refresh, back / forward and shared links keep it
   const urlSort = parseSort(sp.get('sort'))
   const [f, setFState] = useState<F>(() => ({ ...DEFAULT_FILTERS, sort: urlSort }))
@@ -208,20 +229,8 @@ function Inner() {
   // URL changed from outside (back / forward, a link): follow it
   useEffect(() => { setFState(cur => (cur.sort === urlSort ? cur : { ...cur, sort: urlSort })) }, [urlSort])
 
-  useEffect(() => {
-    const measure = () => {
-      const navbar =
-        document.querySelector<HTMLElement>('header') ??
-        document.querySelector<HTMLElement>('nav:not(.catbar):not(.catbar *)') ??
-        document.querySelector<HTMLElement>('[class*="navbar"],[class*="Navbar"],[class*="nav-bar"]')
-      const h = navbar ? navbar.getBoundingClientRect().height : 0
-      document.documentElement.style.setProperty('--nav-h', `${Math.round(h)}px`)
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    const t = setTimeout(measure, 400)
-    return () => { window.removeEventListener('resize', measure); clearTimeout(t) }
-  }, [])
+  // --nav-h (height of the sticky header part under the top edge, 0 while it is hidden on scroll)
+  // is now maintained by the Navbar itself on <html>.
 
   useEffect(()=>{
     fetch(`${API_BASE}/categories`,{headers:{Accept:'application/json'}})
@@ -235,7 +244,8 @@ function Inner() {
   const filterKey=JSON.stringify([f.pMin,f.pMax,f.inStock,f.isPack,f.occasions,f.attrs])
 
   const fetchP=useCallback(async()=>{
-    if(!slug) return; setLoad(true)
+    if(!slug) return
+    if(isMobile&&page>1) setLoadingMore(true); else setLoad(true)
     if(waitGender) return
     try {
       const qp=new URLSearchParams()
@@ -246,29 +256,33 @@ function Inner() {
       appendFilterParams(qp,f)
       const r=await fetch(`${API_BASE}/products?${qp}`,{headers:{Accept:'application/json'}})
       if(!r.ok) throw new Error()
-      setProds((await r.json()).data)
-    } catch { setProds(null) } finally { setLoad(false) }
+      const d:Paginated=(await r.json()).data
+      setProds(d)
+      setAcc(prev=>isMobile&&page>1?[...prev,...d.data.filter(x=>!prev.some(y=>y.id===x.id))]:d.data)
+    } catch { setProds(null); setAcc([]) } finally { setLoad(false); setLoadingMore(false) }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- filterKey covers f's server-side filters
-  },[slug,subSlug,concept,gender,waitGender,f.sort,filterKey,page])
+  },[slug,subSlug,concept,gender,waitGender,f.sort,filterKey,page,isMobile])
 
   useEffect(()=>{ fetchP() },[fetchP])
   useEffect(()=>{ setPage(1) },[f.sort,filterKey,subSlug,concept,gender])
 
   const displayed=useMemo(()=>{
-    if(!prods?.data) return []
-    if(!f.q) return prods.data
-    const q=f.q.toLowerCase(); return prods.data.filter(p=>p.name.toLowerCase().includes(q))
-  },[prods,f.q])
+    if(!acc.length) return []
+    if(!f.q) return acc
+    const q=f.q.toLowerCase(); return acc.filter(p=>p.name.toLowerCase().includes(q))
+  },[acc,f.q])
 
   const subLabel=tMega.has(`items.${subSlug}`)?tMega(`items.${subSlug}`):subSlug.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
   const fCount=[f.q!=='',f.inStock,f.isPack,f.occasions.length>0,f.pMin!==''||f.pMax!=='',subSlug!=='',Object.values(f.attrs).some(v=>v.length),gender!==''].filter(Boolean).length
   const filtered=hasActiveFilters(f)||f.q!==''
+  const catName=allC.find(c=>c.slug===slug)?.name??''
+  const tm=useTranslations('mega')
   const genderProp=useMemo(()=>isGendered?{value:gender,onChange:setGender}:undefined,[isGendered,gender,setGender])
 
   // Sponsored products (category_top, this category) and promo flyers between the organic
   // cards; organic order and the chosen sort are untouched. Not on a filtered list: a paid
   // card must never look like it matches a price / stock / attribute filter it doesn't.
-  const pageIds=useMemo(()=>(prods?.data??[]).map(p=>p.id),[prods])
+  const pageIds=useMemo(()=>acc.map(p=>p.id),[acc])
   // Not with a gender either: a paid card could be of the other gender
   const extras=useGridExtras({ placement:'category_top', categorySlug:slug, ids:pageIds, enabled:!load&&pageIds.length>0&&!filtered&&!gender })
   const cells=useMemo(()=>fillGrid(displayed,extras,{ adEvery:extras.adEvery, flyerEvery:view==='grid'?extras.flyerEvery:0 }).cells,[displayed,extras,view])
@@ -292,7 +306,7 @@ function Inner() {
 
         .shpage{min-height:100vh;background:#f6f6f7;font-family:var(--ct-outfit),sans-serif;color:#111}
 
-        .catbar{background:#fff;border-bottom:1px solid #eee;position:sticky;top:var(--nav-h,0px);z-index:40;box-shadow:0 2px 12px rgba(0,0,0,.04);transition:top .15s ease}
+        .catbar{background:#fff;border-bottom:1px solid #eee;position:sticky;top:var(--nav-h,0px);z-index:40;box-shadow:0 2px 12px rgba(0,0,0,.04);transition:top .22s ease}
         .catbar-w{max-width:1520px;margin:0 auto;padding:0 6px;display:flex;align-items:stretch;position:relative}
         .catbar-arr{position:relative;display:flex;align-items:center;justify-content:center;width:24px;min-height:48px;flex-shrink:0;background:transparent;border:none;cursor:pointer;color:#ccc;opacity:0;pointer-events:none;transition:opacity .2s,color .14s}
         .catbar-arr.show{opacity:1;pointer-events:auto}.catbar-arr:hover{color:#db142e}
@@ -381,25 +395,78 @@ function Inner() {
         .shempty-cta{margin-top:5px;display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#db142e;color:#fff;font-weight:800;font-size:12px;border-radius:8px;text-decoration:none;transition:background .13s}
         .shempty-cta:hover{background:#b91c1c}
         @media(max-width:1260px){.shgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.shlayout{grid-template-columns:220px minmax(0,1fr)}}
-        @media(max-width:920px){
+        @media(max-width:1023.98px){
           .shlayout{grid-template-columns:1fr;padding:13px 15px 38px}
-          .sbar-desk{display:none}.catbar-fb{display:flex}
+          .sbar-desk,.pfs-desk{display:none}.catbar-fb{display:flex}
           .shgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
         }
         @media(max-width:560px){
           .shgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
           .shlayout{padding:10px 10px 30px}
         }
+
+        /* ── Phones + tablets: title row → gender switch → photo chips → sticky Filter / Sort bar ── */
+        .mtitle,.gsw,.msub,.catbar-sort,.lmore{display:none}
+        @media(max-width:1023.98px){
+          .dsub{display:none}
+          .mtitle{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 4px;background:#fff}
+          .mtitle-back{flex-shrink:0;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#18181b;text-decoration:none}
+          .mtitle-back:focus-visible,.gsw-b:focus-visible,.catbar-fb:focus-visible,.catbar-vb:focus-visible,.lmore-b:focus-visible,.catbar-sort:focus-within{outline:3px solid #db142e;outline-offset:2px}
+          .mtitle-tx{min-width:0;flex:1}
+          .mtitle-h{font-size:22px;font-weight:800;line-height:1.2;color:#18181b;overflow-wrap:anywhere}
+          .mtitle-n{font-size:14px;color:#52525b;margin-top:2px}
+          .gsw{display:flex;gap:0;margin:0 14px 4px;padding:4px;background:#f1f1f3;border-radius:14px}
+          .gsw-b{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;font-family:var(--ct-outfit),sans-serif;font-size:16px;font-weight:700;color:#3f3f46;cursor:pointer}
+          .gsw-b.on{background:#db142e;color:#fff;box-shadow:0 2px 8px rgba(219,20,46,.28)}
+          .msub{display:block}
+          .gsb-it{width:80px}.gsb-img,.gsb-sk{width:62px;height:62px}.gsb-lb{font-size:13px;max-width:80px}
+          /* Sticky bar: only Filter, Sort and the view switch (categories live on /categories) */
+          .catbar-list,.catbar-arr,.catbar-fade{display:none}
+          .catbar-w{padding:0}
+          .catbar-ctrl{flex:1;border:0;margin:0;padding:8px 12px;gap:8px}
+          .catbar-fb{padding:0 14px;min-height:44px;font-size:15px;border-radius:12px}
+          .catbar-fb svg{width:18px;height:18px}
+          .catbar-fbdg{font-size:11px;min-width:20px;height:20px}
+          .catbar-sort{display:flex;align-items:center;gap:7px;position:relative;flex:1;min-width:0;min-height:44px;padding:0 12px;background:#fff;border:1.5px solid #e5e7eb;border-radius:12px;font-size:15px;font-weight:700;color:#374151;cursor:pointer}
+          .catbar-sort-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          .catbar-cnt{display:none}
+          .catbar-vb{width:44px;height:44px;border-radius:12px}
+          .catbar-vb svg{width:18px;height:18px}
+          .lmore{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 0 6px}
+          .lmore-n{font-size:14px;color:#52525b}
+          .lmore-b{width:100%;max-width:420px;min-height:52px;border:0;border-radius:14px;background:#db142e;color:#fff;font-family:var(--ct-outfit),sans-serif;font-size:17px;font-weight:800;cursor:pointer}
+          .lmore-b:disabled{opacity:.7;cursor:progress}
+        }
+        @media(max-width:379.98px){ .catbar-ctrl{gap:6px;padding-inline:8px} .catbar-fb{padding:0 10px} .catbar-sort{padding:0 9px;gap:5px;font-size:14px} .catbar-fb{font-size:14px} .catbar-vb{width:44px} .catbar-ctrl{gap:4px} }
+        @media(prefers-reduced-motion:reduce){ .catbar{transition:none} }
       `}</style>
 
       <div className="shpage">
-        <CatBar cats={allC} active={slug} view={view} setView={setView} mOpen={mOpen} setMOpen={setMOpen} fCount={fCount} shown={displayed.length} total={prods?.total??0}/>
-        {/* Every category, every entry point; the backend ignores ?gender outside gendered categories */}
-        <SubcategoryIconBar categorySlug={slug} gender={urlGender} activeSub={subSlug}/>
+        {/* Phones: title row (scrolls away), gender switch, then the subcategory photo chips */}
+        <div className="mtitle">
+          <Link href="/categories" className="mtitle-back" aria-label={t('backToCategories')}><ArrowLeft size={24} className="rtl-flip" aria-hidden="true"/></Link>
+          <div className="mtitle-tx">
+            <h1 className="mtitle-h">{catName||'\u00a0'}</h1>
+            {!load&&(prods?.total??0)>0&&<p className="mtitle-n">{t('productCount',{count:prods?.total??0})}</p>}
+          </div>
+        </div>
+        {isGendered&&(
+          <div className="gsw" role="group" aria-label={t('genderSwitch')}>
+            {([['',tf('genderAll')],['women',tm('women')],['men',tm('men')]] as [Gender|'',string][]).map(([g,l])=>(
+              <button key={g||'all'} type="button" className={`gsw-b${gender===g?' on':''}`} aria-pressed={gender===g} onClick={()=>setGender(g)}>{l}</button>
+            ))}
+          </div>
+        )}
+        <div className="msub"><SubcategoryIconBar categorySlug={slug} gender={urlGender} activeSub={subSlug}/></div>
+        <CatBar cats={allC} active={slug} view={view} setView={setView} mOpen={mOpen} setMOpen={setMOpen} fCount={fCount} shown={displayed.length} total={prods?.total??0} sort={f.sort} onSortClick={()=>setSortOpen(true)}/>
+        {/* Desktop: under the category tabs (phones show the same bar above the Filter / Sort bar) */}
+        <div className="dsub"><SubcategoryIconBar categorySlug={slug} gender={urlGender} activeSub={subSlug}/></div>
 
         <div className="shlayout">
           <ProductFilterSidebar f={f} setF={setF} total={prods?.total??0} catSlug={slug} subSlug={subSlug} gender={genderProp}
-            searchPlaceholder={t('searchInCategory')} mOpen={mOpen} setMOpen={setMOpen}/>
+            searchPlaceholder={t('searchInCategory')} mOpen={false} setMOpen={setMOpen}/>
+          <MobileFilterSheet open={mOpen} onClose={()=>setMOpen(false)} f={f} setF={setF} gender={genderProp} catSlug={slug} subSlug={subSlug} concept={concept} total={prods?.total??0}/>
+          <MobileSortSheet open={sortOpen} onClose={()=>setSortOpen(false)} value={f.sort} onPick={v=>setF({...f,sort:v})}/>
 
           <div>
             {load && <div className="shgrid">{Array.from({length:12}).map((_,i)=><Skel key={i}/>)}</div>}
@@ -422,7 +489,17 @@ function Inner() {
                       ?<ProductCard key={`ad-${c.ad.id}`} product={c.ad} index={i} section="category" layout={view==='list'?'row':'default'}/>
                       :<Card key={c.item.id} p={c.item} idx={i} list={view==='list'}/>)}
                 </div>
-                {prods&&<Pages cur={page} total={prods.last_page} go={n=>{setPage(n);window.scrollTo({top:0,behavior:'smooth'})}}/>}
+                {prods&&!isMobile&&<Pages cur={page} total={prods.last_page} go={n=>{setPage(n);window.scrollTo({top:0,behavior:'smooth'})}}/>}
+                {prods&&isMobile&&(
+                  <div className="lmore">
+                    <p className="lmore-n" role="status">{t('shownOf',{shown:acc.length,total:prods.total})}</p>
+                    {page<prods.last_page&&(
+                      <button type="button" className="lmore-b" disabled={loadingMore} aria-busy={loadingMore||undefined} onClick={()=>setPage(n=>n+1)}>
+                        {loadingMore?t('loadingMore'):t('loadMore')}
+                      </button>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

@@ -15,6 +15,7 @@ import LocaleRemount from '@/components/i18n/LocaleRemount';
 import FlashToast from '@/components/FlashToast';
 import CartDrawer from '@/components/CartDrawer';
 import SupportChatWidget from '@/components/SupportChatWidget';
+import BottomNav from '@/components/layout/BottomNav';
 import SiteFooter from '@/components/layout/SiteFooter';
 import ReviewPromptPopup from '@/app/components/reviews/ReviewPromptPopup';
 import EntryPopup from '@/components/ads/EntryPopup';
@@ -104,6 +105,8 @@ export default async function RootLayout({
                 <FlashToast />
                 <CartDrawer />
                 <SupportChatWidget />
+                {/* phones + tablets only (< 1024px); hides itself on checkout, seller, auth, product pages */}
+                <BottomNav />
                 <ReviewPromptPopup />
                 <EntryPopup />
                 {/* fullscreen; the seller dashboard mounts its own over its content area */}

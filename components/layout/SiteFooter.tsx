@@ -86,6 +86,15 @@ export default function SiteFooter() {
         .sf-col a:hover,.sf-col>button:hover{color:#fff}
         .sf-bottom{max-width:1400px;margin:0 auto;padding:16px 24px 24px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.45)}
         @media(max-width:900px){.sf-in{grid-template-columns:1fr 1fr;gap:24px}.sf-brand{grid-column:1/-1}.sf-in>.sf-col:last-child{grid-column:1/-1}}
+        /* Phones/tablets: readable links with 44px touch targets, AA contrast */
+        @media(max-width:1023.98px){
+          .sf-col{gap:0}
+          .sf-col a,.sf-col>button{display:inline-flex;align-items:center;min-height:44px;font-size:15px;color:rgba(255,255,255,.82)}
+          .sf-logo{min-height:44px}
+          .sf-h{font-size:13px;margin-bottom:2px}
+          .sf-tag{font-size:15px}
+          .sf-bottom{font-size:13px;color:rgba(255,255,255,.65)}
+        }
         @media print{.sf{display:none}}
       `}</style>
     </footer>

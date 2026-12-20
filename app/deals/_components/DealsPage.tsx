@@ -9,7 +9,7 @@
  */
 
 import { isSoldOut } from '@/lib/madeToOrder'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -36,21 +36,6 @@ const PAGE = 24
 const RELATED = 8
 const STORE_KEY = 'ct_deals_query'
 
-/** Height of the site's sticky header, so the tab bar and sidebar stick right under it. */
-function useHeaderHeight(): number {
-  const [h, setH] = useState(0)
-  useEffect(() => {
-    const el = document.querySelector('body header')
-    if (!el) return
-    const measure = () => setH(Math.round(el.getBoundingClientRect().height))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return h
-}
-
 function storage(): Storage | null {
   try { return window.localStorage } catch { return null }
 }
@@ -70,7 +55,6 @@ export default function DealsPage() {
   const [failed, setFailed]   = useState(false)
   const [visible, setVisible] = useState(PAGE)
   const [sheet, setSheet]     = useState(false)
-  const headerH = useHeaderHeight()
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const load = useCallback((signal?: AbortSignal) => {
@@ -217,7 +201,7 @@ export default function DealsPage() {
   return (
     <>
       <Navbar />
-      <main className="sp dl" style={{ '--nav-h': `${headerH}px` } as CSSProperties}>
+      <main className="sp dl">
         <QuickViewProvider>
           {/* ── Page header: light, compact, products carry the colour ─── */}
           <div className="dl-head">

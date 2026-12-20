@@ -140,7 +140,7 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   }
 
   return (
-    <div className="sp-qv-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="sp-qv-backdrop" data-ct-modal="" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div ref={dialog} className="sp-qv" role="dialog" aria-modal="true" aria-labelledby="sp-qv-title">
         <button type="button" className="sp-qv__close" onClick={onClose} aria-label={t('close')} data-autofocus>
           <X size={18} aria-hidden="true" />

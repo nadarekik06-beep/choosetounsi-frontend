@@ -2,7 +2,7 @@
 
 // Phone-only Shop + Deals shortcuts on the homepage, right under the category strip.
 // On desktop/tablet these pages are in the header links; on phones they were only in the
-// hamburger menu. Compact menu pills; hidden from 768px up (same breakpoint as MobileCategoryStrip).
+// hamburger menu. Compact menu pills; hidden from 1024px up (same breakpoint as the compact header).
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -44,7 +44,7 @@ export default function MobileQuickActions() {
 // Shop text is a shade darker than #198f41: the flag green on white is only ~4.2:1.
 const CSS = `
 .mqa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 16px 4px}
-@media(min-width:768px){.mqa{display:none}}
+@media(min-width:1024px){.mqa{display:none}}
 .mqa-pill{position:relative;display:flex;align-items:center;gap:6px;height:42px;min-width:0;
   padding-inline:4px 8px;border-radius:9999px;border:1.5px solid;text-decoration:none;
   box-shadow:0 2px 8px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent;

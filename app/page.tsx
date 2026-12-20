@@ -7,6 +7,7 @@ import Navbar from "./components/layout/Navbar";
 import HomeFeed from "@/app/components/home/HomeFeed";
 import HomeCategoryCarousel from "@/app/components/sections/HomeCategoryCarousel";
 import MobileQuickActions from "@/app/components/home/MobileQuickActions";
+import HomeCategoryTiles from "@/app/components/home/HomeCategoryTiles";
 import DualCTASection from "@/app/components/home/DualCTASection";
 import FlashDealsSection from "@/app/components/sections/FlashDealsSection";
 import BrandCollectionSection from "./components/sections/BrandCollectionSection";
@@ -41,6 +42,8 @@ export default function HomePage() {
       <Navbar />
       {/* Phones only: Shop + Deals shortcuts under the category strip */}
       <MobileQuickActions />
+      {/* Phones/tablets only: category photo tiles (the desktop carousel is further down) */}
+      <HomeCategoryTiles />
       <HomeFeed />
       <HomeCategoryCarousel />
       <FlashDealsSection />

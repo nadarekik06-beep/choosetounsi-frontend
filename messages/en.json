@@ -168,7 +168,54 @@
       "label": "Browse categories",
       "all": "All",
       "allAria": "See all categories"
+    },
+    "bottom": {
+      "label": "Main navigation",
+      "home": "Home",
+      "categories": "Categories",
+      "cart": "Cart",
+      "favorites": "Favorites",
+      "account": "Account",
+      "cartAria": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}"
     }
+  },
+  "account": {
+    "metaTitle": "My account",
+    "title": "My account",
+    "hello": "Hello, {name}",
+    "guestTitle": "Welcome to ChooseTounsi",
+    "guestIntro": "Log in to follow your orders, find your favorites and check out faster. No account? You can still track an order below.",
+    "login": "Log in",
+    "register": "Create an account",
+    "orders": "My orders",
+    "ordersHint": "Track, cancel or return an item",
+    "track": "Track my order",
+    "trackHint": "Your orders on this phone, or with the order number and phone number. No account needed.",
+    "profile": "My profile",
+    "profileHint": "Name, email, password",
+    "addresses": "My addresses",
+    "addressesHint": "Saved delivery addresses",
+    "favorites": "My favorites",
+    "favoritesHint": "Items you liked",
+    "complaints": "Help and complaints",
+    "complaintsHint": "A problem with an order?",
+    "store": "My store",
+    "storeHint": "Manage my products and orders",
+    "support": "Help and support",
+    "supportHint": "Ask the assistant your question",
+    "language": "Language",
+    "languageHint": "Choose your language",
+    "signOut": "Log out",
+    "shopping": "My shopping",
+    "settings": "Settings"
+  },
+  "categories": {
+    "title": "Categories",
+    "metaTitle": "Categories",
+    "railLabel": "Main categories",
+    "seeAll": "See all in {name}",
+    "noSubs": "No subcategories here yet. Tap “See all” to browse the products.",
+    "error": "Could not load the categories. Check your connection and try again."
   },
   "mega": {
     "close": "Close categories",
@@ -372,7 +419,8 @@
     "brandEyebrow": "Exclusive Collection",
     "brandOriginals": "Originals",
     "brandSubtitle": "Curated. Verified. Exclusively ours.",
-    "exploreAll": "Explore all"
+    "exploreAll": "Explore all",
+    "allCategories": "All categories"
   },
   "homeFeed": {
     "sponsoredBadge": "Sponsored",
@@ -564,7 +612,12 @@
     "onSale": "On sale",
     "freeDelivery": "Free delivery",
     "gender": "Gender",
-    "genderAll": "All"
+    "genderAll": "All",
+    "counting": "Counting…",
+    "noMatch": "No products match",
+    "showResults": "Show results",
+    "showProducts": "Show {count, plural, one {# product} other {# products}}",
+    "reset": "Reset"
   },
   "category": {
     "sponsored": "Sponsored",
@@ -588,7 +641,14 @@
     "genderBar": "Subcategories",
     "genderBarPrev": "Previous subcategories",
     "genderBarNext": "Next subcategories",
-    "subBarClear": "Remove the {name} filter"
+    "subBarClear": "Remove the {name} filter",
+    "backToCategories": "Back to categories",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "genderSwitch": "Choose: All, Women or Men",
+    "shownOf": "Showing {shown} of {total} products",
+    "loadMore": "Load more products",
+    "loadingMore": "Loading…",
+    "sortAria": "Sort"
   },
   "product": {
     "selectOptions": "Please select {options} before proceeding.",

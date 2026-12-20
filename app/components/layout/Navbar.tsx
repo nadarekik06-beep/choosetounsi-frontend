@@ -29,7 +29,6 @@ import { LanguageLink, LanguageInlineSelect } from "@/components/i18n/LanguageSw
 import { API_BASE } from '@/lib/constants'
 import { useMegaMenu } from '@/lib/gender'
 import MegaMenuBody from './MegaMenuBody'
-import MobileCategoryStrip from './MobileCategoryStrip'
 
 interface ApiCategory {
   id: number; name: string; name_ar: string; slug: string;
@@ -178,7 +177,7 @@ function MegaMenu({categories,visible,onClose}:{categories:ApiCategory[];visible
     <>
       <div className="mm-back" onClick={onClose} style={{position:"fixed",inset:0,top:132,background:"rgba(0,0,0,0.45)",zIndex:9997}}/>
       <div className="mm-panel" style={{position:"fixed",top:132,insetInline:0,background:"#fff",boxShadow:"0 16px 48px rgba(0,0,0,0.18)",borderTop:"3px solid #dc2626",zIndex:9998,display:"flex",maxHeight:"80vh",overflow:"hidden"}}>
-        <style>{`@keyframes megaIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}.mcat:hover{background:#fff5f5!important;color:#dc2626!important}.mcat.on{background:#fef2f2!important;color:#dc2626!important;border-inline-start:3px solid #dc2626!important}.msub:hover{color:#dc2626!important}.mmore:hover{color:#dc2626!important}.mm-close{display:none}@media(max-width:960px){.mm-back{top:0!important}.mm-panel{top:0!important;bottom:0!important;max-height:none!important;height:100vh;height:100dvh;border-top:none!important}.mm-close{display:flex;position:absolute;top:8px;inset-inline-end:10px;width:38px;height:38px;align-items:center;justify-content:center;border:none;background:#f3f4f6;border-radius:50%;cursor:pointer;color:#374151;z-index:2}.mm-rail{width:118px!important}.mcat{padding:10px 8px!important;gap:6px!important;font-size:12px!important}.mcat>span:first-child{width:26px!important;height:26px!important}.mcat>svg{display:none!important}.mcat>span:nth-child(2){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2}.mm-body{padding:56px 16px 28px!important}.mm-grid{grid-template-columns:1fr!important;gap:18px!important}}`}</style>
+        <style>{`@keyframes megaIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}.mcat:hover{background:#fff5f5!important;color:#dc2626!important}.mcat.on{background:#fef2f2!important;color:#dc2626!important;border-inline-start:3px solid #dc2626!important}.msub:hover{color:#dc2626!important}.mmore:hover{color:#dc2626!important}.mm-close{display:none}@media(max-width:1023.98px){.mm-back{top:0!important}.mm-panel{top:0!important;bottom:0!important;max-height:none!important;height:100vh;height:100dvh;border-top:none!important}.mm-close{display:flex;position:absolute;top:8px;inset-inline-end:10px;width:38px;height:38px;align-items:center;justify-content:center;border:none;background:#f3f4f6;border-radius:50%;cursor:pointer;color:#374151;z-index:2}.mm-rail{width:118px!important}.mcat{padding:10px 8px!important;gap:6px!important;font-size:12px!important}.mcat>span:first-child{width:26px!important;height:26px!important}.mcat>svg{display:none!important}.mcat>span:nth-child(2){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2}.mm-body{padding:56px 16px 28px!important}.mm-grid{grid-template-columns:1fr!important;gap:18px!important}}`}</style>
         <button className="mm-close" onClick={onClose} aria-label={t("close")}><svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         <div className="mm-rail" style={{width:220,flexShrink:0,background:"#fafafa",borderInlineEnd:"1px solid #f3f4f6",overflowY:"auto",padding:"8px 0"}}>
           {rail.map(cat=>(
@@ -742,6 +741,61 @@ export default function Navbar() {
     window.addEventListener("scroll",h,{passive:true});
     return()=>window.removeEventListener("scroll",h);
   },[]);
+
+  // ── Phones / tablets (< 1024px): compact sticky header ──────────────────────────
+  // The announcement bar scrolls away (the header sticks with its top edge that far above the
+  // screen); the logo row + search hide on scroll down and come back on scroll up (and always
+  // while a menu, the search or a dropdown is open). Desktop (>= 1024px) never hides: unchanged.
+  // --nav-h on <html> = the height of the header part currently stuck under the top edge (0 while
+  // hidden): every sticky bar / sidebar below the header offsets itself with it.
+  // Bottom nav "Categories" tab (phones / tablets): open the categories menu of this page's header
+  useEffect(()=>{
+    const open=(e:Event)=>{ e.preventDefault(); setMenuOpen(false); setDropOpen(false); setSearchFocused(false); setMegaOpen(true); };
+    window.addEventListener("ct:open-categories",open);
+    return()=>window.removeEventListener("ct:open-categories",open);
+  },[]);
+  const headerRef = useRef<HTMLElement>(null);
+  const [scrollHidden, setScrollHidden] = useState(false);
+  const keepVisible = menuOpen || megaOpen || searchFocused || dropOpen;
+  const hiddenBar   = scrollHidden && !keepVisible;
+  const keepRef     = useRef(false);
+  const hiddenRef   = useRef(false);
+  useEffect(()=>{ keepRef.current = keepVisible; hiddenRef.current = hiddenBar; });
+  useEffect(()=>{
+    const mq = window.matchMedia("(max-width:1023.98px)");
+    let last = window.scrollY, raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = Math.max(0, window.scrollY);
+        if (!mq.matches || keepRef.current || y < 80) { setScrollHidden(false); last = y; return; }
+        const dy = y - last;
+        if (dy > 10)       { setScrollHidden(true);  last = y; }
+        else if (dy < -10) { setScrollHidden(false); last = y; }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  },[]);
+  useEffect(()=>{
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const mq = window.matchMedia("(max-width:1023.98px)");
+    const apply = () => {
+      const ann  = el.querySelector<HTMLElement>(".nb-ann");
+      const annH = mq.matches && ann ? Math.round(ann.getBoundingClientRect().height) : 0;
+      el.style.setProperty("--nb-ann-h", `${annH}px`);
+      const full = Math.round(el.getBoundingClientRect().height);
+      root.style.setProperty("--nav-h", `${mq.matches && hiddenRef.current ? 0 : Math.max(0, full - annH)}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    mq.addEventListener("change", apply);
+    return () => { ro.disconnect(); mq.removeEventListener("change", apply); root.style.removeProperty("--nav-h"); };
+  },[hiddenBar]);
   useEffect(()=>{
     const h=(e:MouseEvent)=>{ if(dropRef.current&&!dropRef.current.contains(e.target as Node)) setDropOpen(false); };
     document.addEventListener("mousedown",h);
@@ -878,11 +932,12 @@ export default function Navbar() {
       {photoFile && <ImageSearchModal file={photoFile} onClose={closePhoto} onPickAnother={() => imageInputRef.current?.click()}/>}
       {camNotice && <div className="cam-notice" role="status">{ti("unavailable")}</div>}
 
-      <header style={{
-        position:"sticky", top:0, zIndex:50,
+      <header ref={headerRef} className="nb-header" data-nb-hidden={hiddenBar ? "1" : "0"} style={{
+        position:"sticky", top:"calc(-1 * var(--nb-ann-h, 0px))", zIndex:50,
         width:"100%", background:"#fff",
-        boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.10)" : "0 1px 0 #f1f5f9",
-        transition:"box-shadow 0.2s ease",
+        boxShadow: hiddenBar ? "none" : scrolled ? "0 2px 20px rgba(0,0,0,0.10)" : "0 1px 0 #f1f5f9",
+        transform: hiddenBar ? "translateY(-100%)" : "none",
+        transition:"box-shadow 0.2s ease, transform 0.22s ease",
       }}>
 
         {/* ── ROW 1: Announcement bar ── */}
@@ -1008,6 +1063,7 @@ export default function Navbar() {
 
                 {/* Search input row */}
                 <div
+                  className="nb-search-box"
                   style={{
                     display:"flex",
                     width:"100%",
@@ -1134,35 +1190,55 @@ export default function Navbar() {
             </button>
 
             {/* Mobile burger */}
-            <button aria-label={t("menu")} aria-expanded={menuOpen} style={{display:"none",background:"transparent",border:"none",cursor:"pointer",color:"#374151",padding:4,flexShrink:0}} className="nb-burger" onClick={()=>setMenuOpen(!menuOpen)}>
+            <button aria-expanded={menuOpen} style={{display:"none",background:"transparent",border:"none",cursor:"pointer",color:"#374151",padding:"2px 4px",flexShrink:0}} className="nb-burger" onClick={()=>setMenuOpen(!menuOpen)}>
               {menuOpen?<CloseIcon/>:<MenuIcon/>}
+              <span className="nb-burger-lbl">{t("menu")}</span>
             </button>
           </div>
 
           <style>{`
             @keyframes spin { to { transform: rotate(360deg); } }
             .nb-ann-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-inline-end:12px}
-            @media(max-width:960px){
+            /* < 1024px: compact header = logo row (logo, bell, cart, menu) + one full-width search bar */
+            @media(max-width:1023.98px){
               .nb-burger,.nb-cart-m{display:flex!important;order:2}
               .nb-util,.nb-links,.nb-drawer-search{display:none!important}
-              .nb-ann{font-size:10px!important;letter-spacing:0.04em!important}
-              .nb-ann-in{padding:0 12px!important;gap:10px}
-              .nb-ann-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-              .nb-ann-help{flex-shrink:0;font-size:10px!important}
-              .nb-row3{height:auto!important;flex-wrap:wrap;gap:8px 12px!important;padding:8px 12px 10px!important}
+              /* sentence case, never cut: the brand line is content, not decoration */
+              .nb-ann{font-size:12px!important;letter-spacing:0!important;text-transform:none!important;padding:5px 0!important;line-height:1.3}
+              .nb-ann-in{padding:0 12px!important;gap:6px}
+              .nb-ann-text{flex:1;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;margin-inline-end:0}
+              /* 44px tap area around the small help icon without making the bar taller */
+              .nb-ann-help{flex-shrink:0;font-size:12px!important;text-transform:none!important;letter-spacing:0!important;padding:13px 14px!important;margin:-13px -14px!important}
+              .nb-row3{height:auto!important;flex-wrap:wrap;gap:8px 8px!important;padding:6px 12px 10px!important}
               .nb-logo{order:1;margin-inline-end:auto;min-width:0}
+              .nb-logo-box{width:44px!important;height:44px!important;border-radius:10px!important}
+              .nb-logo-img{width:36px!important;height:36px!important}
+              .nb-logo-text{font-size:19px!important}
+              button.nb-burger,button.nb-cart-m,a.nb-cart-m{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+              button.nb-burger{flex-direction:column;gap:1px;min-width:48px}
+              .nb-burger-lbl{font-size:12px;font-weight:600;line-height:1.1;font-family:inherit}
+              .nb-cart-m .nu-bdg{font-size:11px;min-width:19px;height:19px}
               .nb-search-col{order:3;flex:1 1 100%!important;width:100%}
               .nb-search-col input{font-size:16px!important}
+              .nb-search-box{height:48px!important}
+              .search-camera-btn{min-width:48px;padding:0 12px!important}
+              .search-camera-btn svg{width:20px;height:20px}
+              .nb-search-box > button:last-child{min-width:56px;padding:0 16px!important}
+              .nb-header{will-change:transform}
               .nb-drawer{padding:12px 16px 20px!important;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow-y:auto}
             }
+            @media (prefers-reduced-motion: reduce){ .nb-header{transition:none!important} }
             @media(max-width:640px){
-              .nb-logo-box{width:40px!important;height:40px!important;border-radius:9px!important}
-              .nb-logo-img{width:32px!important;height:32px!important}
-              .nb-logo-text{font-size:17px!important}
+              .nb-logo-box{width:44px!important;height:44px!important;border-radius:10px!important}
+              .nb-logo-img{width:36px!important;height:36px!important}
+              .nb-logo-text{font-size:18px!important}
               .nb-hide-sm{display:none}
               .sd-grid{grid-template-columns:repeat(2,1fr)!important}
             }
             @media(max-width:420px){ .nb-help-label{display:none} }
+            /* Narrow phones: the seller shortcut would push "Menu" onto a second row. Ma boutique stays
+               one tap away in the menu and in Account. */
+            @media(max-width:399.98px){ .nb-row3 .nb-store-m{display:none!important} }
             /* Signed-in seller on narrow phones: store, bell, cart and menu stay beside the logo */
             @media(max-width:389.98px){
               .nb-row3:has(.nb-store-m){column-gap:6px!important}
@@ -1196,7 +1272,7 @@ export default function Navbar() {
                 <Store size={18}/>{t("myStore")}
               </Link>
             )}
-            {/* Mobile search (hidden ≤960px: the header search row replaces it) */}
+            {/* Mobile search (hidden < 1024px: the header search row replaces it) */}
             <div className="nb-drawer-search" style={{display:"flex",border:"1.5px solid #e5e7eb",borderRadius:8,overflow:"hidden",height:42}}>
               <input type="text" placeholder={t("searchShort")} aria-label={t("searchPlaceholder")} value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -1242,12 +1318,6 @@ export default function Navbar() {
           </div>
         )}
       </header>
-
-      {/* Phone-only category shortcuts. Outside the sticky header on purpose: it scrolls away. */}
-      <MobileCategoryStrip
-        categories={catsLoaded ? categories : null}
-        onOpenAll={()=>{ setMenuOpen(false); setDropOpen(false); setSearchFocused(false); setMegaOpen(true); }}
-      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Navbar from '@/app/components/layout/Navbar'
 import { fetchHomeFeed, type HomeFeed } from '@/lib/homeFeedApi'
 import { fetchShopOverview, type ShopOverview } from '@/lib/shopPageApi'
@@ -11,7 +11,6 @@ import { ForYouSection, ListsSection } from './FeedSections'
 import LocalSpotlight from './LocalSpotlight'
 import Catalog from './Catalog'
 import { TrustStrip, VendorCta } from './Closing'
-import { useHeaderHeight } from './primitives'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import './shop.css'
 
@@ -21,7 +20,6 @@ export default function ShopPage({ initialOverview }: { initialOverview: ShopOve
   const [feedLoading, setFeedLoading] = useState(true)
   // holds the navigation loader until the first load is done
   usePageLoading(feedLoading)
-  const headerH = useHeaderHeight()
 
   // The server render normally brings the overview; fetch it here only if that failed
   useEffect(() => {
@@ -50,7 +48,7 @@ export default function ShopPage({ initialOverview }: { initialOverview: ShopOve
   return (
     <>
       <Navbar />
-      <main className="sp" style={{ '--nav-h': `${headerH}px` } as CSSProperties}>
+      <main className="sp">
         <QuickViewProvider>
           <ShopHero overview={overview} />
           <DealsSection deals={overview?.deals ?? []} />

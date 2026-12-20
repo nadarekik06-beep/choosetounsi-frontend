@@ -1,0 +1,57 @@
+/* Filter + Sort sheets (phones/tablets). Unlayered class selectors. */
+.mf-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 8px 4px; border: 0; background: transparent;
+  font-family: inherit; font-size: 17px; font-weight: 600; color: #18181b; text-align: start; cursor: pointer; border-bottom: 1px solid #f1f1f3; -webkit-tap-highlight-color: transparent; }
+.mf-row:last-child { border-bottom: 0; }
+.mf-row > span:first-of-type { flex: 1; min-width: 0; }
+.mf-radio { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #a1a1aa; display: flex; align-items: center; justify-content: center; background: #fff; }
+.mf-row[aria-checked="true"] { color: #db142e; font-weight: 800; }
+.mf-row[aria-checked="true"] .mf-radio { border-color: #db142e; }
+.mf-row[aria-checked="true"] .mf-radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #db142e; }
+
+.mf-sec { padding: 14px 0 6px; border-bottom: 1px solid #ececee; }
+.mf-sec:last-child { border-bottom: 0; }
+.mf-h { margin: 0 0 10px; font-size: 17px; font-weight: 800; color: #18181b; display: flex; align-items: center; gap: 8px; }
+.mf-badge { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #db142e; color: #fff; font-size: 12px; font-weight: 800; }
+
+.mf-seg { display: flex; padding: 4px; background: #f1f1f3; border-radius: 14px; margin-bottom: 8px; }
+.mf-seg button { flex: 1; min-height: 44px; border: 0; border-radius: 11px; background: transparent; font-family: inherit; font-size: 16px; font-weight: 700; color: #3f3f46; cursor: pointer; }
+.mf-seg button[aria-pressed="true"] { background: #db142e; color: #fff; }
+
+.mf-price { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mf-price label { flex: 1; min-width: 0; display: block; font-size: 14px; color: #52525b; font-weight: 600; }
+.mf-price input { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1.5px solid #d4d4d8; border-radius: 12px;
+  font-family: inherit; font-size: 17px; font-weight: 700; color: #18181b; background: #fff; -moz-appearance: textfield; }
+.mf-price input::-webkit-outer-spin-button, .mf-price input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.mf-price input:focus { border-color: #db142e; outline: none; }
+.mf-price-dash { padding-top: 22px; color: #71717a; }
+.mf-slider { position: relative; height: 44px; margin: 4px 12px 8px; }
+.mf-slider-track { position: absolute; inset-inline: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: #e4e4e7; }
+.mf-slider-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #db142e; }
+.mf-slider input[type=range] { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.mf-slider input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 3px solid #db142e; box-shadow: 0 2px 6px rgba(0,0,0,.25); cursor: grab; }
+.mf-slider input[type=range]::-moz-range-thumb { pointer-events: auto; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid #db142e; box-shadow: 0 2px 6px rgba(0,0,0,.25); cursor: grab; }
+.mf-slider input[type=range]::-webkit-slider-runnable-track { background: transparent; }
+.mf-slider input[type=range]::-moz-range-track { background: transparent; }
+.mf-slider input[type=range]:focus-visible::-webkit-slider-thumb { outline: 3px solid #18181b; outline-offset: 2px; }
+
+.mf-switch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 8px 4px; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 600; color: #18181b; text-align: start; cursor: pointer; }
+.mf-switch > span:first-child { flex: 1; min-width: 0; }
+.mf-tgl { flex-shrink: 0; position: relative; width: 52px; height: 30px; border-radius: 999px; background: #a1a1aa; transition: background .18s; }
+.mf-tgl::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: transform .18s; }
+.mf-switch[aria-checked="true"] .mf-tgl { background: #198f41; }
+.mf-switch[aria-checked="true"] .mf-tgl::after { transform: translateX(22px); }
+[dir="rtl"] .mf-switch[aria-checked="true"] .mf-tgl::after { transform: translateX(-22px); }
+
+.mf-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.mf-chip { min-height: 44px; min-width: 44px; padding: 0 16px; border: 1.5px solid #d4d4d8; border-radius: 999px; background: #fff; font-family: inherit; font-size: 16px; font-weight: 600; color: #27272a; cursor: pointer; }
+.mf-chip[aria-pressed="true"] { background: #db142e; border-color: #db142e; color: #fff; font-weight: 800; }
+.mf-sw { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid #d4d4d8; background: var(--c, #ccc); cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; }
+.mf-sw[aria-pressed="true"] { border-color: #db142e; box-shadow: 0 0 0 3px #fff inset, 0 0 0 2px #db142e; }
+
+.mf-reset { flex: 0 0 auto; min-height: 52px; padding: 0 18px; border: 2px solid #d4d4d8; border-radius: 14px; background: #fff; font-family: inherit; font-size: 16px; font-weight: 800; color: #18181b; cursor: pointer; }
+.mf-reset:disabled { opacity: .45; cursor: default; }
+.mf-apply { flex: 1; min-width: 0; min-height: 52px; padding: 0 12px; border: 0; border-radius: 14px; background: #db142e; color: #fff; font-family: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.mf-apply:disabled { background: #a1a1aa; cursor: default; }
+.mf-apply[aria-busy="true"] { opacity: .85; }
+.mf-skel { height: 44px; margin-bottom: 8px; border-radius: 12px; background: linear-gradient(90deg, #ececee 25%, #f5f5f6 50%, #ececee 75%); background-size: 600px 100%; animation: cgShimmer 1.3s infinite linear; }
+@media (prefers-reduced-motion: reduce) { .mf-tgl, .mf-tgl::after { transition: none; } .mf-skel { animation: none; } }

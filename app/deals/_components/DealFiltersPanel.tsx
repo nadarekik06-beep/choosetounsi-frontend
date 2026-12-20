@@ -169,7 +169,7 @@ export function FilterSheet({ open, onClose, resultCount, children }: {
 
   if (!open) return null
   return (
-    <div className="dlf-sheet" role="dialog" aria-modal="true" aria-label={t('filters')}>
+    <div className="dlf-sheet" data-ct-modal="" role="dialog" aria-modal="true" aria-label={t('filters')}>
       <div className="dlf-sheet__bd" onClick={onClose} />
       <div className="dlf-sheet__panel" ref={panel} tabIndex={-1}>
         <div className="dlf-sheet__grip" aria-hidden="true" />

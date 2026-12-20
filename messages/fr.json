@@ -168,7 +168,54 @@
       "label": "Parcourir les catégories",
       "all": "Tout voir",
       "allAria": "Voir toutes les catégories"
+    },
+    "bottom": {
+      "label": "Navigation principale",
+      "home": "Accueil",
+      "categories": "Catégories",
+      "cart": "Panier",
+      "favorites": "Favoris",
+      "account": "Compte",
+      "cartAria": "Panier, {count, plural, =0 {vide} one {# article} other {# articles}}"
     }
+  },
+  "account": {
+    "metaTitle": "Mon compte",
+    "title": "Mon compte",
+    "hello": "Bonjour, {name}",
+    "guestTitle": "Bienvenue sur ChooseTounsi",
+    "guestIntro": "Connectez-vous pour suivre vos commandes, retrouver vos favoris et commander plus vite. Pas de compte ? Vous pouvez aussi suivre une commande ci-dessous.",
+    "login": "Se connecter",
+    "register": "Créer un compte",
+    "orders": "Mes commandes",
+    "ordersHint": "Suivre, annuler ou retourner un article",
+    "track": "Suivre ma commande",
+    "trackHint": "Vos commandes sur ce téléphone, ou avec le numéro de commande et le téléphone. Sans compte.",
+    "profile": "Mon profil",
+    "profileHint": "Nom, e-mail, mot de passe",
+    "addresses": "Mes adresses",
+    "addressesHint": "Adresses de livraison enregistrées",
+    "favorites": "Mes favoris",
+    "favoritesHint": "Les articles que vous avez aimés",
+    "complaints": "Aide et réclamations",
+    "complaintsHint": "Un souci avec une commande ?",
+    "store": "Ma boutique",
+    "storeHint": "Gérer mes produits et mes commandes",
+    "support": "Aide et support",
+    "supportHint": "Posez votre question à l’assistant",
+    "language": "Langue",
+    "languageHint": "Choisissez votre langue",
+    "signOut": "Se déconnecter",
+    "shopping": "Mes achats",
+    "settings": "Réglages"
+  },
+  "categories": {
+    "title": "Catégories",
+    "metaTitle": "Catégories",
+    "railLabel": "Catégories principales",
+    "seeAll": "Tout voir : {name}",
+    "noSubs": "Pas encore de sous-catégories ici. Touchez « Tout voir » pour découvrir les produits.",
+    "error": "Impossible de charger les catégories. Vérifiez votre connexion et réessayez."
   },
   "mega": {
     "close": "Fermer les catégories",
@@ -372,7 +419,8 @@
     "brandEyebrow": "Collection exclusive",
     "brandOriginals": "Originals",
     "brandSubtitle": "Sélectionnés. Vérifiés. Exclusivement à nous.",
-    "exploreAll": "Tout explorer"
+    "exploreAll": "Tout explorer",
+    "allCategories": "Toutes les catégories"
   },
   "homeFeed": {
     "sponsoredBadge": "Sponsorisé",
@@ -564,7 +612,12 @@
     "onSale": "En promotion",
     "freeDelivery": "Livraison gratuite",
     "gender": "Genre",
-    "genderAll": "Tous"
+    "genderAll": "Tous",
+    "counting": "Calcul…",
+    "noMatch": "Aucun produit",
+    "showResults": "Voir les résultats",
+    "showProducts": "Afficher {count, plural, one {# produit} other {# produits}}",
+    "reset": "Réinitialiser"
   },
   "category": {
     "sponsored": "Sponsorisé",
@@ -588,7 +641,14 @@
     "genderBar": "Sous-catégories",
     "genderBarPrev": "Sous-catégories précédentes",
     "genderBarNext": "Sous-catégories suivantes",
-    "subBarClear": "Retirer le filtre {name}"
+    "subBarClear": "Retirer le filtre {name}",
+    "backToCategories": "Retour aux catégories",
+    "productCount": "{count, plural, one {# produit} other {# produits}}",
+    "genderSwitch": "Choisir : Tous, Femme ou Homme",
+    "shownOf": "{shown} sur {total} produits affichés",
+    "loadMore": "Voir plus de produits",
+    "loadingMore": "Chargement…",
+    "sortAria": "Trier"
   },
   "product": {
     "selectOptions": "Veuillez choisir : {options}.",

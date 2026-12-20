@@ -75,7 +75,7 @@ export default function SubcategoryIconBar({ categorySlug, gender, activeSub }: 
         .gsb-arr.show{opacity:1;pointer-events:auto}.gsb-arr:hover{color:#db142e}
         .gsb-sk{width:68px;height:68px;border-radius:50%;background:linear-gradient(90deg,#f3f3f3 25%,#ebebeb 50%,#f3f3f3 75%);background-size:700px 100%;animation:shShimmer 1.4s infinite}
         .gsb-skl{width:52px;height:9px;border-radius:4px;background:#f0f0f0}
-        @media(max-width:920px){.gsb-arr{display:none}.gsb-it{width:72px}.gsb-img,.gsb-sk{width:58px;height:58px}.gsb-lb{font-size:11px;max-width:72px}.gsb-list{padding:10px 8px 8px}}
+        @media(max-width:1023.98px){.gsb-arr{display:none}.gsb-list{padding:10px 8px 8px}}
       `}</style>
       <div className="gsb-w">
         <button type="button" className={`gsb-arr${cl ? ' show' : ''}`} onClick={() => ref.current && scrollCarousel(ref.current, 'prev', 300)} aria-label={t('genderBarPrev')}>

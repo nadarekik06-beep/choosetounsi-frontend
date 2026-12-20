@@ -424,7 +424,7 @@ export default function ProductFilterSidebar({
         @media(max-width:920px){ .pfs-desk{display:none} }
       `}</style>
       <div className="pfs-desk">{inner}</div>
-      {mOpen && <><div className="pfs-bd" onClick={() => setMOpen(false)} /><div className="pfs-drawer">{inner}</div></>}
+      {mOpen && <><div className="pfs-bd" data-ct-modal="" onClick={() => setMOpen(false)} /><div className="pfs-drawer">{inner}</div></>}
     </>
   )
 }
