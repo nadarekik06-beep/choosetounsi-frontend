@@ -306,3 +306,8 @@
   /* store name link: 44px touch area without making the card taller */
   .sp-card__shoplink::after { content: ''; position: absolute; inset: -12px -4px; }
 }
+
+/* Quantity offer line: "3 pièces pour 99 DT" + what it saves */
+.pc-offer{margin:5px 0 0;display:flex;flex-direction:column;gap:1px;line-height:1.35}
+.pc-offer b{font-size:13px;font-weight:800;color:#0f172a}
+.pc-offer span{font-size:12px;font-weight:800;color:#198f41}

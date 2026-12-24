@@ -3,12 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import ProductImage from '@/app/components/product/ProductImage'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Heart, ShoppingBag, X, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
-import OfferCards from '@/components/offers/OfferCards'
-import { fetchOffer, type OfferBlock } from '@/lib/offers'
+import useBuyBox, { type BuyProduct } from '@/components/product/useBuyBox'
+import BuyChoices from '@/components/product/BuyChoices'
+import BuyBar from '@/components/product/BuyBar'
 import { useCart } from '@/context/CartContext'
 import { API_BASE } from '@/lib/constants'
 import { currentLocale } from '@/lib/i18n/clientLocale'
@@ -18,21 +18,18 @@ import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
 import { isSoldOut } from '@/lib/madeToOrder'
 import { Stars, TierBadge, asTier } from './primitives'
 
-interface QuickProduct extends PricedProduct {
+interface QuickProduct extends PricedProduct, BuyProduct {
   id: number
   name: string
   slug: string
   stock: number
+  color_images?: Record<string, string[]>
   short_description?: string | null
   description?: string | null
   primary_image_url?: string | null
   images?: { url: string }[]
   category?: { name: string } | null
   seller?: { id: number; business_name?: string | null; name?: string } | null
-  has_variants?: boolean
-  variants?: { id: number; stock: number; price?: number; effective_price?: number }[]
-  /** Set when the product has a live quantity offer */
-  offer_badge?: string | null
   promo_type?: 'flash_sale' | 'promotion' | null
   /** "Sur commande": business days to make it (null for regular products) */
   is_made_to_order?: boolean
@@ -78,18 +75,14 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   const tc = useTranslations('shopPage.card')
   const tp = useTranslations('productCard')
   const to = useTranslations('offers')
+  const tpd = useTranslations('product')
   const { price } = useFormat()
-  const router = useRouter()
-  const { addToCart, isFavorited, toggleFavorite, mustLogIn } = useCart()
+  const { isFavorited, toggleFavorite } = useCart()
   const [product, setProduct] = useState<QuickProduct | null>(null)
   const [failed, setFailed] = useState(false)
   const [active, setActive] = useState(0)
-  const [adding, setAdding] = useState(false)
-  const [added, setAdded] = useState(false)
-  // Quantity offer: visible without choosing anything, "1 piece" selected
-  const [offer, setOffer] = useState<OfferBlock | null>(null)
-  const [quantity, setQuantity] = useState(1)
   const dialog = useRef<HTMLDivElement>(null)
+  const box = useBuyBox(product, { scope: () => dialog.current })
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -102,16 +95,6 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
       .catch(e => { if (e?.name !== 'AbortError') setFailed(true) })
     return () => ctrl.abort()
   }, [seed.slug])
-
-  const offerId = product?.offer_badge && !product.promo_type ? product.id : null
-  const onlyVariant = product?.variants?.length === 1 ? product.variants[0].id : 0
-  useEffect(() => {
-    if (!offerId) return
-    const ctrl = new AbortController()
-    fetchOffer(offerId, Array<number>(quantity).fill(onlyVariant), currentLocale(), ctrl.signal)
-      .then(setOffer).catch(() => {})
-    return () => ctrl.abort()
-  }, [offerId, onlyVariant, quantity])
 
   // Escape closes, Tab stays inside, body doesn't scroll behind
   useEffect(() => {
@@ -138,29 +121,32 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
     const push = (u?: string | null) => { if (u && !out.includes(u)) out.push(u) }
     push(product?.primary_image_url ?? seed.image)
     product?.images?.forEach(i => push(i.url))
+    Object.values(product?.color_images ?? {}).forEach(list => list.forEach(push))
     return out
   })()
   const variants = product?.variants ?? []
-  const needsOptions = variants.length > 1
-  const variantPrices = variants.map(v => Number(v.effective_price ?? v.price))
-  const fromPrice = offer && new Set(variantPrices).size > 1 ? Math.min(...variantPrices) : null
-  const soldOut = product ? isSoldOut(product) : false
-  const fav = product ? isFavorited(product.id) : false
+  const promo = !!product?.promo_type
+  const selected = box.selectedVariant as { price?: number | string; effective_price?: number; original_price?: number } | undefined
+  const variantPrices = variants.map(v => Number(promo && v.effective_price != null ? v.effective_price : v.price))
+  const fromPrice = product?.offer_badge && !selected && new Set(variantPrices).size > 1 ? Math.min(...variantPrices) : null
+  const selectedPrice = selected ? Number(promo && selected.effective_price != null ? selected.effective_price : selected.price) : null
+  const unitPrice = fromPrice ?? selectedPrice ?? Number(product?.final_price ?? product?.effective_price ?? product?.price ?? 0)
+  const soldOut = product ? isSoldOut(product) || box.outOfStock : false
+  const fav = product ? isFavorited(product.id, box.selectedVariant?.id ?? null) : false
   const tier = asTier(seed.plan)
   const shopName = product?.seller?.business_name || product?.seller?.name
 
+  // The tapped color's first photo
+  const showColor = (key: string) => {
+    const first = product?.color_images?.[key]?.[0]
+    if (!first) return
+    const i = images.indexOf(first)
+    if (i >= 0) setActive(i)
+  }
+
   const add = async () => {
-    if (!product || adding || soldOut) return
-    // Colors / sizes are chosen on the product page, with the quantity kept
-    if (needsOptions) { router.push(`/products/${product.slug}${quantity > 1 ? `?qty=${quantity}` : ''}`); return }
-    if (mustLogIn()) { router.push(`/auth/login?redirect=${encodeURIComponent('/shop')}`); return }
-    setAdding(true)
-    try {
-      if (await addToCart(product.id, quantity, onlyVariant || null)) {
-        setAdded(true)
-        setTimeout(onClose, 700)
-      }
-    } finally { setAdding(false) }
+    if (!product || box.adding || soldOut) return
+    if (await box.addToBasket()) setTimeout(onClose, 700)
   }
 
   return (
@@ -170,6 +156,17 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
           <X size={18} aria-hidden="true" />
         </button>
 
+        <div className="sp-qv__head">
+          <h2 id="sp-qv-title" className="sp-qv__name">{product?.name ?? seed.name}</h2>
+          {(shopName || tier) && (
+            <p className="sp-qv__seller">
+              {t('soldBy')}{' '}
+              {product?.seller?.id ? <Link href={`/sellers/${product.seller.id}`}>{shopName}</Link> : <b>{shopName}</b>}
+              {tier && <TierBadge tier={tier} />}
+            </p>
+          )}
+        </div>
+
         <div className="sp-qv__gallery">
           <div className="sp-qv__main">
             {images[active] ? (
@@ -178,7 +175,7 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
           </div>
           {images.length > 1 && (
             <div className="sp-qv__thumbs">
-              {images.slice(0, 8).map((src, i) => (
+              {images.map((src, i) => (
                 <button key={src} type="button" className="sp-qv__thumb" aria-current={i === active}
                   aria-label={t('image', { index: i + 1, total: images.length })} onClick={() => setActive(i)}>
                   <ProductImage src={src} alt="" fill sizes="56px" />
@@ -189,15 +186,6 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
         </div>
 
         <div className="sp-qv__info">
-          {product?.category?.name && <p className="sp-qv__cat">{product.category.name}</p>}
-          <h2 id="sp-qv-title" className="sp-qv__name">{product?.name ?? seed.name}</h2>
-          {(shopName || tier) && (
-            <p className="sp-qv__seller">
-              {t('soldBy')}{' '}
-              {product?.seller?.id ? <Link href={`/sellers/${product.seller.id}`}>{shopName}</Link> : <b>{shopName}</b>}
-              {tier && <TierBadge tier={tier} />}
-            </p>
-          )}
           <Stars rating={seed.rating} count={seed.reviews}
             label={seed.rating ? tc('rating', { rating: seed.rating.toFixed(1), count: seed.reviews ?? 0 }) : undefined} />
 
@@ -214,18 +202,25 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
             <>
               {fromPrice !== null
                 ? <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#0f172a' }}>{to('from', { price: price(fromPrice) })}</p>
-                : <ProductPrice product={product} size="lg" pack />}
-              {offer && (
-                <div style={{ marginTop: 12 }}>
-                  <p style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>{to('title')}</p>
-                  <OfferCards cards={offer.cards} selected={quantity} onSelect={setQuantity} />
+                : <ProductPrice product={selected ? { ...product, price: selectedPrice!, final_price: selectedPrice!, effective_price: selectedPrice!, original_price: Number(selected.original_price ?? selected.price) } : product} size="lg" pack />}
+              <BuyChoices box={box} product={product} colorImages={product.color_images ?? {}} fallbackImage={images[0] ?? null} onColorPick={showColor} />
+              {!box.isOwnProduct && (
+                <div className="sp-qv__actions">
+                  <button type="button" className="sp-btn sp-btn--ghost" onClick={add} disabled={soldOut || box.adding}>
+                    {box.added ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
+                    {box.added ? tc('added') : tp('addToCart')}
+                  </button>
+                  <button type="button" className={`sp-qv__fav${fav ? ' is-on' : ''}`} aria-pressed={fav}
+                    aria-label={fav ? tc('removeFavorite') : tp('wishlist')} onClick={() => toggleFavorite(product.id, box.selectedVariant?.id ?? null)}>
+                    <Heart size={18} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
+                  </button>
                 </div>
               )}
+              {box.isOwnProduct && <p className="sp-qv__note">{tpd('ownProduct')}</p>}
               {!madeToOrder && <p className={`sp-qv__stock${soldOut ? ' is-out' : ''}`}>{soldOut ? tp('soldOut') : t('inStock')}</p>}
               {(product.short_description || product.description) && (
                 <p className="sp-qv__desc">{product.short_description || product.description}</p>
               )}
-              {needsOptions && <p className="sp-qv__note">{t('options')}</p>}
               <div style={{ marginTop: 12 }}>
                 {madeToOrder
                   ? <MadeToOrderBlock preparationDays={product.preparation_days} compact />
@@ -234,20 +229,10 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
             </>
           )}
 
-          <div className="sp-qv__actions">
-            <button type="button" className="sp-btn sp-btn--primary" onClick={add} disabled={!product || soldOut || adding}>
-              {added ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
-              {added ? tc('added') : needsOptions ? tc('chooseOptions') : tp('addToCart')}
-            </button>
-            {product && (
-              <button type="button" className={`sp-qv__fav${fav ? ' is-on' : ''}`} aria-pressed={fav}
-                aria-label={fav ? tc('removeFavorite') : tp('wishlist')} onClick={() => toggleFavorite(product.id)}>
-                <Heart size={18} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
-              </button>
-            )}
-          </div>
           <Link href={`/products/${seed.slug}`} className="sp-qv__more">{t('viewDetails')}</Link>
         </div>
+
+        {product && !box.isOwnProduct && <BuyBar box={box} unitPrice={unitPrice} unitFrom={fromPrice !== null} className="sp-qv__bar" />}
       </div>
     </div>
   )

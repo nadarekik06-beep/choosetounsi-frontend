@@ -99,6 +99,7 @@ export default function ProductCard({
 }) {
   const t  = useTranslations('productCard')
   const tc = useTranslations('shopPage.card')
+  const to = useTranslations('offers')
   const router = useRouter()
   const pathname = usePathname()
   const fmt = useFormat()
@@ -139,6 +140,7 @@ export default function ProductCard({
   const isDeal = layout === 'deal'
   const isRow = layout === 'row'
   const pricing = promoPricing(product)
+  const offer = product.quantity_offer
   const savings = pricing.hasDiscount ? pricing.original - pricing.final : 0
 
   const onOpen = () => {
@@ -276,6 +278,12 @@ export default function ProductCard({
         {product.free_delivery && <FreeDeliveryBadge free style={{ marginTop: 3 }} />}
         {isDeal && savings > 0.0005 && <p className="sp-card__save">{tc('save', { amount: fmt.price(savings) })}</p>}
         {!soldOut && !madeToOrder && product.stock <= 5 && <p className="sp-card__low">{t('onlyLeft', { count: product.stock })}</p>}
+        {offer && (
+          <p className="pc-offer">
+            <b>{to(offer.from ? 'listFrom' : 'listFor', { count: offer.quantity, price: fmt.price(offer.total) })}</b>
+            <span>{to('save', { amount: fmt.price(offer.savings) })}</span>
+          </p>
+        )}
         {footer}
         {(isDeal || isRow) && (
           <button type="button" className={`sp-card__cta${added ? ' is-done' : ''}${isRow ? ' sp-card__cta--row' : ''}`} onClick={onAdd} disabled={adding || soldOut}>

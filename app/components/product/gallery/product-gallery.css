@@ -72,3 +72,10 @@
   .pg-hint{animation:none!important}
   .pg-hint.is-out{display:none}
 }
+
+/* Touch: tap a photo to see it full screen; tap again to enlarge */
+.pg-full{position:fixed;inset:0;z-index:2000;background:#fff}
+.pg-full__scroll{position:absolute;inset:0;overflow:auto;display:flex;touch-action:pan-x pan-y pinch-zoom}
+.pg-full__scroll img{margin:auto;width:100%;height:100%;object-fit:contain;flex-shrink:0}
+.pg-full__scroll.is-big img{width:250%;height:auto}
+.pg-full__close{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(15,23,42,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}

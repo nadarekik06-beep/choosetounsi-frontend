@@ -44,6 +44,8 @@ export interface PricedProduct {
   pack_quantity?: number | null
   // Quantity offer ("2e à -50 %"), when the API says the product has one
   offer_badge?: string | null
+  // Product lists of offers: the best offer's amounts, from the API
+  quantity_offer?: { quantity: number; total: number; savings: number; from: boolean } | null
   // Delivery (backend PricingService): free_delivery false = delivery_charge is added at checkout
   free_delivery?: boolean | null
   delivery_charge?: number | null

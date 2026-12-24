@@ -485,7 +485,10 @@
     "add": "Add",
     "offerLine": "Quantity offer",
     "alsoInPack": "Also available in a pack",
-    "seePack": "See pack"
+    "seePack": "See pack",
+    "listFor": "{count} pieces for {price}",
+    "listFrom": "{count} pieces from {price}",
+    "listTitle": "Quantity offers"
   },
   "multiItem": {
     "total": "Total",
@@ -748,7 +751,15 @@
     "optionHint": "Choose an option",
     "unavailable": "unavailable",
     "axisLabel": "{axis}:",
-    "returnsDefectOnly": "Exchange/refund only if defective or not as described"
+    "returnsDefectOnly": "Exchange/refund only if defective or not as described",
+    "order": "Order now",
+    "codNote": "Cash on delivery",
+    "seeMore": "see more",
+    "seeLess": "see less",
+    "pickSize": "Choose a size",
+    "pickColor": "Choose a color",
+    "ofWhichDelivery": "incl. delivery {price}",
+    "closeZoom": "Close photo"
   },
   "recommendations": {
     "flash": "FLASH",
@@ -1851,7 +1862,8 @@
       "flash": "Flash sales",
       "promo": "Promotions",
       "pack": "Packs",
-      "coupon": "Coupons"
+      "coupon": "Coupons",
+      "offer": "Quantity offers"
     },
     "sort": {
       "recommended": "Recommended",
@@ -1882,7 +1894,8 @@
       "couponMin": "On orders from {amount}"
     },
     "stockLeft": "Only {count} left",
-    "upToSavings": "Save up to {percent}%"
+    "upToSavings": "Save up to {percent}%",
+    "offersTitle": "Buy more, save more"
   },
   "packDetail": {
     "metaTitle": "Bundle",

@@ -59,8 +59,10 @@ body:has([data-ct-modal]) .ct-fab { display: none !important; }
 body:has(.co-sticky) { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
 body:has(.co-sticky) .ct-fab { display: none !important; }
 @media (max-width: 768px) {
-  body:has(.pd-sticky) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  body:has(.pd-sticky) .ct-fab { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  body:has(.pd-sticky) .ct-fab { bottom: calc(92px + env(safe-area-inset-bottom)) !important; scale: .75; transform-origin: bottom; }
+  /* Product just opened: the chat button would sit on the price or the offers */
+  body.pd-at-top .ct-fab { display: none !important; }
+  body:has(.pd-sticky) { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 
 /* Wizard stepper (product modal): scrolls sideways only, with no visible scrollbar */

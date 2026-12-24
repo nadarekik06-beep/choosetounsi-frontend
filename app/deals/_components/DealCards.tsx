@@ -38,6 +38,7 @@ export function OfferBadge({ item }: { item: DealItem }) {
         </span>
       )}
       {primary === 'promo' && <DiscountBadge percent={item.percent} />}
+      {primary === 'offer' && <span className="dl-badge dl-badge--offer" dir="auto">{item.product!.offer_badge}</span>}
       {primary === 'pack' && (
         <span className="dl-badge dl-badge--pack"><Package size={13} strokeWidth={2.5} aria-hidden="true" /> {t('itemsCount', { count: item.pack!.items_count })}</span>
       )}

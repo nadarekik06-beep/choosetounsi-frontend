@@ -13,7 +13,7 @@ import type { CardSwatch } from '@/app/components/product/cardData'
 import type { ActivePromotion } from '@/lib/promotionsApi'
 import { getToken, getUser, isAuthenticated } from '@/lib/auth'
 import ProductFilterSidebar, { DEFAULT_FILTERS, appendFilterParams, hasActiveFilters, type F } from '@/app/components/filters/ProductFilterSidebar'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { parseSellerId, storePath } from '@/lib/storeLink'
 import { ShareStoreButtons } from '@/app/components/seller/ShareStore'
@@ -285,6 +285,8 @@ export default function SellerStorefrontPage() {
   const t   = useTranslations('storefront')
   const tc  = useTranslations('common')
   const tf  = useTranslations('filters')
+  const to  = useTranslations('offers')
+  const locale = useLocale()
   // The segment is "12" or the clean "12-store-name"; every API call uses the numeric id
   const { id: segment } = useParams<{ id: string }>()
   const id = parseSellerId(segment)
@@ -315,6 +317,7 @@ export default function SellerStorefrontPage() {
 
   // ── Special Offers tab ──
   const [packs, setPacks] = useState<Pack[]>([])
+  const [offerProducts, setOfferProducts] = useState<GridProduct[]>([])
   const [packsLoading, setPacksLoading] = useState(true)
 
   // ── Follow ──
@@ -366,6 +369,15 @@ export default function SellerStorefrontPage() {
       .finally(() => setPacksLoading(false))
   }, [id])
 
+  // Products with a quantity offer the client can use now
+  useEffect(() => {
+    if (!id) return
+    fetch(`${API_BASE}/offers/products?seller_id=${id}`, { headers: { Accept: 'application/json', 'Accept-Language': locale } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => { if (json?.success) setOfferProducts(json.data) })
+      .catch(() => {})
+  }, [id, locale])
+
   // Debounce the sidebar's search field before it hits the server
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(f.q), 400)
@@ -405,6 +417,11 @@ export default function SellerStorefrontPage() {
 
   const flashPromos    = useMemo(() => seller?.promotions.filter(p => p.type === 'flash_sale') ?? [], [seller])
   const discountPromos = useMemo(() => seller?.promotions.filter(p => p.type === 'discount') ?? [], [seller])
+  // A product appears once: under its promotion (which keeps the badge), with the offer line, else under offers
+  const offerById = useMemo(() => new Map(offerProducts.map(p => [p.id, p.quantity_offer])), [offerProducts])
+  const promoIds = useMemo(() => new Set([...flashPromos, ...discountPromos].flatMap(p => p.products.map(x => x.id))), [flashPromos, discountPromos])
+  const promoGrid = (promo: SellerPromotion) => promoProductsToGrid(promo).map(p => ({ ...p, quantity_offer: offerById.get(p.id) ?? null }))
+  const offerOnly = offerProducts.filter(p => !promoIds.has(p.id))
   const hasCoupons     = (seller?.coupons.length ?? 0) > 0
 
   // The session lives in localStorage: read it after mount so SSR and hydration agree
@@ -688,7 +705,7 @@ export default function SellerStorefrontPage() {
       {/* ══════════════════ SPECIAL OFFERS ══════════════════ */}
       {tab === 'offers' && (
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 24px 56px' }}>
-          {flashPromos.length === 0 && discountPromos.length === 0 && packs.length === 0 && seller.coupons.length === 0 && !packsLoading ? (
+          {flashPromos.length === 0 && discountPromos.length === 0 && packs.length === 0 && offerProducts.length === 0 && seller.coupons.length === 0 && !packsLoading ? (
             <p style={{ fontSize: 13, color: '#9ca3af', fontWeight: 500 }}>{t('noOffers')}</p>
           ) : (
             <>
@@ -699,7 +716,7 @@ export default function SellerStorefrontPage() {
                     <h2 style={{ fontSize: 15, fontWeight: 800, color: '#111', margin: 0 }}>{promo.name}</h2>
                     <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: RED, padding: '2px 9px', borderRadius: 999 }}>{promo.discount_label}</span>
                   </div>
-                  <ProductRow products={promoProductsToGrid(promo)} />
+                  <ProductRow products={promoGrid(promo)} />
                 </div>
               ))}
 
@@ -710,9 +727,17 @@ export default function SellerStorefrontPage() {
                     <h2 style={{ fontSize: 15, fontWeight: 800, color: '#111', margin: 0 }}>{promo.name}</h2>
                     <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: GREEN, padding: '2px 9px', borderRadius: 999 }}>{promo.discount_label}</span>
                   </div>
-                  <ProductRow products={promoProductsToGrid(promo)} />
+                  <ProductRow products={promoGrid(promo)} />
                 </div>
               ))}
+
+              {offerOnly.length > 0 && (
+                <div style={{ marginBottom: 36 }}>
+                  <h2 style={{ fontSize: 15, fontWeight: 800, color: '#111', margin: '0 0 2px' }}>{to('listTitle')}</h2>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: GREEN, margin: '0 0 14px' }}>{to('title')}</p>
+                  <ProductRow products={offerOnly} />
+                </div>
+              )}
 
               {packs.length > 0 && (
                 <div style={{ marginBottom: 36 }}>

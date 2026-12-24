@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, LayoutGrid, Package, Tag, Ticket, X, Zap, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Layers, LayoutGrid, Package, Tag, Ticket, X, Zap, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { DISCOUNT_STEPS, SORT_KEYS, type DealFilters, type TypeFilter } from './model'
@@ -14,8 +14,8 @@ export interface Facets {
   bounds: { min: number; max: number }
 }
 
-export const TYPE_ORDER: TypeFilter[] = ['all', 'flash', 'promo', 'pack', 'coupon']
-export const TYPE_ICON: Record<TypeFilter, LucideIcon> = { all: LayoutGrid, flash: Zap, promo: Tag, pack: Package, coupon: Ticket }
+export const TYPE_ORDER: TypeFilter[] = ['all', 'flash', 'promo', 'pack', 'offer', 'coupon']
+export const TYPE_ICON: Record<TypeFilter, LucideIcon> = { all: LayoutGrid, flash: Zap, promo: Tag, pack: Package, offer: Layers, coupon: Ticket }
 
 /** Offer type line icon, 16px, inherits the text colour. */
 export function TypeIcon({ type, size = 16 }: { type: TypeFilter; size?: number }) {
@@ -115,7 +115,7 @@ export function FiltersBody({ f, facets, update, clear, hasActive }: {
       </Section>
 
       <Section id="type" title={t('dealType')} open={open.has('type')} onToggle={() => toggle('type')}>
-        {TYPE_ORDER.map(k => (
+        {TYPE_ORDER.filter(k => k !== 'offer' || facets.types.offer > 0 || f.type === 'offer').map(k => (
           <Option key={k} type="radio" name={`${uid}-type`} checked={f.type === k} onChange={() => update({ type: k })}
             label={<><TypeIcon type={k} /> {t(`tabs.${k}`)}</>} count={facets.types[k]} />
         ))}

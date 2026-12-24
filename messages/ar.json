@@ -485,7 +485,10 @@
     "add": "زيد",
     "offerLine": "عرض الكمية",
     "alsoInPack": "موجود زادة في باك",
-    "seePack": "شوف الباك"
+    "seePack": "شوف الباك",
+    "listFor": "{count, plural, =2 {قطعتان} few {# قطع} other {# قطعة}} بـ {price}",
+    "listFrom": "{count, plural, =2 {قطعتان} few {# قطع} other {# قطعة}} ابتداءً من {price}",
+    "listTitle": "عروض الكمية"
   },
   "multiItem": {
     "total": "المجموع",
@@ -748,7 +751,15 @@
     "optionHint": "اختر خيارًا",
     "unavailable": "غير متوفر",
     "axisLabel": "{axis}:",
-    "returnsDefectOnly": "الاستبدال/الاسترجاع فقط إذا كان المنتج معيبًا أو غير مطابق"
+    "returnsDefectOnly": "الاستبدال/الاسترجاع فقط إذا كان المنتج معيبًا أو غير مطابق",
+    "order": "اطلب الآن",
+    "codNote": "الدفع عند الاستلام",
+    "seeMore": "عرض المزيد",
+    "seeLess": "عرض أقل",
+    "pickSize": "اختر المقاس",
+    "pickColor": "اختر اللون",
+    "ofWhichDelivery": "منها التوصيل {price}",
+    "closeZoom": "إغلاق الصورة"
   },
   "recommendations": {
     "flash": "فلاش",
@@ -1851,7 +1862,8 @@
       "flash": "تخفيضات فلاش",
       "promo": "عروض",
       "pack": "باقات",
-      "coupon": "قسائم"
+      "coupon": "قسائم",
+      "offer": "عروض الكمية"
     },
     "sort": {
       "recommended": "مقترح",
@@ -1882,7 +1894,8 @@
       "couponMin": "ابتداءً من {amount} شراء"
     },
     "stockLeft": "تبقّى {count} فقط",
-    "upToSavings": "وفّر حتى {percent}%"
+    "upToSavings": "وفّر حتى {percent}%",
+    "offersTitle": "اشترِ أكثر ووفّر أكثر"
   },
   "packDetail": {
     "metaTitle": "باقة",

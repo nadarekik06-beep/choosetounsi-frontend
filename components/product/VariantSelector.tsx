@@ -5,7 +5,7 @@
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { sortSizeOptions } from '@/lib/sizes'
-import type { ColorOption, PickerAxis } from '@/lib/variantSelection'
+import { isSizeAxis, type ColorOption, type PickerAxis } from '@/lib/variantSelection'
 
 const CSS_TEXT = `
         /* Color swatches: big tiles, the variant photo fills them */
@@ -159,7 +159,7 @@ export default function VariantSelector({
 
             {missing && (
               <p role="alert" style={{ fontSize: 12.5, color: '#db142e', fontWeight: 700, margin: '8px 0 0' }}>
-                {t('selectOptions', { options: axis.name })}
+                {isColor ? t('pickColor') : isSizeAxis(axis) ? t('pickSize') : t('selectOptions', { options: axis.name })}
               </p>
             )}
           </div>

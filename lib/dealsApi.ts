@@ -17,6 +17,8 @@ export interface DealCoupon {
 export interface DealsProduct extends Omit<DealProduct, 'deal'> {
   deal: DealProduct['deal'] | null
   coupon: DealCoupon | null
+  offer_badge?: string | null
+  quantity_offer?: { quantity: number; total: number; savings: number; from: boolean } | null
   category_id: number | null
   category: { id: number; name: string; name_fr?: string | null; name_ar?: string | null; slug: string } | null
   views: number

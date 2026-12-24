@@ -1,41 +1,37 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useEffect, useState, useRef, useMemo } from 'react'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   Heart, ShoppingCart, ChevronRight, Star, Shield, Truck,
-  Share2, Minus, Plus,
-  CheckCircle, Zap, Check,
+  Share2, CheckCircle,
 } from 'lucide-react'
 import ProductGallery, { type GalleryFocusRequest } from '@/app/components/product/gallery/ProductGallery'
 import { buildGallerySlides, type GalleryColor } from '@/app/components/product/gallery/gallerySlides'
 import { useCart } from '@/context/CartContext'
-import { getUser } from '@/lib/auth'
 import { trackView } from '@/lib/tracking'
 import type { ProductVariant, SelectableAxis } from '@/lib/shopApi'
 import ProductRecommendations from 'app/components/ProductRecommendations'
 import AdStrip from '@/components/ads/AdStrip'
 import CountdownTimer from '@/app/components/promotions/CountdownTimer'
-import ProductPrice, { ProductPromoBadges, type PricedProduct } from '@/app/components/promotions/ProductPrice'
+import ProductPrice, { DiscountBadge, promoPricing, type PricedProduct } from '@/app/components/promotions/ProductPrice'
 import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
 import DeliveryEstimateBox from '@/app/components/delivery/DeliveryEstimateBox'
 import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
 import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
-import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import ProductReviewsSection from '@/app/components/reviews/ProductReviewsSection';
-import { useLocale, useTranslations } from 'next-intl'
-import OfferCards from '@/components/offers/OfferCards'
-import PiecePicker, { scrollToPiece, type OpenPiece } from '@/components/offers/PiecePicker'
-import VariantSelector from '@/components/product/VariantSelector'
-import { optionAvailable, selectionOf, settlePieces, singleOptions, variantFor, type ColorOption, type Selection } from '@/lib/variantSelection'
+import { useTranslations } from 'next-intl'
+import useBuyBox from '@/components/product/useBuyBox'
+import BuyChoices from '@/components/product/BuyChoices'
+import BuyBar, { useTotalLabel } from '@/components/product/BuyBar'
+import type { ColorOption } from '@/lib/variantSelection'
 import PacksOnProduct from '@/components/offers/PacksOnProduct'
-import { fetchOffer, groupUnits, type OfferBlock, type PackOnProduct } from '@/lib/offers'
+import type { PackOnProduct } from '@/lib/offers'
 import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
 import { API_BASE, STORAGE_URL } from '@/lib/constants'
-import { sortSizeOptions } from '@/lib/sizes'
 
 function resolveImg(path: string | null | undefined): string | null {
   if (!path) return null
@@ -156,50 +152,37 @@ function AttributeRow({ attr }: { attr: AttributeData }) {
 
 export default function ProductDetailPage() {
   const td     = useTranslations('deliveryEstimate')
-  const to     = useTranslations('offers')
-  const locale = useLocale()
   const t      = useTranslations('product')
   const tc     = useTranslations('common')
+  const to     = useTranslations('offers')
   const format = useFormat()
   const params = useParams()
-  const router = useRouter()
   const slug   = params?.slug as string
 
-  const { addToCart, isFavorited, toggleFavorite, cartLoading, mustLogIn } = useCart()
+  const { isFavorited, toggleFavorite } = useCart()
 
   const [product,         setProduct]         = useState<Product | null>(null)
   const [loading,         setLoading]         = useState(true)
   // holds the navigation loader until the first load is done
   usePageLoading(loading)
   const [error,           setError]           = useState(false)
-  const [quantity,        setQuantity]        = useState(1)
-  const [addedToCart,     setAddedToCart]     = useState(false)
   const [tab,             setTab]             = useState<'description' | 'details' | 'attributes'>('description')
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({})
-  // Quantity offer (cards, per-piece colors / sizes)
-  const [offer, setOffer] = useState<OfferBlock | null>(null)
-  // Pieces 2, 3… of the offer (piece 1 is selectedOptions); kept when the quantity changes
-  const [extraPieces, setExtraPieces] = useState<Selection[]>([])
-  const [openPiece, setOpenPiece] = useState<OpenPiece>('auto')
-  const [flaggedPiece, setFlaggedPiece] = useState<number | null>(null)
-  const [otherQuantity, setOtherQuantity] = useState(false)
-  // The API said this product has nothing to offer right now (flash sale, better promotion)
-  const [offerEmpty, setOfferEmpty] = useState(false)
-  // Axes still to pick after a Buy / Add to cart tap (highlighted + scrolled to)
-  const [missingAxes,     setMissingAxes]     = useState<string[]>([])
-  const [shakeKey,        setShakeKey]        = useState(0)
-  const [buyNowLoading,   setBuyNowLoading]   = useState(false)
   const [activePromotion, setActivePromotion] = useState<ActivePromotion | null>(null)
   const [sellerImgErr,    setSellerImgErr]    = useState(false)
-  const buyNowRef = useRef(false)
+  // ?qty=3 and ?color=<option id>: the quantity tapped in the popup, the color a photo search matched
+  const [arrival, setArrival] = useState({ quantity: 1, color: 0 })
+
+  // The name is cut at 2 lines on phones; "see more" only when something is hidden
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const [titleOpen, setTitleOpen] = useState(false)
+  const [titleCut,  setTitleCut]  = useState(false)
 
   // ── Gallery state: kept apart from the selection on purpose ──────────────────
-  // The selected variant (selectedOptions) changes ONLY in VariantSelector's onSelect,
-  // i.e. when the buyer taps a swatch or a size. The gallery never receives
-  // setSelectedOptions; it gets a one-way "show this color" request (galleryFocus) and
-  // reports back only which color is ON SCREEN (previewColorKey), for display hints.
-  // Never derive the selection from the gallery: a buyer who chose Noir and swipes onto
-  // a white photo still buys Noir (cart, checkout and order use selectedVariant.id).
+  // The selected variant changes ONLY when the buyer taps a swatch or a size. The
+  // gallery never receives a setter; it gets a one-way "show this color" request
+  // (galleryFocus) and reports back only which color is ON SCREEN (previewColorKey),
+  // for display hints. Never derive the selection from the gallery: a buyer who chose
+  // Noir and swipes onto a white photo still buys Noir.
   const [galleryLeadColor, setGalleryLeadColor] = useState<string | undefined>(undefined)
   const [galleryFocus,     setGalleryFocus]     = useState<GalleryFocusRequest | null>(null)
   const [previewColorKey,  setPreviewColorKey]  = useState<string | null>(null)
@@ -207,11 +190,7 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!slug) return
     setLoading(true)
-    setSelectedOptions({})
-    // ?qty=3: the quantity tapped in the product popup
-    const wantedQuantity = Number(new URLSearchParams(window.location.search).get('qty'))
-    setQuantity(wantedQuantity >= 1 && wantedQuantity <= 100 ? Math.floor(wantedQuantity) : 1)
-    setOffer(null); setOfferEmpty(false); setExtraPieces([]); setOtherQuantity(false); setOpenPiece('auto'); setFlaggedPiece(null)
+    setTitleOpen(false)
     setGalleryLeadColor(undefined)
     setGalleryFocus(null)
     setPreviewColorKey(null)
@@ -220,52 +199,46 @@ export default function ProductDetailPage() {
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(json => {
         const prod: Product = json.data
+        const query = new URLSearchParams(window.location.search)
+        const qty = Math.floor(Number(query.get('qty')))
+        const color = Number(query.get('color'))
+        setArrival({ quantity: qty >= 1 && qty <= 100 ? qty : 1, color })
         setProduct(prod)
         trackView(prod.id)
-        if (prod.promotion) {
-          setActivePromotion(prod.promotion)
-        }
-        if (prod.has_variants && prod.selectable_axes?.length > 0) {
-          const auto: Record<string, string> = {}
-          // ?color=<attribute option id>: the color photo search matched (or any link to one color)
-          const wanted = Number(new URLSearchParams(window.location.search).get('color'))
-          for (const axis of prod.selectable_axes) {
-            if (wanted && axis.type === 'color') {
-              const o = (axis.options as ColorOption[]).find(o => o.id === wanted || o.ids?.includes(wanted))
-              if (o) { auto[axis.slug] = o.group_key ?? String(o.id); continue }
-            }
-            if (axis.options.length === 1) {
-              if (axis.type === 'color') {
-                const o = axis.options[0] as ColorOption
-                auto[axis.slug] = o.group_key ?? String(o.id)
-              } else {
-                auto[axis.slug] = String(axis.options[0].id)
-              }
-            }
-          }
-          if (Object.keys(auto).length > 0) setSelectedOptions(auto)
-          // The color selected on arrival leads the gallery order
-          const colorSlug = prod.selectable_axes.find(a => a.type === 'color')?.slug
-          setGalleryLeadColor(colorSlug ? auto[colorSlug] : undefined)
+        if (prod.promotion) setActivePromotion(prod.promotion)
+        // The color selected on arrival leads the gallery order
+        const colorAx = prod.has_variants ? prod.selectable_axes?.find(a => a.type === 'color') : undefined
+        if (colorAx) {
+          const options = colorAx.options as ColorOption[]
+          const o = options.find(o => !!color && (o.id === color || o.ids?.includes(color))) ?? (options.length === 1 ? options[0] : undefined)
+          setGalleryLeadColor(o ? o.group_key ?? String(o.id) : undefined)
         }
       })
       .catch(() => setError(true))
       .finally(() => setLoading(false))
   }, [slug])
 
-  const axes        = product?.selectable_axes ?? []
-  const variants    = product?.variants ?? []
-  const hasVariants = product?.has_variants ?? false
-  const colorAxis   = axes.find(a => a.type === 'color')
+  // Phones: the chat button appears once the buyer scrolls (see globals.css)
+  useEffect(() => {
+    const onScroll = () => document.body.classList.toggle('pd-at-top', window.scrollY < 120)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); document.body.classList.remove('pd-at-top') }
+  }, [])
 
-  const selectedColorKey = colorAxis ? selectedOptions[colorAxis.slug] : undefined
+  const box = useBuyBox(product, { initialQuantity: arrival.quantity, initialColor: arrival.color })
+  const { selectedVariant, madeToOrder, isOwnProduct, outOfStock, stock } = box
 
-  const selectedVariant = hasVariants ? variantFor(axes, variants, selectedOptions) : undefined
+  useEffect(() => {
+    const el = titleRef.current
+    // A hidden line is a full line: tall Arabic letters overflow the box by a few pixels
+    if (el) setTitleCut(el.scrollHeight > el.clientHeight + 12)
+  }, [product?.name])
 
-  const isOptionAvailable = useCallback((axisSlug: string, selectionValue: string): boolean =>
-    // out of stock: greyed, not clickable
-    optionAvailable(axes, variants, selectedOptions, !!product?.is_made_to_order, axisSlug, selectionValue),
-  [variants, selectedOptions, axes, product?.is_made_to_order])
+  const axes      = product?.selectable_axes ?? []
+  const variants  = product?.variants ?? []
+  const colorAxis = axes.find(a => a.type === 'color')
+  const selectedColorKey = colorAxis ? box.selectedOptions[colorAxis.slug] : undefined
 
   // One gallery with every photo: each color's set (swatch order, sizes share a color's
   // photos) + the general photos. Built once per product, so tapping a swatch scrolls to
@@ -289,30 +262,6 @@ export default function ProductDetailPage() {
     return primary ? [{ src: primary, colorKey: null, colorLabel: null }] : []
   }, [product, galleryLeadColor])
 
-  const currentUser    = getUser()
-  const isOwnProduct   = !!(currentUser && product && currentUser.id === product.seller?.id)
-  const madeToOrder    = !!product?.is_made_to_order
-
-  // ── Pieces of a quantity offer ─────────────────────────────────────────────
-  // From 2 pieces, one block per piece replaces the normal selectors
-  const pieceMode = !!offer && hasVariants && variants.length > 1 && quantity >= 2
-  const pieces = pieceMode
-    ? settlePieces(axes, variants, [selectedOptions, ...Array.from({ length: quantity - 1 }, (_, i) => extraPieces[i] ?? singleOptions(axes))], madeToOrder)
-    : []
-  const setPieces = (next: Selection[]) => {
-    setSelectedOptions(next[0])
-    setExtraPieces(prev => [...next.slice(1), ...prev.slice(next.length - 1)])
-  }
-  const totalStock = variants.reduce((s, v) => s + v.stock, 0)
-
-  const effectiveStock = madeToOrder ? MTO_MAX_PER_LINE : pieceMode
-    ? totalStock
-    : selectedVariant
-      ? selectedVariant.stock
-      : hasVariants
-        ? totalStock
-        : (product?.stock ?? 0)
-
   // Same prices as cart/checkout: the promotion applies to the selected variant too,
   // and the crossed-out price is the current price (product or variant).
   const effectivePrice = selectedVariant
@@ -322,96 +271,32 @@ export default function ProductDetailPage() {
       : (product?.price ?? 0)
 
   const originalPrice = selectedVariant
-    ? Number(selectedVariant.original_price ?? selectedVariant.price)
+    ? Number((selectedVariant as { original_price?: number }).original_price ?? selectedVariant.price)
     : Number(product?.original_price ?? product?.price ?? 0)
 
   // The selected line (variant or product) as the shared price/badge components read it
   const linePrice: PricedProduct = {
-    price:          effectivePrice,
-    final_price:    effectivePrice,
+    price:          effectivePrice as number,
+    final_price:    effectivePrice as number,
     original_price: originalPrice,
     promo_type:     activePromotion ? (activePromotion.is_flash_sale ? 'flash_sale' : 'promotion') : null,
     // Server's -X% for this exact line (same number as cards, cart and checkout)
     discount_percent: activePromotion
-      ? ((selectedVariant as { discount_percent?: number | null } | null)?.discount_percent
+      ? ((selectedVariant as { discount_percent?: number | null } | undefined)?.discount_percent
           ?? (product as { discount_percent?: number | null } | null)?.discount_percent ?? null)
       : null,
     is_pack:        product?.is_pack ?? false,
     pack_quantity:  product?.pack_quantity ?? null,
   }
+  const discount = promoPricing(linePrice)
 
   const variantPrices = variants.map(v => Number(activePromotion && v.effective_price != null ? v.effective_price : v.price))
   const fromPrice = !!product?.offer_badge && !selectedVariant && new Set(variantPrices).size > 1 ? Math.min(...variantPrices) : null
+  const unitPrice = fromPrice ?? Number(effectivePrice)
+  const total = useTotalLabel(box, unitPrice, fromPrice !== null)
 
-  const outOfStock = effectiveStock <= 0
-  const lowStock   = effectiveStock > 0 && effectiveStock <= 10
-  const favorited  = product ? isFavorited(product.id, selectedVariant?.id ?? null) : false
-
-  /** A required option is missing: scroll to the first one and shake it. Returns true when blocked. */
-  const flagMissingOptions = (): boolean => {
-    if (pieceMode) {
-      const i = pieces.findIndex(p => !variantFor(axes, variants, p))
-      if (i < 0) return false
-      setOpenPiece(i); setFlaggedPiece(i); scrollToPiece(i)
-      return true
-    }
-    if (!hasVariants || selectedVariant) return false
-    const missing = axes.filter(a => selectedOptions[a.slug] === undefined).map(a => a.slug)
-    // Every axis picked but no variant matches: flag them all
-    const flagged = missing.length > 0 ? missing : axes.map(a => a.slug)
-    setMissingAxes(flagged)
-    setShakeKey(k => k + 1)
-    const el = document.querySelector<HTMLElement>(`[data-axis="${CSS.escape(flagged[0])}"]`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    return true
-  }
-
-  const handleAddToCart = async () => {
-    if (!product || outOfStock) return
-    if (mustLogIn()) { router.push('/auth/login?redirect=' + window.location.pathname); return }
-    if (flagMissingOptions()) return
-    setMissingAxes([])
-    for (const piece of groupUnits(units)) {
-      if (!await addToCart(product.id, piece.quantity, piece.variant_id)) return
-    }
-    setAddedToCart(true)
-    setTimeout(() => setAddedToCart(false), 2500)
-  }
-
-  const handleBuyNow = async () => {
-    if (!product || outOfStock || buyNowLoading || buyNowRef.current) return
-    if (mustLogIn()) { router.push('/auth/login?redirect=' + window.location.pathname); return }
-    if (flagMissingOptions()) return
-    if (!madeToOrder && !pieceMode && selectedVariant && selectedVariant.stock <= 0) return
-    buyNowRef.current = true; setBuyNowLoading(true); setMissingAxes([])
-    try {
-      const qp = new URLSearchParams({ buy_now: '1', product_slug: product.slug, quantity: String(quantity) })
-      if (units[0]) qp.set('variant_id', String(units[0]))
-      if (new Set(units).size > 1) qp.set('pieces', units.join(','))
-      await new Promise(r => setTimeout(r, 180))
-      router.push(`/checkout?${qp.toString()}`)
-    } finally { setBuyNowLoading(false); buyNowRef.current = false }
-  }
-
-  // ── Quantity offer: cards and amounts come from the API for the chosen pieces ──
-  // Variant id of each piece; 0 = not chosen yet (the API prices it as "from")
-  const units = pieceMode
-    ? pieces.map(p => variantFor(axes, variants, p)?.id ?? 0)
-    : Array<number>(quantity).fill(selectedVariant?.id ?? 0)
-  const unitsKey = units.join(',')
-  const offerProductId = product && !isOwnProduct && product.offer_badge ? product.id : null
-  useEffect(() => {
-    if (!offerProductId) { setOffer(null); return }
-    const ctl = new AbortController()
-    fetchOffer(offerProductId, unitsKey.split(',').map(Number), locale, ctl.signal)
-      .then(o => { setOffer(o); setOfferEmpty(!o) }).catch(() => {})
-    return () => ctl.abort()
-  }, [offerProductId, unitsKey, locale])
-  const maxCard = offer ? Math.max(...offer.cards.map(c => c.quantity)) : 0
-  // With an offer, the cards follow the price and options directly; the rest moves under the buttons.
-  // Known from the product itself, so the page does not jump when the cards arrive.
-  const offerLayout = !!offer || (!!offerProductId && !offerEmpty)
-
+  const lowStock  = stock > 0 && stock <= 10
+  const favorited = product ? isFavorited(product.id, selectedVariant?.id ?? null) : false
   const handleToggleFavorite = () => { if (product) toggleFavorite(product.id, selectedVariant?.id ?? null) }
 
   const attrEntries   = product?.attribute_data ? Object.values(product.attribute_data) : []
@@ -432,300 +317,213 @@ export default function ProductDetailPage() {
     </div>
   )
 
-  // Blocks of the buy column that change place when the product has a quantity offer
-  const deliveryBlock = madeToOrder
-    ? <MadeToOrderBlock preparationDays={product.preparation_days} />
-    : <DeliveryEstimateBox />
-  const skuLine = product.sku ? (
-    <p style={{ fontSize: 11, color: '#94a3b8', margin: '6px 0 0', fontFamily: 'monospace' }}>
-      {t('sku', { sku: selectedVariant?.sku ?? product.sku })}
-    </p>
-  ) : null
-  const shortDescription = product.short_description ? (
-    <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: '0 0 20px', fontWeight: 500 }}>
-      {product.short_description}
-    </p>
-  ) : null
+  const roundButton: React.CSSProperties = { width: 40, height: 40, flexShrink: 0, borderRadius: '50%', border: '1px solid #e5e7eb', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }
+  const sellerName = product.is_platform_product ? "CHOOSE'Tounsi" : (product.seller?.business_name ?? product.seller?.name ?? '')
 
-  // The color / size selectors: before the quantity on an ordinary product, after the offer cards otherwise
-  const selectorBlock = hasVariants && !pieceMode ? (
-    <VariantSelector
-      axes={axes}
-      selectedOptions={selectedOptions}
-      // The ONLY place the selection changes: an explicit tap on a swatch / size
-      onSelect={(axisSlug, value) => {
-        setMissingAxes(m => m.filter(s => s !== axisSlug))
-        setSelectedOptions(prev => ({ ...prev, [axisSlug]: value }))
-        // variant → gallery: show the tapped color's first photo
-        if (axisSlug === colorAxis?.slug) {
-          setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))
-        }
-      }}
-      isOptionAvailable={isOptionAvailable}
-      missingAxes={missingAxes}
-      shakeKey={shakeKey}
-      previewColorKey={previewColorKey}
-    />
-  ) : null
+  const breadcrumb = (className: string) => (
+    <nav className={className} aria-label={t('breadcrumb')} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: '#94a3b8', flexWrap: 'wrap' }}>
+      <Link href="/" style={{ color: '#64748b', textDecoration: 'none' }}>{tc('home')}</Link>
+      <ChevronRight size={11} className="rtl-flip" />
+      <Link href="/shop" style={{ color: '#64748b', textDecoration: 'none' }}>{t('shop')}</Link>
+      {product.category && (
+        <>
+          <ChevronRight size={11} className="rtl-flip" />
+          <Link href={`/category/${product.category.slug}`} style={{ color: '#64748b', textDecoration: 'none' }}>{product.category.name}</Link>
+        </>
+      )}
+      <ChevronRight size={11} className="rtl-flip" />
+      <span style={{ color: '#374151', fontWeight: 600 }}>{product.name}</span>
+    </nav>
+  )
 
   return (
     <>
       <style>{`
         @keyframes spin{to{transform:rotate(360deg)}}
-        @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-        .thumb:hover{border-color:#dc2626!important}
         .tab-btn:hover{color:#dc2626!important}
-        .qty-btn:hover{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+        .qty-btn:hover:not(:disabled){background:#dc2626!important;color:#fff!important}
         .trust-item{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid #f1f5f9}
         .trust-item:last-child{border-bottom:none}
-        .buy-now-btn:hover:not(:disabled){filter:brightness(0.94)}
-        .add-cart-btn:hover:not(:disabled){background:rgba(219,20,46,0.05)!important}
-        @media(max-width:900px){.pd-grid{grid-template-columns:1fr!important}}
-        /* Phones: price + Buy now + cart in a bar stuck to the bottom */
-        .pd-sticky{display:none}
+        .pd-buybtn:hover:not(:disabled){filter:brightness(0.94)}
+        .pd-grid{max-width:1280px;margin:0 auto;padding:20px 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"media head" "media buy";grid-template-rows:auto 1fr;column-gap:32px;align-items:start}
+        .pd-head{grid-area:head;min-width:0}
+        .pd-media{grid-area:media;min-width:0}
+        .pd-buy{grid-area:buy;min-width:0}
+        .pd-title{font-size:24px;font-weight:900;color:#0f172a;margin:0;line-height:1.22}
+        .pd-crumbs--low{display:none!important}
+        .buy-bar{display:none}
+        @media(min-width:901px){.pd-media .pg-frame{aspect-ratio:auto;height:min(calc(100svh - 150px),760px);min-height:420px}}
+        @media(max-width:900px){
+          .pd-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "media" "buy";grid-template-rows:none;row-gap:10px;padding:10px 14px 24px}
+          .pd-crumbs--top{display:none}
+          .pd-crumbs--low{display:flex!important;margin-top:18px}
+          .pd-title{font-size:19px}
+          .pd-title--cut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+          .pd-store-link{display:none!important}
+          /* The photo leaves room for the price and the first offers; the whole product stays in view */
+          .pd-media .pg-frame{aspect-ratio:auto;height:clamp(220px,40svh,460px)}
+          .pd-media .pg-dots{margin-top:8px}
+        }
+        /* Phones: total + Order stuck to the bottom */
         @media(max-width:768px){
-          .pd-actions{display:none!important}
-          .pd-sticky{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:900;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -6px 20px rgba(15,23,42,.08);padding:10px 16px calc(10px + env(safe-area-inset-bottom));gap:10px;align-items:center}
+          .pd-order,.pd-total{display:none!important}
+          .pd-sticky{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:900;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -6px 20px rgba(15,23,42,.08);padding:8px 14px calc(8px + env(safe-area-inset-bottom));gap:14px;align-items:center}
         }
       `}</style>
 
       <div style={{ minHeight: '100vh', background: '#f9fafb', fontFamily: "var(--ct-barlow), sans-serif" }}>
-        <div style={{ background: '#fff', borderBottom: '1px solid #f1f5f9' }}>
-          <nav aria-label={t('breadcrumb')} style={{ maxWidth: 1280, margin: '0 auto', padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8', flexWrap: 'wrap' }}>
-            <Link href="/" style={{ color: '#94a3b8', textDecoration: 'none' }}>{tc('home')}</Link>
-            <ChevronRight size={11} />
-            <Link href="/shop" style={{ color: '#94a3b8', textDecoration: 'none' }}>{t('shop')}</Link>
-            {product.category && (
-              <>
-                <ChevronRight size={11} />
-                <Link href={`/category/${product.category.slug}`} style={{ color: '#94a3b8', textDecoration: 'none' }}>{product.category.name}</Link>
-              </>
-            )}
-            <ChevronRight size={11} />
-            <span style={{ color: '#374151', fontWeight: 600 }}>{product.name}</span>
-          </nav>
+        <div className="pd-crumbs--top" style={{ background: '#fff', borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ maxWidth: 1280, margin: '0 auto', padding: '10px 24px' }}>{breadcrumb('')}</div>
         </div>
 
-        <div className="pd-grid" style={{ maxWidth: 1280, margin: '0 auto', padding: '24px 24px 48px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32, alignItems: 'start' }}>
-          {/* One-way: selection → gallery (selectedColorKey, galleryFocus). No setter goes in. */}
-          <ProductGallery key={product.id} slides={gallerySlides} productName={product.name}
-            selectedColorKey={selectedColorKey}
-            focusRequest={galleryFocus}
-            onPreviewChange={setPreviewColorKey}
-            badge={<ProductPromoBadges product={linePrice} size="lg" style={{ top: 12, insetInlineStart: 12 }} />} />
-
-          <div style={{ animation: 'fadeUp 0.4s ease 0.1s both' }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-              {product.category && (
-                <Link href={`/category/${product.category.slug}`}
-                  style={{ fontSize: 11, fontWeight: 800, color: '#dc2626', background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.2)', padding: '3px 10px', borderRadius: 999, textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {product.category.name}
-                </Link>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-              <h1 style={{ fontSize: 22, fontWeight: 900, color: '#0f172a', margin: 0, lineHeight: 1.25, flex: 1 }}>{product.name}</h1>
-              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                <button onClick={() => navigator.share?.({ title: product.name, url: window.location.href })} aria-label={tc('share')} title={tc('share')}
-                  style={{ width: 36, height: 36, borderRadius: '50%', border: '1px solid #e5e7eb', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                  <Share2 size={15} />
-                </button>
-                <button onClick={handleToggleFavorite} aria-label={favorited ? t('removeFavorite') : t('addFavorite')} aria-pressed={favorited}
-                  style={{ width: 36, height: 36, borderRadius: '50%', border: `1.5px solid ${favorited ? '#dc2626' : '#e5e7eb'}`, background: favorited ? 'rgba(220,38,38,0.06)' : '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
-                  <Heart size={15} fill={favorited ? '#dc2626' : 'none'} stroke={favorited ? '#dc2626' : '#94a3b8'} strokeWidth={2} />
-                </button>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 14 }}>
-              {(product.reviews_count ?? 0) > 0 && product.avg_rating != null ? (
-                <>
-                  {[1,2,3,4,5].map(i => <Star key={i} size={13} fill={i <= Math.round(product.avg_rating ?? 0) ? '#f59e0b' : 'none'} stroke="#f59e0b" strokeWidth={1.5} />)}
-                  <span style={{ fontSize: 12, color: '#64748b', marginInlineStart: 4 }}>{t('ratingReviews', { rating: format.number(product.avg_rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: product.reviews_count ?? 0 })}</span>
-                </>
-              ) : (
-                <span style={{ fontSize: 12, color: '#64748b' }}>{t('noReviews')}</span>
-              )}
-            </div>
-
-            {product.is_platform_product ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <img
-                  src="/logo.png"
-                  alt={tc('logoAlt')}
-                  style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(219,20,46,0.3)' }}
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
-                />
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#374151' }}>{t('soldBy')}</span>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#dc2626' }}>CHOOSE'Tounsi</span>
-                <span style={{ fontSize: 10, fontWeight: 700, background: 'rgba(220,38,38,0.08)', color: '#dc2626', border: '1px solid rgba(220,38,38,0.2)', padding: '2px 8px', borderRadius: 999 }}>{t('official')}</span>
-              </div>
-            ) : product.seller && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg,#dc2626,#7f1d1d)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 800, overflow: 'hidden', flexShrink: 0 }}>
-                  {product.seller.avatar && !sellerImgErr
+        <div className="pd-grid">
+          {/* ── Name and seller: above the photo on phones ── */}
+          <header className="pd-head">
+            <h1 ref={titleRef} className={`pd-title${titleOpen ? '' : ' pd-title--cut'}`} dir="auto">{product.name}</h1>
+            {(titleCut || titleOpen) && (
+              <button type="button" onClick={() => setTitleOpen(o => !o)}
+                style={{ background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#db142e' }}>
+                {titleOpen ? t('seeLess') : t('seeMore')}
+              </button>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg,#dc2626,#7f1d1d)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 800, overflow: 'hidden', flexShrink: 0 }}>
+                {product.is_platform_product
+                  ? <img src="/logo.png" alt={tc('logoAlt')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  : product.seller?.avatar && !sellerImgErr
                     ? <img src={product.seller.avatar} alt="" onError={() => setSellerImgErr(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    : (product.seller.business_name ?? product.seller.name).charAt(0).toUpperCase()
-                  }
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#374151' }}>{t('soldBy')}</span>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#dc2626' }}>{product.seller.business_name ?? product.seller.name}</span>
-                <span style={{ fontSize: 10, fontWeight: 700, background: 'rgba(220,38,38,0.08)', color: '#dc2626', border: '1px solid rgba(220,38,38,0.2)', padding: '2px 8px', borderRadius: 999 }}>{t('verified')}</span>
-                <Link href={`/sellers/${product.seller.id}`} style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 11, fontWeight: 800, color: '#dc2626', textDecoration: 'none', marginInlineStart: 'auto' }}>
-                  {t('visitStore')} <ChevronRight size={12} />
-                </Link>
+                    : sellerName.charAt(0).toUpperCase()}
               </div>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, minWidth: 0, fontSize: 13, fontWeight: 700, color: '#475569' }}>
+                <span style={{ whiteSpace: 'nowrap' }}>{t('soldBy')}</span>
+                {!product.is_platform_product && product.seller ? (
+                  <Link href={`/sellers/${product.seller.id}`} title={t('visitStore')}
+                    style={{ color: '#dc2626', fontWeight: 900, textDecoration: 'underline', textUnderlineOffset: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {sellerName}
+                  </Link>
+                ) : <span style={{ color: '#dc2626', fontWeight: 900 }}>{sellerName}</span>}
+              </span>
+              <span style={{ fontSize: 10.5, fontWeight: 800, background: 'rgba(220,38,38,0.08)', color: '#dc2626', border: '1px solid rgba(220,38,38,0.2)', padding: '1px 7px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                {product.is_platform_product ? t('official') : t('verified')}
+              </span>
+              {!product.is_platform_product && product.seller && (
+                <Link className="pd-store-link" href={`/sellers/${product.seller.id}`} style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12, fontWeight: 800, color: '#dc2626', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                  {t('visitStore')} <ChevronRight size={12} className="rtl-flip" />
+                </Link>
+              )}
+              <span style={{ display: 'flex', gap: 6, marginInlineStart: 'auto' }}>
+                <button type="button" onClick={() => navigator.share?.({ title: product.name, url: window.location.href })} aria-label={tc('share')} title={tc('share')} style={roundButton}>
+                  <Share2 size={16} />
+                </button>
+                <button type="button" onClick={handleToggleFavorite} aria-label={favorited ? t('removeFavorite') : t('addFavorite')} aria-pressed={favorited}
+                  style={{ ...roundButton, border: `1.5px solid ${favorited ? '#dc2626' : '#e5e7eb'}` }}>
+                  <Heart size={16} fill={favorited ? '#dc2626' : 'none'} stroke={favorited ? '#dc2626' : '#94a3b8'} />
+                </button>
+              </span>
+            </div>
+          </header>
+
+          {/* One-way: selection → gallery (selectedColorKey, galleryFocus). No setter goes in. */}
+          <div className="pd-media">
+            <ProductGallery key={product.id} slides={gallerySlides} productName={product.name}
+              selectedColorKey={selectedColorKey}
+              focusRequest={galleryFocus}
+              onPreviewChange={setPreviewColorKey} />
+          </div>
+
+          <div className="pd-buy">
+            {/* Price */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {fromPrice !== null
+                ? <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a' }}>{to('from', { price: format.price(fromPrice) })}</span>
+                : <ProductPrice product={linePrice} size="xl" pack style={{ gap: 10 }} />}
+              {discount.hasDiscount && fromPrice === null && <DiscountBadge percent={discount.percent} />}
+              {(selectedVariant as { price_override?: unknown } | undefined)?.price_override != null && !activePromotion && (
+                <span style={{ fontSize: 12, color: '#94a3b8' }}>{t('variantPrice')}</span>
+              )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '4px 0 10px', fontSize: 12.5, fontWeight: 700 }}>
+              {(product.reviews_count ?? 0) > 0 && product.avg_rating != null ? (
+                <a href="#reviews" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#64748b', textDecoration: 'none' }}>
+                  <Star size={13} fill="#f59e0b" stroke="#f59e0b" />
+                  {t('ratingReviews', { rating: format.number(product.avg_rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: product.reviews_count ?? 0 })}
+                </a>
+              ) : <span style={{ color: '#94a3b8' }}>{t('noReviews')}</span>}
+              {madeToOrder
+                ? <MadeToOrderBadge />
+                : <span style={{ color: outOfStock ? '#dc2626' : lowStock ? '#d97706' : '#198f41' }}>
+                    {outOfStock ? tc('outOfStock') : lowStock ? t('lowStock', { count: stock }) : t('inStock', { count: stock })}
+                  </span>}
+            </div>
+            {product.is_pack && product.pack_contents && (
+              <p style={{ fontSize: 13, color: '#374151', margin: '0 0 10px' }}>
+                <span style={{ fontWeight: 700 }}>{t('packContents')}:</span> {product.pack_contents}
+              </p>
             )}
 
-            <div style={{ height: 1, background: '#f1f5f9', margin: '16px 0' }} />
-
-            {/* Promotion banner */}
             {activePromotion && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-                marginBottom: 14, padding: '10px 14px',
-                background: activePromotion.is_flash_sale
-                  ? 'linear-gradient(135deg,rgba(220,38,38,0.08),rgba(220,38,38,0.03))'
-                  : 'rgba(219,20,46,0.06)',
-                border: `1px solid ${activePromotion.is_flash_sale ? 'rgba(220,38,38,0.2)' : 'rgba(219,20,46,0.18)'}`,
-                borderRadius: 10,
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ProductPromoBadges product={linePrice} inline />
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>{activePromotion.name}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, padding: '8px 12px', background: 'rgba(219,20,46,0.06)', border: '1px solid rgba(219,20,46,0.18)', borderRadius: 10 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: '#334155' }}>{activePromotion.is_flash_sale ? '⚡' : '🏷️'} {activePromotion.name}</span>
                 {activePromotion.is_flash_sale && (
                   <>
-                    <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>{t('endsIn')}</span>
+                    <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>{t('endsIn')}</span>
                     <CountdownTimer endsAt={activePromotion.ends_at} compact onExpire={() => setActivePromotion(null)} />
                   </>
                 )}
                 {activePromotion.flash_stock_remaining !== null && (
-                  <span style={{ fontSize: 11, color: '#dc2626', fontWeight: 700, marginInlineStart: 'auto' }}>
+                  <span style={{ fontSize: 11.5, color: '#dc2626', fontWeight: 800, marginInlineStart: 'auto' }}>
                     {t('flashStockLeft', { count: activePromotion.flash_stock_remaining })}
                   </span>
                 )}
               </div>
             )}
 
-            {/* Price block */}
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                {fromPrice !== null
-                  ? <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a' }}>{to('from', { price: format.price(fromPrice) })}</span>
-                  : <ProductPrice product={linePrice} size="xl" pack style={{ gap: 10 }} />}
-                {selectedVariant?.price_override && !activePromotion && (
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>{t('variantPrice')}</span>
-                )}
+            <BuyChoices box={box} product={product} colorImages={product.color_images} fallbackImage={resolveImg(product.primary_image_url)}
+              previewColorKey={previewColorKey}
+              // variant → gallery: show the tapped color's first photo
+              onColorPick={value => setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))} />
+
+            {isOwnProduct ? (
+              <div style={{ minHeight: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(99,102,241,0.06)', border: '2px dashed rgba(99,102,241,0.35)', borderRadius: 12, color: '#6366f1', fontWeight: 800, fontSize: 13, marginBottom: 20 }}>
+                {t('ownProduct')}
               </div>
-              {product.is_pack && product.pack_contents && (
-                <p style={{ fontSize: 13, color: '#374151', marginTop: 6 }}>
-                  <span style={{ fontWeight: 700 }}>{t('packContents')}:</span> {product.pack_contents}
+            ) : (
+              <>
+                <p className="pd-total" style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', margin: '0 0 8px' }}>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: '#64748b' }}>{tc('total')}</span>
+                  <span style={{ fontSize: 22, fontWeight: 900, color: '#0f172a' }} aria-live="polite">{total}</span>
+                  <span style={{ fontSize: 12.5, fontWeight: 800, color: '#198f41', marginInlineStart: 'auto' }}>{t('codNote')}</span>
                 </p>
-              )}
-              {/* Product page: only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
+                <div className="pd-actions" style={{ display: 'flex', gap: 10, marginBottom: 20, alignItems: 'center' }}>
+                  <button type="button" className="pd-buybtn pd-order" onClick={box.order} disabled={outOfStock || box.ordering}
+                    style={{ flex: 1.3, height: 54, background: outOfStock ? '#e5e7eb' : '#db142e', color: outOfStock ? '#64748b' : '#fff', border: 'none', borderRadius: 14, cursor: outOfStock ? 'not-allowed' : 'pointer', fontWeight: 900, fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'inherit' }}>
+                    {box.ordering ? <BrandLoader variant="inline" size={18} /> : outOfStock ? tc('outOfStock') : t('order')}
+                  </button>
+                  <button type="button" className="pd-buybtn" onClick={box.addToBasket} disabled={outOfStock || box.adding}
+                    style={{ flex: 1, height: 54, background: box.added ? 'rgba(16,185,129,0.08)' : '#fff', color: outOfStock ? '#94a3b8' : box.added ? '#059669' : '#db142e', border: `2px solid ${outOfStock ? '#e5e7eb' : box.added ? '#10b981' : '#db142e'}`, borderRadius: 14, cursor: outOfStock ? 'not-allowed' : 'pointer', fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'inherit' }}>
+                    {box.adding ? <BrandLoader variant="inline" size={18} style={{ color: '#db142e' }} /> : box.added ? <><CheckCircle size={18} />{tc('added')}</> : <><ShoppingCart size={18} />{outOfStock ? tc('outOfStock') : tc('addToCart')}</>}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* ── Below the buttons: delivery, returns, packs, description, details ── */}
+            <div style={{ marginBottom: 16 }}>
+              {madeToOrder ? <MadeToOrderBlock preparationDays={product.preparation_days} /> : <DeliveryEstimateBox />}
+              {/* Only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
               {product.free_delivery && <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free /></div>}
-              {!offerLayout && <div style={{ marginTop: 12 }}>{deliveryBlock}</div>}
-              {offerLayout && madeToOrder && <div style={{ marginTop: 8 }}><MadeToOrderBadge /></div>}
               {product.returns_mode === 'defect_only' && (
-                <p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 700, color: '#b45309', lineHeight: 1.45 }}>
+                <p style={{ margin: '8px 0 0', fontSize: 12.5, fontWeight: 700, color: '#b45309', lineHeight: 1.45 }}>
                   🔁 {t('returnsDefectOnly')}
                 </p>
               )}
-              {!offerLayout && skuLine}
             </div>
-
-            {!offerLayout && shortDescription}
-
-            {!offerLayout && selectorBlock}
-
-            {/* Quantity offer: one card per quantity replaces the stepper (4+ under "other quantity") */}
-            {offer && (
-              <div style={{ marginBottom: 16 }}>
-                <p style={{ fontSize: 15, fontWeight: 900, color: '#0f172a', margin: '0 0 14px' }}>{to('title')}</p>
-                <OfferCards cards={offer.cards} selected={quantity} onSelect={n => { setOtherQuantity(false); setQuantity(n); setOpenPiece('auto'); setFlaggedPiece(null) }} />
-                {!offer.cards.some(c => c.quantity === quantity) && offer.selection && offer.quantity === quantity && (
-                  <p style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
-                    {to('pieces', { count: quantity })} : {offer.selection.from ? to('from', { price: format.price(offer.selection.total) }) : format.price(offer.selection.total)}
-                    {!offer.selection.from && offer.selection.savings > 0 && <span style={{ color: '#198f41', marginInlineStart: 8 }}>{to('save', { amount: format.price(offer.selection.savings) })}</span>}
-                  </p>
-                )}
-                {!otherQuantity && offer.cards.some(c => c.quantity === quantity) && (
-                  <button type="button" onClick={() => { setOtherQuantity(true); setQuantity(Math.min(effectiveStock, maxCard + 1)) }}
-                    style={{ marginTop: 10, background: 'none', border: 'none', padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#db142e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-                    {to('otherQuantity')}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {(!offer || otherQuantity || !offer.cards.some(c => c.quantity === quantity)) && (
-            <div style={{ marginBottom: 20 }}>
-              <p style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#94a3b8', marginBottom: 10 }}>{tc('quantity')}</p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: 'fit-content', border: '1.5px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
-                <button className="qty-btn" onClick={() => setQuantity(q => Math.max(1, q - 1))} aria-label={t('decrease')}
-                  style={{ width: 40, height: 40, border: 'none', background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#374151', transition: 'all 0.15s' }}>
-                  <Minus size={14} />
-                </button>
-                <span style={{ width: 48, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#111', borderInlineStart: '1px solid #e5e7eb', borderInlineEnd: '1px solid #e5e7eb', lineHeight: '40px' }} aria-live="polite">{quantity}</span>
-                <button className="qty-btn" onClick={() => setQuantity(q => Math.min(effectiveStock, q + 1))} disabled={quantity >= effectiveStock} aria-label={t('increase')}
-                  style={{ width: 40, height: 40, border: 'none', background: '#f8fafc', cursor: quantity >= effectiveStock ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: quantity >= effectiveStock ? '#e5e7eb' : '#374151', transition: 'all 0.15s' }}>
-                  <Plus size={14} />
-                </button>
-              </div>
-              {!madeToOrder && (
-                <p style={{ fontSize: 11, color: outOfStock ? '#ef4444' : lowStock ? '#f59e0b' : '#10b981', marginTop: 8, fontWeight: 700 }}>
-                  {outOfStock ? tc('outOfStock') : lowStock ? t('lowStock', { count: effectiveStock }) : t('inStock', { count: effectiveStock })}
-                </p>
-              )}
-            </div>
-            )}
-
-            {offerLayout && selectorBlock}
-
-            {pieceMode && (
-              <div style={{ marginBottom: 20 }}>
-                <PiecePicker axes={axes} variants={variants} colorImages={product.color_images} fallbackImage={resolveImg(product.primary_image_url)}
-                  madeToOrder={madeToOrder} pieces={pieces} onChange={setPieces} open={openPiece} onOpen={setOpenPiece} flagged={flaggedPiece}
-                  onColorPick={value => setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))} />
-              </div>
-            )}
-
-            <div className="pd-actions" style={{ display: 'flex', gap: 10, marginBottom: 24, alignItems: 'center' }}>
-              {isOwnProduct ? (
-                <div style={{ flex: 1, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(99,102,241,0.06)', border: '2px dashed rgba(99,102,241,0.35)', borderRadius: 12, color: '#6366f1', fontWeight: 800, fontSize: 13 }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-                  {t('ownProduct')}
-                </div>
-              ) : (
-                <>
-                  {/* Buy now is the main action: filled brand red */}
-                  <button className="buy-now-btn" onClick={handleBuyNow} disabled={outOfStock || buyNowLoading}
-                    style={{ flex: 1.3, height: 52, background: outOfStock ? '#e5e7eb' : '#db142e', color: outOfStock ? '#9ca3af' : '#fff', border: 'none', borderRadius: 12, cursor: outOfStock || buyNowLoading ? 'not-allowed' : 'pointer', fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: outOfStock ? 'none' : '0 8px 24px rgba(219,20,46,0.3)', transition: 'all 0.2s', fontFamily: 'inherit' }}>
-                    {buyNowLoading ? <BrandLoader variant="inline" size={18} /> : <><Zap size={17} />{outOfStock ? tc('outOfStock') : tc('buyNow')}</>}
-                  </button>
-                  <button className="add-cart-btn" onClick={handleAddToCart} disabled={outOfStock || cartLoading}
-                    style={{ flex: 1, height: 52, background: addedToCart ? 'rgba(16,185,129,0.08)' : '#fff', color: outOfStock ? '#9ca3af' : addedToCart ? '#059669' : '#db142e', border: `2px solid ${outOfStock ? '#e5e7eb' : addedToCart ? '#10b981' : '#db142e'}`, borderRadius: 12, cursor: outOfStock ? 'not-allowed' : 'pointer', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, transition: 'all 0.2s', fontFamily: 'inherit', opacity: outOfStock ? 0.6 : 1 }}>
-                    {cartLoading ? <BrandLoader variant="inline" size={18} style={{ color: '#db142e' }} /> : addedToCart ? <><CheckCircle size={18} />{tc('added')}</> : <><ShoppingCart size={18} />{outOfStock ? tc('outOfStock') : tc('addToCart')}</>}
-                  </button>
-                  <button onClick={handleToggleFavorite} aria-label={favorited ? t('removeFavorite') : t('addFavorite')} aria-pressed={favorited}
-                    style={{ width: 52, height: 52, flexShrink: 0, borderRadius: '50%', border: `2px solid ${favorited ? '#dc2626' : '#e5e7eb'}`, background: favorited ? 'rgba(220,38,38,0.06)' : '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
-                    <Heart size={20} fill={favorited ? '#dc2626' : 'none'} stroke={favorited ? '#dc2626' : '#94a3b8'} strokeWidth={2} />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {offerLayout && (
-              <div style={{ marginBottom: 20 }}>
-                {deliveryBlock}
-                {skuLine}
-                {product.short_description && <div style={{ marginTop: 12 }}>{shortDescription}</div>}
-              </div>
-            )}
 
             <PacksOnProduct packs={product.in_packs ?? []} />
+
+            {product.short_description && (
+              <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: '0 0 16px', fontWeight: 500 }}>{product.short_description}</p>
+            )}
 
             <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #f1f5f9', overflow: 'hidden', marginBottom: 20 }}>
               {[
@@ -754,11 +552,11 @@ export default function ProductDetailPage() {
                   { key: 'description', label: t('tabDescription') },
                   { key: 'attributes',  label: t('tabSpecs'), hidden: !hasAttributes },
                   { key: 'details',     label: t('tabDetails') },
-                ] as { key: string; label: string; hidden?: boolean }[])
+                ] as { key: 'description' | 'details' | 'attributes'; label: string; hidden?: boolean }[])
                   .filter(tb => !tb.hidden)
                   .map(tb => (
-                    <button key={tb.key} role="tab" aria-selected={tab === tb.key} className="tab-btn" onClick={() => setTab(tb.key as any)}
-                      style={{ flex: 1, height: 44, border: 'none', background: 'transparent', cursor: 'pointer', fontWeight: 700, fontSize: 13, color: tab === tb.key ? '#dc2626' : '#94a3b8', borderBottom: `2px solid ${tab === tb.key ? '#dc2626' : 'transparent'}`, transition: 'color 0.15s', fontFamily: 'inherit' }}>
+                    <button key={tb.key} role="tab" aria-selected={tab === tb.key} className="tab-btn" onClick={() => setTab(tb.key)}
+                      style={{ flex: 1, height: 44, border: 'none', background: 'transparent', cursor: 'pointer', fontWeight: 700, fontSize: 13, color: tab === tb.key ? '#dc2626' : '#94a3b8', borderBottom: `2px solid ${tab === tb.key ? '#dc2626' : 'transparent'}`, fontFamily: 'inherit' }}>
                       {tb.label}
                     </button>
                   ))}
@@ -778,8 +576,8 @@ export default function ProductDetailPage() {
                       { label: t('detailCategory'),    value: product.category?.name ?? '—' },
                       { label: t('detailSubcategory'), value: product.subcategory?.name ?? '—' },
                       { label: t('detailSku'),         value: selectedVariant?.sku ?? product.sku ?? t('na') },
-                      { label: t('detailStock'),       value: madeToOrder ? td('madeToOrder') : t('units', { count: effectiveStock }) },
-                      { label: t('detailSeller'),      value: product.is_platform_product ? t('platformSeller') : (product.seller?.business_name ?? product.seller?.name ?? '—') },
+                      { label: t('detailStock'),       value: madeToOrder ? td('madeToOrder') : t('units', { count: stock }) },
+                      { label: t('detailSeller'),      value: product.is_platform_product ? t('platformSeller') : (sellerName || '—') },
                       { label: t('detailViews'),       value: format.number(product.views ?? 0) },
                     ].map(({ label, value }) => (
                       <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #f8fafc' }}>
@@ -791,32 +589,14 @@ export default function ProductDetailPage() {
                 )}
               </div>
             </div>
+
+            {breadcrumb('pd-crumbs--low')}
           </div>
         </div>
       </div>
-      {/* Phones: always-visible price + Buy now + cart (CSS hides it from 769px) */}
-      {!isOwnProduct && (
-        <div className="pd-sticky">
-          <div style={{ minWidth: 0, flexShrink: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-            {fromPrice === null && originalPrice > Number(effectivePrice) && (
-              <span style={{ fontSize: 11, color: '#94a3b8', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>{format.price(originalPrice)}</span>
-            )}
-            <span style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap' }}>{offer?.selection && quantity > 1 && offer.quantity === quantity
-              ? (offer.selection.from ? to('from', { price: format.price(offer.selection.total) }) : format.price(offer.selection.total))
-              : fromPrice !== null ? to('from', { price: format.price(fromPrice) }) : format.price(Number(effectivePrice))}</span>
-          </div>
-          <button type="button" onClick={handleAddToCart} disabled={outOfStock || cartLoading}
-            aria-label={addedToCart ? tc('added') : tc('addToCart')} title={tc('addToCart')}
-            style={{ width: 50, height: 50, flexShrink: 0, borderRadius: 12, border: `2px solid ${addedToCart ? '#10b981' : outOfStock ? '#e5e7eb' : '#db142e'}`, background: '#fff', color: addedToCart ? '#059669' : outOfStock ? '#9ca3af' : '#db142e', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: outOfStock ? 'not-allowed' : 'pointer' }}>
-            {cartLoading ? <BrandLoader variant="inline" size={18} /> : addedToCart ? <CheckCircle size={20} /> : <ShoppingCart size={20} />}
-          </button>
-          <button type="button" onClick={handleBuyNow} disabled={outOfStock || buyNowLoading}
-            style={{ flex: 1, minWidth: 0, height: 50, borderRadius: 12, border: 'none', background: outOfStock ? '#e5e7eb' : '#db142e', color: outOfStock ? '#9ca3af' : '#fff', fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontFamily: 'inherit', cursor: outOfStock ? 'not-allowed' : 'pointer', boxShadow: outOfStock ? 'none' : '0 6px 18px rgba(219,20,46,0.3)', whiteSpace: 'nowrap' }}>
-            {buyNowLoading ? <BrandLoader variant="inline" size={18} /> : <><Zap size={16} />{outOfStock ? tc('outOfStock') : tc('buyNow')}</>}
-          </button>
-        </div>
-      )}
-      <ProductReviewsSection slug={slug} />
+      {/* Phones: always-visible total + Order (CSS hides it from 769px) */}
+      {!isOwnProduct && <BuyBar box={box} unitPrice={unitPrice} unitFrom={fromPrice !== null} className="pd-sticky" />}
+      <div id="reviews"><ProductReviewsSection slug={slug} /></div>
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 16px' }}>
         <AdStrip placement="product_similar" title="similarTitle" query={{ contextProductId: product.id }} />
       </div>

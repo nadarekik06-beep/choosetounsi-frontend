@@ -233,6 +233,8 @@ export default function DealsPage() {
                 {TYPE_ORDER.map(k => {
                   const n = facets.types[k]
                   const on = f.type === k
+                  // No quantity offer anywhere: no tab for it
+                  if (k === 'offer' && !loading && !on && !items.some(i => i.offers.includes('offer'))) return null
                   return (
                     <button key={k} type="button" className={`dl-tab${on ? ' is-on' : ''}`} aria-pressed={on}
                       disabled={!loading && n === 0 && !on} onClick={() => update({ type: k })}>
@@ -266,6 +268,8 @@ export default function DealsPage() {
                   </label>
                 </div>
               </div>
+
+              {f.type === 'offer' && results.length > 0 && <h2 className="dl-offers-title">{t('offersTitle')}</h2>}
 
               {chips.length > 0 && (
                 <div className="dl-chips">

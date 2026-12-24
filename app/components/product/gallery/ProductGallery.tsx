@@ -4,7 +4,8 @@
  * Product page gallery: every photo of the product (all colors) in one swipeable track.
  *
  *   touch    — native horizontal swipe on a CSS scroll-snap track; the browser locks the
- *              direction, so vertical page scrolling is never blocked; native pinch-zoom
+ *              direction, so vertical page scrolling is never blocked; tap opens the photo
+ *              full screen (tap again to enlarge, drag to move, pinch works too)
  *   mouse    — drag, arrows on hover, click to zoom (follows the pointer), thumbnail strip
  *   trackpad — horizontal scroll; keyboard ← → / Home / End while the gallery has focus
  *   RTL      — the track follows the page direction, so swipe, arrows and keys are mirrored
@@ -23,7 +24,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { colorCount, firstSlideOfColor, type GallerySlide } from './gallerySlides'
 import './product-gallery.css'
@@ -67,6 +69,9 @@ export default function ProductGallery({
   const drag          = useRef<{ id: number; x: number; scroll: number; start: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
   const pointerType   = useRef('mouse')
+
+  // Touch: the photo shown full screen, and whether it is enlarged
+  const [full, setFull]       = useState<{ src: string; alt: string; big: boolean } | null>(null)
 
   const count  = slides.length
   const many   = count > 1
@@ -224,10 +229,14 @@ export default function ProductGallery({
     show(d.start + jump)
   }
 
-  // ── Zoom: mouse only (click toggles, follows the pointer). Touch keeps native pinch-zoom. ──
-  const onSlideClick = () => {
+  // ── Zoom: mouse click toggles in place (follows the pointer); a touch tap opens full screen ──
+  const onSlideClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (suppressClick.current) { suppressClick.current = false; return }
-    if (pointerType.current !== 'mouse') return
+    if (pointerType.current !== 'mouse') {
+      const img = e.currentTarget.querySelector('img')
+      if (img) setFull({ src: img.getAttribute('src')!, alt: img.alt, big: false })
+      return
+    }
     setZoom(z => !z)
   }
   const onSlideMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -339,6 +348,19 @@ export default function ProductGallery({
           )}
         </div>
       </div>
+
+      {full && createPortal(
+        <div className="pg-full" data-ct-modal="" role="dialog" aria-modal="true" aria-label={full.alt}
+          onKeyDown={e => { if (e.key === 'Escape') setFull(null) }}>
+          <div className={`pg-full__scroll${full.big ? ' is-big' : ''}`} onClick={() => setFull(f => f && { ...f, big: !f.big })}>
+            <img src={full.src} alt={full.alt} draggable={false} />
+          </div>
+          <button type="button" className="pg-full__close" onClick={() => setFull(null)} aria-label={t('closeZoom')} autoFocus>
+            <X size={22} aria-hidden="true" />
+          </button>
+        </div>,
+        document.body,
+      )}
 
       {many && count <= MAX_DOTS && (
         <div className="pg-dots">

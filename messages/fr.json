@@ -485,7 +485,10 @@
     "add": "Ajouter",
     "offerLine": "Offre quantité",
     "alsoInPack": "Disponible aussi en pack",
-    "seePack": "Voir le pack"
+    "seePack": "Voir le pack",
+    "listFor": "{count} pièces pour {price}",
+    "listFrom": "{count} pièces à partir de {price}",
+    "listTitle": "Offres quantité"
   },
   "multiItem": {
     "total": "Total",
@@ -748,7 +751,15 @@
     "optionHint": "Choisissez une option",
     "unavailable": "indisponible",
     "axisLabel": "{axis} :",
-    "returnsDefectOnly": "Échange/remboursement uniquement si défectueux ou non conforme"
+    "returnsDefectOnly": "Échange/remboursement uniquement si défectueux ou non conforme",
+    "order": "Commander",
+    "codNote": "Paiement à la livraison",
+    "seeMore": "voir plus",
+    "seeLess": "voir moins",
+    "pickSize": "Choisissez une taille",
+    "pickColor": "Choisissez une couleur",
+    "ofWhichDelivery": "dont livraison {price}",
+    "closeZoom": "Fermer la photo"
   },
   "recommendations": {
     "flash": "FLASH",
@@ -1851,7 +1862,8 @@
       "flash": "Ventes flash",
       "promo": "Promotions",
       "pack": "Packs",
-      "coupon": "Coupons"
+      "coupon": "Coupons",
+      "offer": "Offres quantité"
     },
     "sort": {
       "recommended": "Recommandé",
@@ -1882,7 +1894,8 @@
       "couponMin": "Dès {amount} d'achat"
     },
     "stockLeft": "Plus que {count} en stock",
-    "upToSavings": "Jusqu'à -{percent}% d'économie"
+    "upToSavings": "Jusqu'à -{percent}% d'économie",
+    "offersTitle": "Achetez plus, économisez plus"
   },
   "packDetail": {
     "metaTitle": "Pack",

@@ -4,9 +4,9 @@
 import { promoPricing } from '@/app/components/promotions/ProductPrice'
 import type { DealsData, DealsPack, DealsProduct } from '@/lib/dealsApi'
 
-export type OfferType = 'flash' | 'promo' | 'pack' | 'coupon'
+export type OfferType = 'flash' | 'promo' | 'pack' | 'offer' | 'coupon'
 export type TypeFilter = 'all' | OfferType
-export const OFFER_TYPES: OfferType[] = ['flash', 'promo', 'pack', 'coupon']
+export const OFFER_TYPES: OfferType[] = ['flash', 'promo', 'pack', 'offer', 'coupon']
 
 export const SORT_KEYS = ['recommended', 'savings', 'price_asc', 'price_desc', 'newest'] as const
 export type SortKey = (typeof SORT_KEYS)[number]
@@ -87,17 +87,22 @@ export function buildItems(data: DealsData): DealItem[] {
     const pr = promoPricing(p)
     const offers: OfferType[] = []
     if (p.deal && pr.hasDiscount) offers.push(p.deal.is_flash_sale ? 'flash' : 'promo')
+    // Flash and promotion come first: they keep the card's badge
+    if (p.quantity_offer) offers.push('offer')
     if (p.coupon) offers.push('coupon')
     const couponPercent = !p.coupon ? 0
       : p.coupon.discount_type === 'percentage' ? p.coupon.discount_value
       : pr.final > 0 ? Math.round((p.coupon.discount_value / pr.final) * 100) : 0
+    // For a card that is on offer only, the offer's own saving drives the discount filter and sort
+    const offerPercent = p.quantity_offer
+      ? Math.round((p.quantity_offer.savings / (p.quantity_offer.total + p.quantity_offer.savings)) * 100) : 0
     return {
       key: `p-${p.id}`,
       offers,
       price: pr.final,
       original: pr.original,
       percent: pr.percent,
-      bestPercent: Math.max(pr.percent, couponPercent),
+      bestPercent: Math.max(pr.percent, couponPercent, offerPercent),
       endsAt: p.deal?.ends_at ? new Date(p.deal.ends_at).getTime() : null,
       categoryId: p.category_id,
       categoryName: p.category,

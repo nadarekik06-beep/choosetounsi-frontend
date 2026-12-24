@@ -63,14 +63,22 @@ test('ProductGallery cannot reach the selected variant', () => {
     ['badge', 'focusRequest', 'onPreviewChange', 'productName', 'selectedColorKey', 'slides'])
 })
 
-test('product page changes the selection only on an explicit swatch / size tap', () => {
-  const src = read('app/products/[slug]/page.tsx')
-  // setSelectedOptions(...) calls: the reset on product load, the auto-pick on load, onSelect
-  const calls = [...src.matchAll(/setSelectedOptions\(/g)].length
+test('the selection changes only on an explicit swatch / size tap', () => {
+  // The selection lives in the hook shared by the product page and the popup
+  const hook = read('components/product/useBuyBox.ts')
+  // setSelectedOptions(...) calls: the auto-pick on a new product, select() and the pieces' onChange
+  const calls = [...hook.matchAll(/setSelectedOptions\(/g)].length
   assert.equal(calls, 3, 'a new setSelectedOptions call appeared: it must not come from the gallery')
-  const gallery = src.match(/<ProductGallery[\s\S]*?\/>/)[0]
-  assert.ok(!/setSelectedOptions|onSelect/.test(gallery), 'the gallery must not get the variant setter')
+  assert.ok(!/previewColorKey|galleryFocus/.test(hook), 'the gallery state never reaches the selection')
+
+  // select() is called in exactly one place: VariantSelector's onSelect
+  const choices = read('components/product/BuyChoices.tsx')
+  assert.equal([...choices.matchAll(/box\.select\(/g)].length, 1)
+  assert.match(choices, /onSelect=\{\(axisSlug, value\) => \{\s*box\.select\(axisSlug, value\)/)
+
+  const page = read('app/products/[slug]/page.tsx')
+  assert.ok(!/setSelectedOptions|box\.select\b|setPieces/.test(page), 'the page itself never changes the selection')
+  const gallery = page.match(/<ProductGallery[\s\S]*?\/>/)[0]
+  assert.ok(!/onSelect|box\.|select/.test(gallery.replace('selectedColorKey={selectedColorKey}', '')), 'the gallery must not get the variant setter')
   assert.match(gallery, /onPreviewChange=\{setPreviewColorKey\}/)
-  // and previewColorKey never feeds back into the selection
-  assert.ok(!/setSelectedOptions\([^)]*previewColorKey/.test(src))
 })
