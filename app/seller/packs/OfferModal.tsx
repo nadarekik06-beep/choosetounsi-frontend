@@ -46,7 +46,7 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
   const t = useTranslations('seller.offers')
   const locale = useLocale()
   const { price } = useFormat()
-  const money = (n: number | string) => price(Number(n), { minimumFractionDigits: 0, maximumFractionDigits: 3 })
+  const money = (n: number | string) => price(Number(n), { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 3, maximumFractionDigits: 3 })
   useEffect(() => holdLocaleRemount(), [])
 
   // ── Product ────────────────────────────────────────────────────────────────
