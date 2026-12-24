@@ -67,6 +67,9 @@ interface OrderItem {
   quantity: number
   unit_price: number
   total: number
+  /** Quantity offer applied to this line (total is after it) */
+  offer_label?: string | null
+  offer_discount?: number
   /** Made to order when bought (preparation time frozen on the line) */
   is_made_to_order?: boolean
   preparation_days?: number | null
@@ -384,6 +387,7 @@ function ItemRow({ item, groupStatus, orderedAt, parcelDays, reviewed, onRate, o
   const { fmt } = useOrderFormat()
   // As bought (order snapshot); null → placeholder, never the product's cover (may be another color)
   const img         = item.resolved_image_url ?? null
+  const to = useTranslations('offers')
   const isDelivered = groupStatus === 'delivered'
   const isReturned  = item.return_state === 'returned' || !!item.is_returned   // every unit came back
   const ordered     = item.ordered_quantity ?? item.quantity
@@ -439,11 +443,17 @@ function ItemRow({ item, groupStatus, orderedAt, parcelDays, reviewed, onRate, o
           </span>
         )}
         <p style={{ fontSize: 11, color: '#94a3b8', margin: '3px 0 0' }}>
-          {ordered} × {fmt(item.unit_price)}
+          {/* An offer line is not "quantity × price": it shows its stored total */}
+          {item.offer_discount ? <>× {ordered}</> : <>{ordered} × {fmt(item.unit_price)}</>}
           {item.return_state === 'partially_returned' && (
             <span style={{ marginInlineStart: 8, fontWeight: 800, color: '#d946ef' }}>↩ {t('returnedQty', { count: returnedQty })}</span>
           )}
         </p>
+        {!!item.offer_discount && (
+          <p style={{ fontSize: 11.5, fontWeight: 800, color: '#198f41', margin: '3px 0 0' }}>
+            {to('offerLine')} <span dir="auto">({item.offer_label})</span> −{fmt(item.offer_discount)}
+          </p>
+        )}
         <MadeToOrderLine line={item} parcelDays={parcelDays} orderedAt={orderedAt}
           showEstimate={!['delivered', 'cancelled', 'refunded', 'refused', 'returned_to_seller', 'partially_returned'].includes(groupStatus)} />
         {item.exchange ? (
@@ -465,7 +475,7 @@ function ItemRow({ item, groupStatus, orderedAt, parcelDays, reviewed, onRate, o
           color: isReturned ? '#94a3b8' : '#0f172a',
           textDecoration: isReturned ? 'line-through' : 'none',
         }}>
-          {fmt(Number(item.unit_price) * ordered)}
+          {fmt(item.offer_discount ? Number(item.total) : Number(item.unit_price) * ordered)}
         </span>
  
         {/* ← NEW: Returned badge — shown instead of Rate/Reviewed */}
