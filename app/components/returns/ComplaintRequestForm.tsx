@@ -146,6 +146,8 @@ export default function ComplaintRequestForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey])
   const served = preview && preview.key === previewKey ? preview : null
+  // Quantity offer: sending these pieces back would refund nothing (the server says so)
+  const nothingBack = !exchange ? served?.refund_blocked ?? null : null
 
   // What is allowed for this selection, per reason, with the why: all decided by the server
   const reasonOpts = (r: PolicyReason): ReasonOptions | null => (v2 ? served?.policy?.[r] ?? null : null)
@@ -417,11 +419,23 @@ export default function ComplaintRequestForm({
       </p>
 
       {/* Submit */}
+      {nothingBack && (
+        <div role="alert" style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#92400e', lineHeight: 1.5 }}>
+          {nothingBack}
+          {exchangeOn !== false && !exchangeBlocked && (
+            <button type="button" onClick={() => { setResolution('exchange'); clear('items') }}
+              style={{ display: 'block', marginTop: 10, minHeight: 40, padding: '0 16px', borderRadius: 9, border: 'none', background: INDIGO, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+              🔁 {t('exchange')}
+            </button>
+          )}
+        </div>
+      )}
+
       <div style={{
         display: 'flex', gap: 10, flexDirection: drawer ? 'column' : 'row-reverse',
         ...(drawer ? { position: 'sticky', bottom: -22, background: '#fff', padding: '12px 0 4px', marginBottom: -4 } : {}),
       }}>
-        <button type="button" onClick={submit} disabled={submitting}
+        <button type="button" onClick={submit} disabled={submitting || !!nothingBack}
           style={{
             flex: 1, padding: '13px 20px', borderRadius: 11, border: 'none', cursor: submitting ? 'not-allowed' : 'pointer',
             background: `linear-gradient(135deg, ${RED} 0%, ${RED_DARK} 100%)`,

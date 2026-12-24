@@ -366,6 +366,8 @@ export interface ClosedReturnOrder {
 
 /** Server-computed refund preview (same calculator as the refund itself). */
 export interface RefundPreview {
+  /** Why this refund cannot be sent: these pieces are worth nothing back (quantity offer) */
+  refund_blocked?: string | null
   items_amount:   number
   client_fee:     number
   refund_amount:  number

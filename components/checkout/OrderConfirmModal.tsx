@@ -73,6 +73,7 @@ export default function OrderConfirmModal({
   const t  = useTranslations('checkout.confirm')
   const tc = useTranslations('common')
   const tm = useTranslations('multiItem')
+  const to = useTranslations('offers')
   const confirmRef = useRef<HTMLButtonElement>(null)
   const cancelRef  = useRef<HTMLButtonElement>(null)
 
@@ -205,6 +206,7 @@ export default function OrderConfirmModal({
                 </div>
                 <div style={{ padding: '8px 12px 10px', borderTop: '1px dashed #e5e7eb', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {row(t('itemsSubtotal'), fmt(p.items_subtotal))}
+                  {Number(p.offer_discount ?? 0) > 0.0005 && row(to('offerLine'), `-${fmt(Number(p.offer_discount))}`, '#198f41')}
                   {p.coupon_code && p.coupon_discount > 0 && row(
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Ticket size={12} /> {t('coupon', { code: p.coupon_code })}</span>,
                     `-${fmt(p.coupon_discount)}`, '#059669',
@@ -242,6 +244,7 @@ export default function OrderConfirmModal({
         {/* Totals + actions: always visible */}
         <div className="ocm-foot" style={{ borderTop: '1px solid #f1f5f9', padding: '12px 20px calc(14px + env(safe-area-inset-bottom))', background: '#fff', display: 'flex', flexDirection: 'column', gap: 6 }}>
           {row(t('subtotal'), fmt(quote.subtotal))}
+          {Number(quote.offer_discount ?? 0) > 0.0005 && row(to('offerLine'), `-${fmt(Number(quote.offer_discount))}`, '#198f41')}
           {quote.discount_amount > 0 && row(t('couponDiscounts'), `-${fmt(quote.discount_amount)}`, '#059669')}
           {Number(quote.multi_item_discount ?? 0) > 0.0005 && row(tm('discountLine'), `-${fmt(Number(quote.multi_item_discount))}`, '#198f41')}
           {row(tm('deliveryLabel'), quote.delivery_fee > 0 ? fmt(quote.delivery_fee) : <FreeDeliveryValue small />)}

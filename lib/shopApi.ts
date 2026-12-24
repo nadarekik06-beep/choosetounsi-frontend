@@ -252,6 +252,8 @@ export interface QuoteParcel {
   seller_id: number | null
   seller_name: string
   items_subtotal: number
+  /** Saved by quantity offers in this parcel (items_subtotal is before it) */
+  offer_discount?: number
   coupon_code: string | null
   coupon_discount: number
   is_free_delivery: boolean
