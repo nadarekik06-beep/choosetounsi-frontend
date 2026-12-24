@@ -377,7 +377,7 @@ export default function CartDrawer() {
   // Drawer lives on the inline-end edge: right in LTR, left in RTL.
   const hidden = format.isRtl ? 'translateX(-100%)' : 'translateX(100%)'
   const tm     = useTranslations('multiItem')
-  const { items, count, subtotal, summary: cartSummary, drawerOpen, closeDrawer, clearCart, cartLoading } = useCart()
+  const { items, count, subtotal, summary: cartSummary, removedPacks, drawerOpen, closeDrawer, clearCart, cartLoading } = useCart()
   const overlayRef = useRef<HTMLDivElement>(null)
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set())
@@ -567,6 +567,11 @@ export default function CartDrawer() {
 
         {/* Items list */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px' }}>
+          {removedPacks.map(name => (
+            <p key={name} role="status" style={{ fontSize: 13, fontWeight: 700, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 12px', margin: '12px 0 0' }}>
+              {t('packRemoved', { name })}
+            </p>
+          ))}
           {items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 0' }}>
               <ShoppingCart size={40} color="#e2e8f0" style={{ margin: '0 auto 16px' }} />

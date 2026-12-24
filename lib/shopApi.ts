@@ -170,6 +170,8 @@ export interface CartResponse {
     savings?: number
     /** Names of the items whose promotion ended while in the cart */
     promo_ended?: string[]
+    /** Packs deleted while in this cart (their rows were just removed) */
+    removed_packs?: string[]
     /** Per-shop multi-item discount and totals for the whole cart */
     summary?: CartSummary
   }

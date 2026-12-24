@@ -541,6 +541,7 @@
     "badgeCod": "Cash on delivery"
   },
   "cartDrawer": {
+    "packRemoved": "The pack \"{name}\" is no longer available. It was removed from your cart.",
     "title": "Your Cart",
     "close": "Close cart",
     "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",

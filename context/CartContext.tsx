@@ -21,6 +21,8 @@ interface CartContextValue {
   subtotal: number
   /** Per-shop multi-item discount and totals of the whole cart (server figures) */
   summary: CartSummary | null
+  /** Packs no longer available that the server just removed from the cart */
+  removedPacks: string[]
   cartLoading: boolean
   loadingItemId: number | null
   addToCart: (productId: number, qty?: number, variantId?: number | null) => Promise<boolean>   // true once in the cart
@@ -55,6 +57,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [subtotal,      setSubtotal]      = useState(0)
   const [summary,       setSummary]       = useState<CartSummary | null>(null)
   const [cartLoading,   setCartLoading]   = useState(false)
+  const [removedPacks,  setRemovedPacks]  = useState<string[]>([])
   const [loadingItemId, setLoadingItemId] = useState<number | null>(null)
   const [favorites,     setFavorites]     = useState<FavoriteItem[]>([])
   const [favLoading,    setFavLoading]    = useState(false)
@@ -103,6 +106,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCount(res.data.count)
       setSubtotal(res.data.subtotal)
       setSummary(res.data.summary ?? null)
+      const removed = res.data.removed_packs ?? []
+      if (removed.length) setRemovedPacks(removed)   // reported once by the server: keep it on screen
     } catch {
       // silent
     } finally {
@@ -271,7 +276,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider value={{
-      items, count, subtotal, summary, cartLoading, loadingItemId,
+      items, count, subtotal, summary, removedPacks, cartLoading, loadingItemId,
       addToCart, addPackToCart,
       updateItem, removeItem, clearCart, refreshCart,
       favorites, isFavorited, toggleFavorite, favLoading,

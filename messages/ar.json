@@ -541,6 +541,7 @@
     "badgeCod": "الدفع عند الاستلام"
   },
   "cartDrawer": {
+    "packRemoved": "الباك \"{name}\" ما عادش متوفر. تنحّى من السلة.",
     "title": "سلة التسوق",
     "close": "إغلاق السلة",
     "itemCount": "{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجاً} other {# منتج}}",
