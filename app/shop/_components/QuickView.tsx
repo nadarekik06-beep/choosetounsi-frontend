@@ -189,6 +189,12 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
           {product && (
             <>
               <ProductPrice product={product} size="lg" pack />
+              {/* Quantity offer: the badge leads to the product page, where the choice is */}
+              {(product as { offer_badge?: string | null }).offer_badge && !(product as { promo_type?: string | null }).promo_type && (
+                <Link href={`/products/${product.slug}`} style={{ display: 'inline-block', marginTop: 8, padding: '6px 12px', borderRadius: 20, background: '#198f41', color: '#fff', fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>
+                  <span dir="auto">{(product as { offer_badge?: string }).offer_badge}</span> →
+                </Link>
+              )}
               {!madeToOrder && <p className={`sp-qv__stock${soldOut ? ' is-out' : ''}`}>{soldOut ? tp('soldOut') : t('inStock')}</p>}
               {(product.short_description || product.description) && (
                 <p className="sp-qv__desc">{product.short_description || product.description}</p>

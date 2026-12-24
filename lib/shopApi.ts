@@ -158,6 +158,8 @@ export interface CartSummary {
   free_delivery?: boolean
   delivery_fee?: number
   total: number
+  /** What quantity offers take off (already deducted from total) */
+  offer_discount?: number
 }
 
 export interface CartResponse {
@@ -174,6 +176,8 @@ export interface CartResponse {
     removed_packs?: string[]
     /** Per-shop multi-item discount and totals for the whole cart */
     summary?: CartSummary
+    /** One block per product with a quantity offer, shown under its line */
+    offers?: import('@/lib/offers').OfferBlock[]
   }
 }
 
@@ -222,6 +226,7 @@ export interface BuyNowPayload {
   product_id: number
   variant_id?: number | null
   quantity: number
+  pieces?: { variant_id: number | null; quantity: number }[]
   // Shipping address snapshot — see lib/shippingAddress.ts
   recipient_name: string
   phone: string
@@ -304,6 +309,9 @@ export interface CheckoutQuote {
   total: number
   /** Σ promotion savings (already deducted from subtotal; display only) */
   promo_savings?: number
+  /** Saved by quantity offers (subtotal is before it) */
+  offer_discount?: number
+  offers?: import('@/lib/offers').OfferBlock[]
   /** promo_savings + coupon discounts */
   total_savings?: number
   /** Names of items whose promotion ended while in the cart */
@@ -320,6 +328,8 @@ export interface QuotePayload {
   product_id?: number
   variant_id?: number | null
   quantity?: number
+  /** Buy now in several colors / sizes */
+  pieces?: { variant_id: number | null; quantity: number }[]
   coupon_code?: string
   /** Guest: the delivery phone, for coupons limited "once per customer". */
   phone?: string

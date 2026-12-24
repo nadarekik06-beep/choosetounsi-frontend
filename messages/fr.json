@@ -457,6 +457,23 @@
     "hot": "Tendance",
     "bestSellerRank": "N°{rank} des ventes"
   },
+  "offers": {
+    "title": "Achetez plus, économisez plus",
+    "pieces": "{count, plural, one {# pièce} other {# pièces}}",
+    "perPiece": "{price} / pièce",
+    "save": "Économisez {amount}",
+    "best": "Meilleure offre",
+    "noStock": "Stock insuffisant",
+    "piece": "Pièce {n}",
+    "choose": "Choisir couleur / taille",
+    "otherQuantity": "Autre quantité",
+    "addPiece": "Ajoutez une {n, selectordinal, one {#re} other {#e}} pièce pour +{amount}",
+    "addPieceFree": "Ajoutez une {n, selectordinal, one {#re} other {#e}} pièce gratuite",
+    "add": "Ajouter",
+    "offerLine": "Offre quantité",
+    "alsoInPack": "Disponible aussi en pack",
+    "seePack": "Voir le pack"
+  },
   "multiItem": {
     "total": "Total",
     "lucky": "🎉 Bonne nouvelle ! Vous économisez {amount} en commandant plusieurs articles chez {shop}.",

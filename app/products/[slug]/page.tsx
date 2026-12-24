@@ -23,7 +23,11 @@ import DeliveryEstimateBox from '@/app/components/delivery/DeliveryEstimateBox'
 import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
 import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import ProductReviewsSection from '@/app/components/reviews/ProductReviewsSection';
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import OfferCards from '@/components/offers/OfferCards'
+import PieceRows from '@/components/offers/PieceRows'
+import PacksOnProduct from '@/components/offers/PacksOnProduct'
+import { fetchOffer, groupUnits, type OfferBlock, type PackOnProduct } from '@/lib/offers'
 import { useFormat } from '@/lib/i18n/useFormat'
 import BrandLoader from '@/components/brand/BrandLoader'
 import { usePageLoading } from '@/components/brand/NavigationLoader'
@@ -70,6 +74,9 @@ interface ActivePromotion {
 }
 
 interface Product {
+  /** Set by the API when the product has a live quantity offer */
+  offer_badge?: string | null
+  in_packs?: PackOnProduct[]
   id: number; name: string; slug: string; description: string | null
   short_description: string | null; price: string | number; stock: number
   sku: string | null; views: number; is_approved: boolean; is_active: boolean
@@ -293,6 +300,8 @@ function VariantSelector({
 
 export default function ProductDetailPage() {
   const td     = useTranslations('deliveryEstimate')
+  const to     = useTranslations('offers')
+  const locale = useLocale()
   const t      = useTranslations('product')
   const tc     = useTranslations('common')
   const format = useFormat()
@@ -311,6 +320,10 @@ export default function ProductDetailPage() {
   const [addedToCart,     setAddedToCart]     = useState(false)
   const [tab,             setTab]             = useState<'description' | 'details' | 'attributes'>('description')
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({})
+  // Quantity offer (cards, per-piece colors / sizes)
+  const [offer, setOffer] = useState<OfferBlock | null>(null)
+  const [extraPieces, setExtraPieces] = useState<number[]>([])
+  const [otherQuantity, setOtherQuantity] = useState(false)
   // Axes still to pick after a Buy / Add to cart tap (highlighted + scrolled to)
   const [missingAxes,     setMissingAxes]     = useState<string[]>([])
   const [shakeKey,        setShakeKey]        = useState(0)
@@ -334,6 +347,7 @@ export default function ProductDetailPage() {
     if (!slug) return
     setLoading(true)
     setSelectedOptions({})
+    setQuantity(1); setOffer(null); setExtraPieces([]); setOtherQuantity(false)
     setGalleryLeadColor(undefined)
     setGalleryFocus(null)
     setPreviewColorKey(null)
@@ -479,6 +493,20 @@ export default function ProductDetailPage() {
   const favorited  = product ? isFavorited(product.id, selectedVariant?.id ?? null) : false
 
   /** A required option is missing: scroll to the first one and shake it. Returns true when blocked. */
+  /** Point the swatches / sizes at this variant (piece 1 chosen from the offer lines). */
+  const selectVariant = (id: number) => {
+    const v = variants.find(x => x.id === id)
+    if (!v) return
+    const next: Record<string, string> = {}
+    for (const axis of axes) {
+      const entry = v.option_map[axis.slug]
+      if (!entry) continue
+      const color = axis.type === 'color' ? (axis.options as ColorOption[]).find(o => o.id === entry.id || o.ids?.includes(entry.id)) : undefined
+      next[axis.slug] = color?.group_key ?? String(color?.id ?? entry.id)
+    }
+    setSelectedOptions(next)
+  }
+
   const flagMissingOptions = (): boolean => {
     if (!hasVariants || selectedVariant) return false
     const missing = axes.filter(a => selectedOptions[a.slug] === undefined).map(a => a.slug)
@@ -496,7 +524,9 @@ export default function ProductDetailPage() {
     if (mustLogIn()) { router.push('/auth/login?redirect=' + window.location.pathname); return }
     if (flagMissingOptions()) return
     setMissingAxes([])
-    await addToCart(product.id, quantity, selectedVariant?.id ?? null)
+    for (const piece of groupUnits(units)) {
+      if (!await addToCart(product.id, piece.quantity, piece.variant_id)) return
+    }
     setAddedToCart(true)
     setTimeout(() => setAddedToCart(false), 2500)
   }
@@ -510,10 +540,24 @@ export default function ProductDetailPage() {
     try {
       const qp = new URLSearchParams({ buy_now: '1', product_slug: product.slug, quantity: String(quantity) })
       if (selectedVariant?.id) qp.set('variant_id', String(selectedVariant.id))
+      if (new Set(units).size > 1) qp.set('pieces', units.join(','))
       await new Promise(r => setTimeout(r, 180))
       router.push(`/checkout?${qp.toString()}`)
     } finally { setBuyNowLoading(false); buyNowRef.current = false }
   }
+
+  // ── Quantity offer: cards and amounts come from the API for the chosen pieces ──
+  const firstPiece = selectedVariant?.id ?? 0
+  const units = Array.from({ length: quantity }, (_, i) => (i === 0 || !offer ? firstPiece : extraPieces[i] ?? firstPiece))
+  const unitsKey = units.join(',')
+  const offerProductId = product && !isOwnProduct && product.offer_badge ? product.id : null
+  useEffect(() => {
+    if (!offerProductId) { setOffer(null); return }
+    const ctl = new AbortController()
+    fetchOffer(offerProductId, unitsKey.split(',').map(Number), locale, ctl.signal).then(setOffer).catch(() => {})
+    return () => ctl.abort()
+  }, [offerProductId, unitsKey, locale])
+  const maxCard = offer ? Math.max(...offer.cards.map(c => c.quantity)) : 0
 
   const handleToggleFavorite = () => { if (product) toggleFavorite(product.id, selectedVariant?.id ?? null) }
 
@@ -755,6 +799,36 @@ export default function ProductDetailPage() {
               />
             )}
 
+            {/* Quantity offer: one card per quantity replaces the stepper (4+ under "other quantity") */}
+            {offer && (
+              <div style={{ marginBottom: 16 }}>
+                <p style={{ fontSize: 15, fontWeight: 900, color: '#0f172a', margin: '0 0 14px' }}>{to('title')}</p>
+                <OfferCards cards={offer.cards} selected={quantity} onSelect={n => { setOtherQuantity(false); setQuantity(n) }} />
+                {quantity >= 2 && offer.variants.length > 0 && (
+                  <div style={{ marginTop: 12 }}>
+                    <PieceRows units={units} variants={offer.variants} onChange={(i, id) => {
+                      // Piece 1 is the selection above
+                      if (i === 0) selectVariant(id)
+                      else setExtraPieces(prev => { const next = units.slice(); next[i] = id; return next })
+                    }} />
+                  </div>
+                )}
+                {quantity > maxCard && offer.selection && offer.quantity === quantity && (
+                  <p style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
+                    {to('pieces', { count: quantity })} : {format.price(offer.selection.total)}
+                    {offer.selection.savings > 0 && <span style={{ color: '#198f41', marginInlineStart: 8 }}>{to('save', { amount: format.price(offer.selection.savings) })}</span>}
+                  </p>
+                )}
+                {!otherQuantity && quantity <= maxCard && (
+                  <button type="button" onClick={() => { setOtherQuantity(true); setQuantity(Math.min(effectiveStock, maxCard + 1)) }}
+                    style={{ marginTop: 10, background: 'none', border: 'none', padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#db142e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                    {to('otherQuantity')}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(!offer || otherQuantity || quantity > maxCard) && (
             <div style={{ marginBottom: 20 }}>
               <p style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#94a3b8', marginBottom: 10 }}>{tc('quantity')}</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: 'fit-content', border: '1.5px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
@@ -774,6 +848,7 @@ export default function ProductDetailPage() {
                 </p>
               )}
             </div>
+            )}
 
             <div className="pd-actions" style={{ display: 'flex', gap: 10, marginBottom: 24, alignItems: 'center' }}>
               {isOwnProduct ? (
@@ -799,6 +874,8 @@ export default function ProductDetailPage() {
                 </>
               )}
             </div>
+
+            <PacksOnProduct packs={product.in_packs ?? []} />
 
             <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #f1f5f9', overflow: 'hidden', marginBottom: 20 }}>
               {[
@@ -874,7 +951,7 @@ export default function ProductDetailPage() {
             {originalPrice > Number(effectivePrice) && (
               <span style={{ fontSize: 11, color: '#94a3b8', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>{format.price(originalPrice)}</span>
             )}
-            <span style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap' }}>{format.price(Number(effectivePrice))}</span>
+            <span style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap' }}>{format.price(offer?.selection && quantity > 1 && offer.quantity === quantity ? offer.selection.total : Number(effectivePrice))}</span>
           </div>
           <button type="button" onClick={handleAddToCart} disabled={outOfStock || cartLoading}
             aria-label={addedToCart ? tc('added') : tc('addToCart')} title={tc('addToCart')}

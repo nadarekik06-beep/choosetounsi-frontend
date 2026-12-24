@@ -26,6 +26,8 @@ import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
 import AdStrip from '@/components/ads/AdStrip'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
+import CartOffer from '@/components/offers/CartOffer'
+import type { OfferBlock } from '@/lib/offers'
 import ProductPrice, { ProductPromoBadges } from '@/app/components/promotions/ProductPrice'
 
 import BrandLoader from '@/components/brand/BrandLoader'
@@ -377,7 +379,8 @@ export default function CartDrawer() {
   // Drawer lives on the inline-end edge: right in LTR, left in RTL.
   const hidden = format.isRtl ? 'translateX(-100%)' : 'translateX(100%)'
   const tm     = useTranslations('multiItem')
-  const { items, count, subtotal, summary: cartSummary, removedPacks, drawerOpen, closeDrawer, clearCart, cartLoading } = useCart()
+  const { items, count, subtotal, summary: cartSummary, removedPacks, drawerOpen, closeDrawer, clearCart, cartLoading, offers, setProductUnits } = useCart()
+  const to = useTranslations('offers')
   const overlayRef = useRef<HTMLDivElement>(null)
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set())
@@ -459,7 +462,22 @@ export default function CartDrawer() {
     }
   }
   // The footer's total line: whenever it differs from the subtotal
-  const showTotal = !!summary && (summary.multi_item_discount > 0.0005 || summary.free_delivery === false)
+  const showTotal = !!summary && (summary.multi_item_discount > 0.0005 || summary.free_delivery === false || (summary.offer_discount ?? 0) > 0.0005)
+
+  // Quantity offers: each one under the last listed row of its product
+  const offerAfter = new Map<number, OfferBlock>()
+  for (const block of offers) {
+    const last = [...listed].reverse().find(i => !(i as CartItem).is_pack && i.product_id === block.product_id)
+    if (last) offerAfter.set(last.id, block)
+  }
+  const unitsOf = (productId: number) => (items as CartItem[])
+    .filter(i => !i.is_pack && i.product_id === productId)
+    .flatMap(i => Array<number>(i.quantity).fill(i.variant_id ?? 0))
+  // Pieces added from here are ordered too: rows they create join the selection
+  const setUnits = async (productId: number, units: number[]) => {
+    const added = await setProductUnits(productId, units)
+    if (added.length) setSelectedIds(prev => new Set([...prev, ...added]))
+  }
 
   // "Sur commande": each shop's parcel (server grouping) of the rows being ordered; a deselected
   // row is shown as if it were added back to them
@@ -610,6 +628,10 @@ export default function CartDrawer() {
                         onToggle={toggleItem}
                       />
                     )}
+                  {offerAfter.has(item.id) && (
+                    <CartOffer short block={offerAfter.get(item.id)!} units={unitsOf(offerAfter.get(item.id)!.product_id)}
+                      onUnits={next => setUnits(offerAfter.get(item.id)!.product_id, next)} />
+                  )}
                   {shopNoteAfter.has(item.id) && <ShopSavings shop={shopNoteAfter.get(item.id)!} style={{ margin: '8px 0 10px' }} />}
                 </div>
               ))}
@@ -650,6 +672,12 @@ export default function CartDrawer() {
                 {fmt(selectedIds.size > 0 ? selectedSubtotal : subtotal)}
               </span>
             </div>
+            {summary && (summary.offer_discount ?? 0) > 0.0005 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <span style={{ fontSize: 12, color: '#198f41', fontWeight: 700 }}>{to('offerLine')}</span>
+                <span style={{ fontSize: 13, color: '#198f41', fontWeight: 800 }}>−{fmt(summary.offer_discount ?? 0)}</span>
+              </div>
+            )}
             {summary && summary.multi_item_discount > 0.0005 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <span style={{ fontSize: 12, color: '#198f41', fontWeight: 700 }}>{tm('discountLine')}</span>

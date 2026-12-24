@@ -38,6 +38,8 @@ import { fetchPaymentInfo, COD_ONLY, type PaymentInfo } from '@/lib/platformApi'
 import type { UserAddress } from '@/app/account/addresses/page'
 import { useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
+import CartOffer from '@/components/offers/CartOffer'
+import { groupUnits } from '@/lib/offers'
 import { useWilayaLabel } from '@/lib/i18n/wilayas'
 import ShippingAddressFields from '@/components/address/ShippingAddressFields'
 import { useRegions } from '@/lib/regions'
@@ -410,6 +412,7 @@ export default function CheckoutPage() {
   const tc           = useTranslations('common')
   const tsa          = useTranslations('shippingAddress')
   const tm           = useTranslations('multiItem')
+  const to           = useTranslations('offers')
   const tp           = useTranslations('product')
   const fmt          = usePrice()
   const wilayaLabel  = useWilayaLabel()
@@ -419,9 +422,11 @@ export default function CheckoutPage() {
   const isBuyNow    = searchParams.get('buy_now') === '1'
   const bnSlug      = isBuyNow ? (searchParams.get('product_slug') ?? null) : null
   const bnVariantId = isBuyNow ? (searchParams.get('variant_id') ? Number(searchParams.get('variant_id')) : null) : null
-  const bnQuantity  = isBuyNow ? Math.max(1, Number(searchParams.get('quantity') ?? '1') || 1) : 1
+  // Buy now in several colors / sizes: ?pieces=12,13 (one variant id per piece)
+  const bnPieces    = isBuyNow && searchParams.get('pieces') ? searchParams.get('pieces')!.split(',').map(Number).filter(n => n > 0).slice(0, 100) : null
+  const bnQuantity  = bnPieces?.length ? bnPieces.length : isBuyNow ? Math.max(1, Number(searchParams.get('quantity') ?? '1') || 1) : 1
 
-  const { items: allCartItems, refreshCart, cartLoading } = useCart()
+  const { items: allCartItems, refreshCart, cartLoading, setProductUnits } = useCart()
 
   // ── Guest checkout ────────────────────────────────────────────────────────
   // Signed in or not, live (login / logout / expired token switch it without a reload)
@@ -635,6 +640,7 @@ export default function CheckoutPage() {
       const bnCoupon = bnProduct.seller ? couponStates[bnProduct.seller.id] : undefined
       return {
         product_id: bnProduct.id, variant_id: bnVariantId, quantity: bnQuantity,
+        ...(bnPieces ? { pieces: groupUnits(bnPieces) } : {}),
         ...(bnCoupon?.applied ? { coupon_code: bnCoupon.applied, ...phone } : {}),
       }
     }
@@ -644,7 +650,7 @@ export default function CheckoutPage() {
       ...(sel && sel.size > 0 ? { item_ids: [...sel] } : {}),
       ...(appliedCodes.length > 0 ? { coupon_codes: appliedCodes, ...phone } : {}),
     }
-  }, [isBuyNow, bnProduct, bnVariantId, bnQuantity, couponStates, items.length, appliedCodes, guestCouponPhone])
+  }, [isBuyNow, bnProduct, bnVariantId, bnQuantity, searchParams, couponStates, items.length, appliedCodes, guestCouponPhone])
 
   const loadQuote = useCallback(async () => {
     const payload = quotePayload()
@@ -820,12 +826,32 @@ export default function CheckoutPage() {
     const s = bnVariant ? bnVariant.stock : bnProduct?.stock
     return typeof s === 'number' && s > 0 ? s : null
   })()
-  const setBnQuantity = (q: number) => {
-    const next = Math.max(1, bnMaxQty ? Math.min(bnMaxQty, q) : q)
-    if (next === bnQuantity) return
+  const replaceBnLines = (next: number, pieces: number[] | null) => {
     const qp = new URLSearchParams(searchParams.toString())
     qp.set('quantity', String(next))
+    if (pieces && new Set(pieces).size > 1) qp.set('pieces', pieces.join(','))
+    else {
+      qp.delete('pieces')
+      if (pieces?.[0]) qp.set('variant_id', String(pieces[0]))
+    }
     router.replace(`/checkout?${qp.toString()}`, { scroll: false })
+  }
+  const setBnQuantity = (q: number) => {
+    const next = Math.max(1, bnMaxQty && !bnPieces ? Math.min(bnMaxQty, q) : q)
+    if (next === bnQuantity) return
+    replaceBnLines(next, bnPieces && Array.from({ length: next }, (_, i) => bnPieces[i] ?? bnPieces[bnPieces.length - 1]))
+  }
+  const bnUnits = bnPieces ?? Array<number>(bnQuantity).fill(bnVariantId ?? 0)
+
+  // Quantity offers: each one inside its product's card, under its last row
+  const offerForRow = (cartId: number) => quote?.offers?.find(o => o.cart_item_ids?.length && o.cart_item_ids[o.cart_item_ids.length - 1] === cartId)
+  const rowUnits = (productId: number) => items
+    .filter(i => !i.is_pack && i.product_id === productId)
+    .flatMap(i => Array<number>(i.quantity).fill(i.variant_id ?? 0))
+  const setRowUnits = async (productId: number, units: number[]) => {
+    const added = await setProductUnits(productId, units)
+    const sel = selectedIdsRef.current
+    if (sel && sel.size > 0) added.forEach(id => sel.add(id))
   }
   // Unit price after promotion, from the server (same number buy-now charges)
   const bnEffectivePrice = bnVariant
@@ -990,6 +1016,7 @@ export default function CheckoutPage() {
           idempotency_key: idempotencyKey,
           product_id:      bnProduct.id,
           quantity:        bnQuantity,
+          ...(bnPieces ? { pieces: groupUnits(bnPieces) } : {}),
           ...address,
           payment_method: paymentMethod,
           ...(bnCoupon?.applied ? { coupon_code: bnCoupon.applied } : {}),
@@ -1343,6 +1370,10 @@ export default function CheckoutPage() {
                         </div>
                         <span style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{fmt(bnLineTotal)}</span>
                       </div>
+                      {quote?.offers?.[0] && (
+                        <CartOffer block={quote.offers[0]} units={bnUnits}
+                          onUnits={async next => replaceBnLines(next.length, next)} />
+                      )}
                     </div>
                   </div>
                 )}
@@ -1371,6 +1402,10 @@ export default function CheckoutPage() {
                         <p style={{ fontSize: 12, color: '#64748b', margin: '3px 0 0' }}>{item.quantity} × {fmt(quoteLineFor(item.id)?.unit_price ?? item.price)}</p>
                         <PromoBreakdown line={quoteLineFor(item.id)} fmt={fmt} t={t} />
                         <MadeToOrderLine line={quoteLineFor(item.id) ?? item} parcelDays={parcelDaysOf(item.id)} />
+                        {offerForRow(item.id) && item.product_id !== null && (
+                          <CartOffer block={offerForRow(item.id)!} units={rowUnits(item.product_id)}
+                            onUnits={next => setRowUnits(item.product_id!, next)} />
+                        )}
                       </div>
                       <span style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(quoteLineFor(item.id)?.total ?? item.line_total)}</span>
                     </div>
@@ -1423,6 +1458,12 @@ export default function CheckoutPage() {
                   <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>{tc('subtotal')}</span>
                   <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{summarySubtotal !== null ? fmt(summarySubtotal) : '…'}</span>
                 </div>
+                {(quote?.offer_discount ?? 0) > 0.0005 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontSize: 13, color: '#198f41', fontWeight: 600 }}>{to('offerLine')}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#198f41' }}>−{fmt(quote!.offer_discount!)}</span>
+                  </div>
+                )}
                 {promoSavings > 0.0005 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                     <span style={{ fontSize: 12, color: '#db142e', fontWeight: 600 }}>{t('promo.includedSavings')}</span>

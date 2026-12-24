@@ -42,6 +42,8 @@ export interface PricedProduct {
   // Multi-pack (products.is_pack / pack_quantity); quantity is null for legacy packs
   is_pack?: boolean | null
   pack_quantity?: number | null
+  // Quantity offer ("2e à -50 %"), when the API says the product has one
+  offer_badge?: string | null
   // Delivery (backend PricingService): free_delivery false = delivery_charge is added at checkout
   free_delivery?: boolean | null
   delivery_charge?: number | null
@@ -172,7 +174,14 @@ export function ProductPromoBadges({ product, inline = false, size = 'md', style
 }) {
   const t = useTranslations('deals')
   const { hasDiscount, percent, isFlash } = promoPricing(product)
-  if (!hasDiscount) return null
+  if (!hasDiscount) {
+    // Promotion and flash badges have priority; else the quantity offer's
+    if (!product.offer_badge || size === 'sm') return null
+    const offer = <span dir="auto" style={{ ...BADGE, background: '#198f41' }}>{product.offer_badge}</span>
+    return inline ? offer : (
+      <div style={{ position: 'absolute', top: 8, insetInlineStart: 8, zIndex: 5, pointerEvents: 'none', ...style }}>{offer}</div>
+    )
+  }
 
   const badges = (
     <>

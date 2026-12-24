@@ -457,6 +457,23 @@
     "hot": "رائج",
     "bestSellerRank": "الأكثر مبيعًا #{rank}"
   },
+  "offers": {
+    "title": "اشري أكثر ووفّر أكثر",
+    "pieces": "{count, plural, one {قطعة وحدة} two {زوز قطع} few {# قطع} other {# قطعة}}",
+    "perPiece": "{price} للقطعة",
+    "save": "وفّر {amount}",
+    "best": "أحسن عرض",
+    "noStock": "الكمية ما تكفيش",
+    "piece": "القطعة {n}",
+    "choose": "اختار اللون / المقاس",
+    "otherQuantity": "كمية أخرى",
+    "addPiece": "زيد القطعة رقم {n} بـ +{amount}",
+    "addPieceFree": "زيد القطعة رقم {n} بلاش",
+    "add": "زيد",
+    "offerLine": "عرض الكمية",
+    "alsoInPack": "موجود زادة في باك",
+    "seePack": "شوف الباك"
+  },
   "multiItem": {
     "total": "المجموع",
     "lucky": "🎉 مبروك! وفّرت {amount} لأنك اشتريت أكثر من منتج من {shop}.",

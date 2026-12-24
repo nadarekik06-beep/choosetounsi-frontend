@@ -6,6 +6,7 @@ import {
 } from 'react'
 import { cartApi, favoritesApi, type CartItem, type CartSummary, type FavoriteItem } from '@/lib/shopApi'
 import { AUTH_CHANGE_EVENT, isAuthenticated } from '@/lib/auth'
+import type { OfferBlock } from '@/lib/offers'
 import { clearCartToken, getCartToken, guestCheckoutEnabled } from '@/lib/guestCart'
 import { useLocale, useTranslations } from 'next-intl'
 
@@ -32,6 +33,10 @@ interface CartContextValue {
   removeItem: (cartItemId: number) => Promise<void>
   clearCart: () => Promise<void>
   refreshCart: () => Promise<void>
+  /** Quantity offers of the products in the cart */
+  offers: OfferBlock[]
+  /** Set a product's pieces (variant id each, 0 = none); returns the ids of rows added */
+  setProductUnits: (productId: number, units: number[]) => Promise<number[]>
   favorites: FavoriteItem[]
   isFavorited: (productId: number, variantId?: number | null) => boolean
   toggleFavorite: (productId: number, variantId?: number | null) => Promise<void>
@@ -58,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [summary,       setSummary]       = useState<CartSummary | null>(null)
   const [cartLoading,   setCartLoading]   = useState(false)
   const [removedPacks,  setRemovedPacks]  = useState<string[]>([])
+  const [offers,        setOffers]        = useState<OfferBlock[]>([])
   const [loadingItemId, setLoadingItemId] = useState<number | null>(null)
   const [favorites,     setFavorites]     = useState<FavoriteItem[]>([])
   const [favLoading,    setFavLoading]    = useState(false)
@@ -106,6 +112,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCount(res.data.count)
       setSubtotal(res.data.subtotal)
       setSummary(res.data.summary ?? null)
+      setOffers(res.data.offers ?? [])
       const removed = res.data.removed_packs ?? []
       if (removed.length) setRemovedPacks(removed)   // reported once by the server: keep it on screen
     } catch {
@@ -173,6 +180,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCartLoading(false)
     }
   }, [refreshCart, openDrawer, showFlash, t])
+
+  const setProductUnits = useCallback(async (productId: number, units: number[]): Promise<number[]> => {
+    const lockKey = `units-${productId}`
+    if (isLocked(lockKey)) return []
+    lock(lockKey)
+    const wanted = new Map<number, number>()
+    units.forEach(u => wanted.set(u, (wanted.get(u) ?? 0) + 1))
+    const added: number[] = []
+    try {
+      // The server's rows, not the screen's: another tab may have changed them
+      const rows = (await cartApi.get()).data.items.filter(i => !i.is_pack && i.product_id === productId)
+      for (const row of rows) {
+        const key = row.variant_id ?? 0
+        const qty = wanted.get(key)
+        wanted.delete(key)
+        if (qty === undefined) await cartApi.remove(row.id)
+        else if (qty !== row.quantity) await cartApi.update(row.id, qty)
+      }
+      for (const [variantId, qty] of wanted) await cartApi.add(productId, qty, variantId || null)
+      if (wanted.size) {
+        const before = new Set(rows.map(r => r.id))
+        const now = (await cartApi.get()).data.items
+        added.push(...now.filter(i => !i.is_pack && i.product_id === productId && !before.has(i.id)).map(i => i.id))
+      }
+    } catch (err: any) {
+      showFlash(err.message ?? t('addFailed'))
+    } finally {
+      await refreshCart()
+      unlock(lockKey)
+    }
+    return added
+  }, [refreshCart, showFlash, t])
 
   // ── addPackToCart — NEW: single cart entry at pack_price ─────────────────
   const addPackToCart = useCallback(async (
@@ -278,7 +317,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider value={{
       items, count, subtotal, summary, removedPacks, cartLoading, loadingItemId,
       addToCart, addPackToCart,
-      updateItem, removeItem, clearCart, refreshCart,
+      updateItem, removeItem, clearCart, refreshCart, offers, setProductUnits,
       favorites, isFavorited, toggleFavorite, favLoading,
       flash, clearFlash: () => setFlash(null), notify: showFlash,
       drawerOpen, openDrawer, closeDrawer,

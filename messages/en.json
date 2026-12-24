@@ -457,6 +457,23 @@
     "hot": "Hot",
     "bestSellerRank": "#{rank} best seller"
   },
+  "offers": {
+    "title": "Buy more, save more",
+    "pieces": "{count, plural, one {# piece} other {# pieces}}",
+    "perPiece": "{price} per piece",
+    "save": "You save {amount}",
+    "best": "Best offer",
+    "noStock": "Not enough stock",
+    "piece": "Piece {n}",
+    "choose": "Choose color / size",
+    "otherQuantity": "Other quantity",
+    "addPiece": "Add a {n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} piece for +{amount}",
+    "addPieceFree": "Add a {n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} piece for free",
+    "add": "Add",
+    "offerLine": "Quantity offer",
+    "alsoInPack": "Also available in a pack",
+    "seePack": "See pack"
+  },
   "multiItem": {
     "total": "Total",
     "lucky": "🎉 Lucky you! You save {amount} by ordering several items from {shop}.",
