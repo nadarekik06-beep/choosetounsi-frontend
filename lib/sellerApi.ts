@@ -572,10 +572,23 @@ export interface OfferRow {
   product: { id: number; name: string; price: number; image_url: string | null; is_live: boolean } | null
 }
 
+/** What the offer form shows for one product: every amount is the server's */
+export interface OfferFormData {
+  unit_price: string
+  /** Variants with different prices: only a percentage is possible */
+  prices_differ: boolean
+  shortcuts: Record<number, string>
+  /** An existing offer's totals in DT, by quantity */
+  current: Record<number, string>
+  bigger_sizes: string[]
+}
+
 /** One quantity of a draft offer, priced by the server */
 export interface OfferPreviewRow {
   quantity: number
   total: number
+  /** The whole amount at the door, delivery included */
+  client_pays: number
   normal_total: number | null
   savings: number
   per_piece: number
@@ -590,6 +603,7 @@ export interface OfferPreviewRow {
 
 export const offersApi = {
   list: (page = 1) => jsonRequest<{ data: { data: OfferRow[]; last_page: number } }>('GET', `/seller/offers?per_page=50&page=${page}`),
+  form: (input: { product_id: number; offer_id?: number }) => jsonRequest<{ data: OfferFormData }>('POST', '/seller/offers/form', input),
   preview: (input: OfferInput) => jsonRequest<{ data: OfferPreviewRow[] }>('POST', '/seller/offers/preview', input),
   create: (input: OfferInput) => jsonRequest<{ data: OfferRow }>('POST', '/seller/offers', input),
   update: (id: number, input: OfferInput) => jsonRequest<{ data: OfferRow }>('PUT', `/seller/offers/${id}`, input),

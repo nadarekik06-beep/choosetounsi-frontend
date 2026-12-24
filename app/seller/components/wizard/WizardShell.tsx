@@ -19,7 +19,7 @@ export interface WizardStep { key: string; label: string; error?: boolean }
 
 export default function WizardShell({
   titleId, title, subtitle, steps, stepIdx, maxStep, onStep, onClose,
-  apiError, canNext, nextHint, onBack, onNext, nextLabel, saving, bodyRef, children,
+  apiError, canNext, nextHint, onBack, onNext, nextLabel, saving, bodyRef, width = 820, children,
 }: {
   titleId: string
   title: string
@@ -39,6 +39,8 @@ export default function WizardShell({
   nextLabel: string
   saving?: boolean
   bodyRef?: React.RefObject<HTMLDivElement | null>
+  /** Panel width on a desktop; a one-screen form is narrower */
+  width?: number
   children: ReactNode
 }) {
   const t = useTranslations('seller.wizard')
@@ -56,7 +58,7 @@ export default function WizardShell({
     }}>
       <div className="ct-sheet wz" role="dialog" aria-modal="true" aria-labelledby={titleId} style={{
         background: '#fff', borderRadius: 20, boxShadow: '0 24px 64px rgba(0,0,0,0.2)',
-        width: '100%', maxWidth: 820, height: '92vh', maxHeight: 900,
+        width: '100%', maxWidth: width, height: '92vh', maxHeight: 900,
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
         {/* Header */}
@@ -77,8 +79,8 @@ export default function WizardShell({
           </button>
         </div>
 
-        {/* Step indicator */}
-        <nav aria-label={t('stepOf', { current: stepIdx + 1, total: steps.length })} style={{
+        {/* Step indicator (a one-screen form has none) */}
+        {steps.length > 1 && <nav aria-label={t('stepOf', { current: stepIdx + 1, total: steps.length })} style={{
           display: 'flex', gap: 6, padding: '0 20px 12px', flexShrink: 0, borderBottom: '1px solid #f0f0f0',
         }}>
           {steps.map((s, i) => {
@@ -108,7 +110,7 @@ export default function WizardShell({
               </button>
             )
           })}
-        </nav>
+        </nav>}
 
         {/* Body: the only scroll container */}
         <div ref={scrollRef} className="wz-body" style={{

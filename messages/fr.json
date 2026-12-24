@@ -2822,55 +2822,21 @@
       },
       "empty": "Aucune offre quantité pour le moment",
       "createForProduct": "Créer une offre",
-      "steps": {
-        "product": "Produit",
-        "offer": "Offre",
-        "preview": "Aperçu"
-      },
-      "next": "Suivant",
       "publish": "Publier",
       "save": "Enregistrer",
       "published": "Offre publiée",
       "saved": "Enregistré",
       "deleted": "Offre supprimée",
       "pickProduct": "Choisissez un produit.",
-      "fillOffer": "Complétez l’offre.",
       "nothingCheaper": "Aucun palier n’est moins cher que ce que le client a déjà.",
       "hasOffer": "A déjà une offre",
-      "choosePreset": "Choisissez l’offre",
-      "presets": {
-        "second_discount": {
-          "title": "2e article à -X %",
-          "hint": "La deuxième pièce est remisée"
-        },
-        "third_free": {
-          "title": "2 achetés = 3e offert",
-          "hint": "Trois pièces au prix de deux"
-        },
-        "quantity_price": {
-          "title": "Prix par quantité",
-          "hint": "Votre prix total pour 2, 3 ou 4 pièces"
-        }
-      },
-      "percent": "Remise sur la 2e pièce (%)",
-      "totalFor": "Prix pour {count} pièces ({currency})",
-      "optional": "Facultatif",
-      "sameParcel": "Les {count} pièces tiennent dans le même colis ?",
+      "percent": "Réduction sur la 2e pièce (%)",
+      "sameParcel": "Les pièces tiennent dans le même colis ?",
       "yes": "Oui",
-      "noSize": "Non, taille {size}",
-      "dates": "Dates de début et de fin (facultatif)",
       "startsAt": "Début",
       "endsAt": "Fin",
-      "activeLabel": "Offre activée",
       "pieces": "{count, plural, one {# pièce} other {# pièces}}",
-      "clientPays": "Le client paie",
-      "afterDiscount": "Vos produits après remise",
-      "commission": "Commission",
-      "youReceive": "Vous recevez",
       "hiddenTier": "Les clients ne verront pas cette quantité : elle n’est pas moins chère.",
-      "buyersSee": "Ce que voient les clients",
-      "blockTitle": "Achetez plus, économisez plus",
-      "yourSide": "Ce que vous recevez",
       "status": {
         "active": "En ligne",
         "scheduled": "Programmée",
@@ -2885,7 +2851,24 @@
       "pause": "Pause",
       "resume": "Reprendre",
       "delete": "Supprimer",
-      "confirmDelete": "Supprimer cette offre ? Les commandes passées ne changent pas."
+      "confirmDelete": "Supprimer cette offre ? Les commandes passées ne changent pas.",
+      "search": "Rechercher un produit",
+      "change": "Changer",
+      "normalPrice": "prix normal",
+      "dt": "DT",
+      "totalHelp": "Écrivez le prix total, avant la livraison. Remplissez 2 pièces, 3 pièces, ou les deux.",
+      "needPrice": "Indiquez au moins un prix.",
+      "shortcutSecond": "2e à -50 %",
+      "shortcutThird": "3e offert",
+      "percentHelp": "Les variantes de ce produit ont des prix différents : indiquez une réduction au lieu d’un prix total.",
+      "keepThird": "Offre actuelle : 2 achetés = 3e offert. Laissez vide pour la garder.",
+      "no": "Non",
+      "size": "Taille {size}",
+      "sameSize": "Même colis",
+      "addDates": "Ajouter une date (facultatif)",
+      "removeDates": "Retirer les dates",
+      "result": "{count} pièces : le client paie <b>{client}</b>, vous recevez <b>{you}</b>",
+      "deliveryIncluded": "Livraison comprise"
     },
     "nav": {
       "sections": {

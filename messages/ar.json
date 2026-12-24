@@ -2822,55 +2822,21 @@
       },
       "empty": "مازال ما فماش عرض كمية",
       "createForProduct": "أنشئ عرض",
-      "steps": {
-        "product": "المنتج",
-        "offer": "العرض",
-        "preview": "المعاينة"
-      },
-      "next": "التالي",
       "publish": "انشر",
       "save": "سجّل",
       "published": "العرض تنشر",
       "saved": "تسجّل",
       "deleted": "العرض تفسخ",
-      "pickProduct": "اختار منتج.",
-      "fillOffer": "كمّل العرض.",
+      "pickProduct": "اختر منتجا.",
       "nothingCheaper": "حتى كمية ما هي أرخص من اللي ياخذو الحريف توّا.",
       "hasOffer": "عندو عرض",
-      "choosePreset": "اختار العرض",
-      "presets": {
-        "second_discount": {
-          "title": "القطعة الثانية بتخفيض",
-          "hint": "تخفيض على القطعة الثانية"
-        },
-        "third_free": {
-          "title": "اشري زوز والثالثة بلاش",
-          "hint": "ثلاثة قطع بسوم زوز"
-        },
-        "quantity_price": {
-          "title": "سوم حسب الكمية",
-          "hint": "السوم الجملي متاعك لزوز، ثلاثة ولا أربعة قطع"
-        }
-      },
-      "percent": "التخفيض على القطعة الثانية (%)",
-      "totalFor": "السوم لـ {count} قطع ({currency})",
-      "optional": "اختياري",
-      "sameParcel": "{count} قطع يدخلو في نفس الكولي؟",
-      "yes": "إيه",
-      "noSize": "لا، حجم {size}",
-      "dates": "تاريخ البداية والنهاية (اختياري)",
+      "percent": "تخفيض على القطعة الثانية (%)",
+      "sameParcel": "هل تدخل القطع في نفس الطرد؟",
+      "yes": "نعم",
       "startsAt": "البداية",
       "endsAt": "النهاية",
-      "activeLabel": "العرض مفعّل",
       "pieces": "{count, plural, one {قطعة وحدة} two {زوز قطع} few {# قطع} other {# قطعة}}",
-      "clientPays": "الحريف يخلّص",
-      "afterDiscount": "منتجاتك بعد التخفيض",
-      "commission": "العمولة",
-      "youReceive": "تاخذ",
       "hiddenTier": "الحرفاء ما يشوفوش الكمية هاذي: ماهيش أرخص.",
-      "buyersSee": "شنوة يشوف الحريف",
-      "blockTitle": "اشري أكثر ووفّر أكثر",
-      "yourSide": "شنوة تاخذ",
       "status": {
         "active": "مباشر",
         "scheduled": "مبرمج",
@@ -2885,7 +2851,24 @@
       "pause": "وقّف",
       "resume": "كمّل",
       "delete": "افسخ",
-      "confirmDelete": "تفسخ العرض؟ الطلبيات القديمة ما تتبدّلش."
+      "confirmDelete": "تفسخ العرض؟ الطلبيات القديمة ما تتبدّلش.",
+      "search": "ابحث عن منتج",
+      "change": "تغيير",
+      "normalPrice": "الثمن العادي",
+      "dt": "د.ت",
+      "totalHelp": "اكتب الثمن الجملي، دون التوصيل. املأ قطعتين أو 3 قطع أو كلتيهما.",
+      "needPrice": "أدخل ثمنا واحدا على الأقل.",
+      "shortcutSecond": "الثانية بنصف الثمن",
+      "shortcutThird": "الثالثة مجانا",
+      "percentHelp": "لخيارات هذا المنتج أثمان مختلفة: أدخل نسبة تخفيض عوض ثمن جملي.",
+      "keepThird": "العرض الحالي: اشتر 2 والثالثة مجانا. اترك الخانة فارغة للإبقاء عليه.",
+      "no": "لا",
+      "size": "الحجم {size}",
+      "sameSize": "نفس الطرد",
+      "addDates": "أضف تاريخا (اختياري)",
+      "removeDates": "احذف التواريخ",
+      "result": "{count, plural, two {قطعتان} few {# قطع} other {# قطعة}}: يدفع الحريف <b>{client}</b> وتتحصل على <b>{you}</b>",
+      "deliveryIncluded": "التوصيل مشمول"
     },
     "nav": {
       "sections": {

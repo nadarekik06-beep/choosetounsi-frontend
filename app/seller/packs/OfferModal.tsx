@@ -1,33 +1,38 @@
 'use client'
 
 /**
- * "Offre quantité": the same product, several pieces. Three steps with the pack
- * wizard's chrome: product, offer, preview. No name, text or image to write.
- * Every amount shown comes from the server preview (nothing is computed here).
+ * "Offre quantité" on one short screen: the product, the total price typed for
+ * 2 and 3 pieces, the parcel question, Publier. Every amount shown comes from
+ * the server (nothing is computed here), including the shortcut prices.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { holdLocaleRemount } from '@/lib/i18n/localeRemount'
-import { packsApi, offersApi, type OfferInput, type OfferPreviewRow, type OfferRow } from '@/lib/sellerApi'
-import WizardShell, { type WizardStep } from '@/app/seller/components/wizard/WizardShell'
-import ProductPickStep, { toWizProduct, type WizProduct } from '@/app/seller/components/wizard/ProductPickStep'
-import { Field, SectionLabel, Thumb, Notice, BRAND } from '@/app/seller/components/wizard/fields'
-import OfferCards from '@/components/offers/OfferCards'
-import { DEFAULT_PARCEL_SIZE } from '@/lib/parcelSize'
-
-type Preset = OfferInput['preset']
-const PRESETS: Preset[] = ['second_discount', 'third_free', 'quantity_price']
-const SIZES = ['S', 'L', 'XL']
-const PRICE_FORMAT = /^\d+(\.\d{1,3})?$/
+import { packsApi, offersApi, type OfferFormData, type OfferInput, type OfferPreviewRow, type OfferRow } from '@/lib/sellerApi'
+import WizardShell from '@/app/seller/components/wizard/WizardShell'
+import { toWizProduct, type WizProduct } from '@/app/seller/components/wizard/ProductPickStep'
+import { Thumb, Notice, BRAND, inputStyle } from '@/app/seller/components/wizard/fields'
 
 /** ISO instant → "YYYY-MM-DDTHH:mm" in Tunis, for datetime-local */
 const tunisLocal = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso)).replace(' ', 'T') : ''
 
-const firstError = (err: any): string =>
-  Object.values<string[]>(err?.response?.data?.errors ?? {})[0]?.[0] ?? err?.message ?? ''
+/** Digits and one decimal separator (comma or point), 3 decimals at most. */
+const typed = (v: string) => v.replace(/[^\d.,]/g, '').match(/^\d*([.,]\d{0,3})?/)?.[0] ?? ''
+const sent = (v: string) => v.trim().replace(',', '.').replace(/\.$/, '')
+/** "52.500" from the server → "52,5" in a field */
+const shown = (v: string | undefined, locale: string) => {
+  const s = (v ?? '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+  return locale === 'en' ? s : s.replace('.', ',')
+}
+
+type Errors = Record<string, string>
+const errorsOf = (err: any): Errors => {
+  const list = Object.entries<string[]>(err?.response?.data?.errors ?? {})
+  return list.length ? Object.fromEntries(list.map(([k, v]) => [k, v[0]])) : { form: err?.message ?? '' }
+}
 
 export default function OfferModal({ offer, productId, taken, onClose, onSaved }: {
   offer: OfferRow | null
@@ -39,19 +44,16 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
   onSaved: (message: string) => void
 }) {
   const t = useTranslations('seller.offers')
-  const { price: money, currency } = useFormat()
-  const fmt = (n: number) => money(n, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+  const locale = useLocale()
+  const { price } = useFormat()
+  const money = (n: number | string) => price(Number(n), { minimumFractionDigits: 0, maximumFractionDigits: 3 })
   useEffect(() => holdLocaleRemount(), [])
 
-  const startProduct = offer?.product?.id ?? productId ?? null
-  const [stepIdx, setStepIdx] = useState(startProduct ? 1 : 0)
-  const [maxStep, setMaxStep] = useState(offer ? 2 : startProduct ? 1 : 0)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const goTo = (i: number) => { setStepIdx(i); setMaxStep(m => Math.max(m, i)) }
-
+  // ── Product ────────────────────────────────────────────────────────────────
   const [products, setProducts] = useState<WizProduct[]>([])
   const [loading, setLoading] = useState(true)
-  const [chosen, setChosen] = useState<number | null>(startProduct)
+  const [search, setSearch] = useState('')
+  const [chosen, setChosen] = useState<number | null>(offer?.product?.id ?? productId ?? null)
   useEffect(() => {
     packsApi.getAllSellerProducts()
       .then(res => setProducts((res.data ?? []).map(toWizProduct)))
@@ -60,201 +62,244 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
   }, [])
   const product = products.find(p => p.id === chosen) ?? null
 
-  const tierOf = (q: number) => offer?.tiers.find(x => x.quantity === q)
-  const [preset, setPreset] = useState<Preset>(offer?.preset ?? 'second_discount')
-  const [percent, setPercent] = useState(offer?.preset === 'second_discount' ? String(offer.tiers[0]?.value ?? 50) : '50')
-  const [totals, setTotals] = useState<Record<number, string>>(() => Object.fromEntries(
-    [2, 3, 4].map(q => [q, offer?.preset === 'quantity_price' && tierOf(q) ? String(tierOf(q)!.value) : ''])))
+  // ── What the server says about this product ────────────────────────────────
+  const [data, setData] = useState<OfferFormData | null>(null)
+  const [totals, setTotals] = useState<Record<number, string>>({ 2: '', 3: '', 4: '' })
+  const [percent, setPercent] = useState(offer?.preset === 'second_discount' ? String(offer.tiers[0]?.value ?? '') : '')
+  const [sameParcel, setSameParcel] = useState(!offer?.tiers.some(x => x.parcel_size))
   const [sizes, setSizes] = useState<Record<number, string>>(() => Object.fromEntries(
-    [2, 3, 4].map(q => [q, tierOf(q)?.parcel_size ?? ''])))
+    (offer?.tiers ?? []).map(x => [x.quantity, x.parcel_size ?? ''])))
   const [startsAt, setStartsAt] = useState(tunisLocal(offer?.starts_at))
   const [endsAt, setEndsAt] = useState(tunisLocal(offer?.ends_at))
-  const [isActive, setIsActive] = useState(offer?.is_active ?? true)
-
-  const quantities = preset === 'second_discount' ? [2] : preset === 'third_free' ? [3]
-    : [2, 3, 4].filter(q => totals[q]?.trim())
-  const valuesOk = preset === 'second_discount' ? Number(percent) > 0 && Number(percent) <= 99
-    : preset === 'third_free' ? true
-    : quantities.length > 0 && quantities.every(q => PRICE_FORMAT.test(totals[q].trim()))
-
-  const input: OfferInput | null = useMemo(() => !chosen || !valuesOk ? null : {
-    product_id: chosen,
-    preset,
-    ...(preset === 'second_discount' ? { percent: Number(percent) } : {}),
-    tiers: quantities.map(q => ({
-      quantity: q,
-      ...(preset === 'quantity_price' ? { value: totals[q].trim() } : {}),
-      ...(sizes[q] ? { parcel_size: sizes[q] } : {}),
-    })),
-    starts_at: startsAt || null,
-    ends_at: endsAt || null,
-    is_active: isActive,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chosen, valuesOk, preset, percent, totals, sizes, startsAt, endsAt, isActive])
-
-  // ── Live preview: what buyers pay and what the seller receives ──────────────
-  const [rows, setRows] = useState<OfferPreviewRow[] | null>(null)
-  const [previewError, setPreviewError] = useState('')
-  const previewKey = input ? JSON.stringify([input.product_id, input.preset, input.percent, input.tiers]) : ''
+  const [dated, setDated] = useState(!!(offer?.starts_at || offer?.ends_at))
+  const [loadError, setLoadError] = useState('')
   useEffect(() => {
-    setRows(null); setPreviewError('')
+    setData(null); setLoadError('')
+    if (!chosen) return
+    let stale = false
+    offersApi.form({ product_id: chosen, ...(offer ? { offer_id: offer.id } : {}) })
+      .then(res => {
+        if (stale) return
+        setData(res.data)
+        setTotals(Object.fromEntries([2, 3, 4].map(q => [q, shown(res.data.current[q], locale)])))
+      })
+      .catch(err => { if (!stale) setLoadError(Object.values(errorsOf(err))[0]) })
+    return () => { stale = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosen])
+
+  // ── What will be saved ─────────────────────────────────────────────────────
+  // An old percentage offer stays one until a price is really changed
+  const untouched = !!offer && offer.preset !== 'quantity_price' && !!data
+    && [2, 3, 4].every(q => sent(totals[q] ?? '') === sent(shown(data.current[q], locale)))
+  let shape: Pick<OfferInput, 'preset' | 'percent'> & { quantities: number[] } | null = null
+  if (data?.prices_differ) {
+    if (percent) shape = { preset: 'second_discount', percent: Number(percent), quantities: [2] }
+    else if (offer?.preset === 'third_free') shape = { preset: 'third_free', quantities: [3] }
+  } else if (data) {
+    const filled = [2, 3, 4].filter(q => sent(totals[q] ?? ''))
+    if (untouched) shape = { preset: offer!.preset, ...(offer!.preset === 'second_discount' ? { percent: offer!.tiers[0].value } : {}), quantities: offer!.tiers.map(x => x.quantity) }
+    else if (filled.length) shape = { preset: 'quantity_price', quantities: filled }
+  }
+  const input: OfferInput | null = !chosen || !shape ? null : {
+    product_id: chosen,
+    preset: shape.preset,
+    ...(shape.percent !== undefined ? { percent: shape.percent } : {}),
+    tiers: shape.quantities.map(q => ({
+      quantity: q,
+      ...(shape!.preset === 'quantity_price' ? { value: sent(totals[q]) } : {}),
+      ...(!sameParcel && sizes[q] ? { parcel_size: sizes[q] } : {}),
+    })),
+    starts_at: (dated && startsAt) || null,
+    ends_at: (dated && endsAt) || null,
+  }
+
+  // ── Live result ────────────────────────────────────────────────────────────
+  const [rows, setRows] = useState<OfferPreviewRow[] | null>(null)
+  const [errors, setErrors] = useState<Errors>({})
+  const key = input ? JSON.stringify(input) : ''
+  useEffect(() => {
+    setRows(null); setErrors({})
     if (!input) return
     let stale = false
     const timer = setTimeout(() => {
       offersApi.preview(input)
         .then(res => { if (!stale) setRows(res.data) })
-        .catch(err => { if (!stale) setPreviewError(firstError(err)) })
+        .catch(err => { if (!stale) setErrors(errorsOf(err)) })
     }, 350)
     return () => { stale = true; clearTimeout(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewKey])
+  }, [key])
 
-  const [picked, setPicked] = useState(1)
   const [saving, setSaving] = useState(false)
-  const [apiError, setApiError] = useState('')
   const publish = async () => {
     if (!input) return
-    setSaving(true); setApiError('')
+    setSaving(true)
     try {
       await (offer ? offersApi.update(offer.id, input) : offersApi.create(input))
       onSaved(offer ? t('saved') : t('published'))
     } catch (err) {
-      setApiError(firstError(err))
+      setErrors(errorsOf(err))
       setSaving(false)
     }
   }
 
-  const visible = (rows ?? []).filter(r => !r.hidden)
-  const productOk = !!chosen
-  const offerOk = !!input && !!rows && !previewError && visible.length > 1
-  const steps: WizardStep[] = [{ key: 'product', label: t('steps.product') }, { key: 'offer', label: t('steps.offer') }, { key: 'preview', label: t('steps.preview') }]
-  const canNext = stepIdx === 0 ? productOk : offerOk
-  const nextHint = stepIdx === 0 ? t('pickProduct') : previewError || (rows && visible.length < 2 ? t('nothingCheaper') : t('fillOffer'))
+  const results = (rows ?? []).filter(r => r.quantity > 1)
+  const canPublish = !!input && !!rows && results.some(r => !r.hidden)
+  const hint = !chosen ? t('pickProduct') : !input ? t('needPrice') : rows && !canPublish ? t('nothingCheaper') : null
+  // Errors shown under their own field; the others above the button
+  const placed = ['tiers.2', 'tiers.3', 'tiers.4', 'percent', 'ends_at']
+  const otherError = loadError || Object.entries(errors).find(([k]) => !placed.includes(k))?.[1] || ''
 
-  const productSize = product?.parcel_size || DEFAULT_PARCEL_SIZE
-  const bigger = SIZES.slice(SIZES.indexOf(productSize) + 1)
+  const priceRows = [2, 3, ...(data?.current[4] ? [4] : [])]
+  const listed = products.filter(p => p.name.toLowerCase().includes(search.trim().toLowerCase()))
 
-  /** "Les N pièces tiennent dans le même colis ?" */
-  const parcelQuestion = (q: number) => bigger.length === 0 ? null : (
-    <div key={q} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{t('sameParcel', { count: q })}</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {['', ...bigger].map(size => {
-          const on = (sizes[q] ?? '') === size
-          return (
-            <button key={size || 'same'} type="button" className="of-pick" aria-pressed={on} onClick={() => setSizes(s => ({ ...s, [q]: size }))}
-              style={{ minHeight: 44, padding: '0 16px', borderRadius: 12, border: `1.5px solid ${on ? BRAND : '#e5e7eb'}`, background: on ? 'rgba(219,20,46,0.06)' : '#fff', color: on ? BRAND : '#475569', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {size ? t('noSize', { size }) : t('yes')}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-
-  const amounts = (
-    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {previewError && <Notice tone="error">{previewError}</Notice>}
-      {(rows ?? []).filter(r => r.quantity > 1).map(r => (
-        <div key={r.quantity} style={{ border: '1px solid #e5e7eb', borderRadius: 12, padding: '10px 12px', fontSize: 13, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4, opacity: r.hidden ? 0.7 : 1 }}>
-          <strong style={{ color: '#0f172a', fontSize: 14 }}>{t('pieces', { count: r.quantity })}</strong>
-          <Line label={t('clientPays')} value={fmt(r.total)} />
-          <Line label={t('afterDiscount')} value={fmt(r.products_total)} />
-          <Line label={t('commission')} value={`−${fmt(r.commission)}`} />
-          <Line label={t('youReceive')} value={fmt(r.you_receive)} strong />
-          {r.hidden && <span style={{ fontSize: 12, fontWeight: 700, color: '#92400e' }}>{t('hiddenTier')}</span>}
-        </div>
-      ))}
-    </div>
-  )
+  const choice = (on: boolean): React.CSSProperties => ({
+    minHeight: 48, padding: '0 20px', borderRadius: 12, border: `1.5px solid ${on ? BRAND : '#e5e7eb'}`,
+    background: on ? 'rgba(219,20,46,0.06)' : '#fff', color: on ? BRAND : '#334155', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit',
+  })
+  const link: React.CSSProperties = {
+    alignSelf: 'flex-start', minHeight: 44, border: 'none', background: 'none', padding: 0, cursor: 'pointer',
+    color: '#475569', fontSize: 13.5, fontWeight: 800, textDecoration: 'underline', fontFamily: 'inherit',
+  }
+  const label: React.CSSProperties = { fontSize: 16, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap', minWidth: 86 }
+  const fieldError = (k: string) => errors[k]
+    ? <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#b91c1c', lineHeight: 1.4 }}>{errors[k]}</p> : null
 
   return (
     <WizardShell
-      titleId="offer-wizard" title={offer ? t('editTitle') : t('createTitle')} subtitle={t('choiceOfferHint')}
-      steps={steps} stepIdx={stepIdx} maxStep={maxStep} onStep={goTo} onClose={onClose} apiError={apiError}
-      canNext={canNext} nextHint={nextHint} onBack={() => goTo(stepIdx - 1)}
-      onNext={() => (stepIdx < 2 ? goTo(stepIdx + 1) : publish())}
-      nextLabel={stepIdx < 2 ? t('next') : offer ? t('save') : t('publish')} saving={saving} bodyRef={bodyRef}>
+      titleId="offer-form" title={offer ? t('editTitle') : t('createTitle')} subtitle={t('choiceOfferHint')} width={520}
+      steps={[{ key: 'offer', label: t('createTitle') }]} stepIdx={0} maxStep={0} onStep={() => {}} onClose={onClose}
+      apiError={otherError} canNext={canPublish} nextHint={hint} onBack={onClose} onNext={publish}
+      nextLabel={offer ? t('save') : t('publish')} saving={saving}>
       {/* The dashboard turns every hovered button green: a tapped choice must stay readable */}
-      <style>{`.of-pick:hover, .wz [role="radio"]:hover { background-color: #fef2f2 !important; color: #0f172a !important; border-color: #db142e !important }`}</style>
-      {stepIdx === 0 && (
-        <ProductPickStep
-          products={products} loading={loading} selectedIds={chosen ? [chosen] : []} selectedCount={chosen ? 1 : 0}
-          onToggle={(p, on) => setChosen(on ? p.id : null)}
-          rowNote={p => (taken.includes(p.id) && p.id !== offer?.product?.id
-            ? <span style={{ fontSize: 11.5, fontWeight: 700, color: '#92400e' }}>{t('hasOffer')}</span> : null)} />
+      <style>{`.of-pick:hover { background-color: #fef2f2 !important; color: #0f172a !important; border-color: #db142e !important }`}</style>
+
+      {/* Product */}
+      {chosen ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Thumb src={product?.primary_image_url ?? offer?.product?.image_url} size={64} />
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <span dir="auto" style={{ display: 'block', fontSize: 14.5, fontWeight: 900, color: '#0f172a' }}>{product?.name ?? offer?.product?.name}</span>
+            {data && <span style={{ fontSize: 14, fontWeight: 800, color: BRAND }}>{money(data.unit_price)}</span>}
+          </span>
+          {!offer && <button type="button" style={link} onClick={() => { setChosen(null); setPercent(''); setSizes({}) }}>{t('change')}</button>}
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 900, color: '#0f172a' }}>{t('pickProduct')}</p>
+          <input className="wz-input" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+          {loading && <p style={{ margin: 0, color: '#64748b' }}>…</p>}
+          {listed.map(p => (
+            <button key={p.id} type="button" className="of-pick" onClick={() => setChosen(p.id)}
+              style={{ ...choice(false), display: 'flex', alignItems: 'center', gap: 12, padding: 8, textAlign: 'start', flexShrink: 0 }}>
+              <Thumb src={p.primary_image_url} />
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                <span dir="auto" style={{ display: 'block', color: '#0f172a' }}>{p.name}</span>
+                <span style={{ color: '#64748b' }}>{money(p.price)}</span>
+                {taken.includes(p.id) && <span style={{ display: 'block', fontSize: 12, color: '#92400e' }}>{t('hasOffer')}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
       )}
 
-      {stepIdx === 1 && (
-        <>
-          {product && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Thumb src={product.primary_image_url} />
-              <span style={{ minWidth: 0, fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>{product.name}<br /><span style={{ fontWeight: 700, color: '#64748b' }}>{fmt(product.price)}</span></span>
+      {/* Prices */}
+      {data && !data.prices_differ && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48 }}>
+            <span style={label}>{t('pieces', { count: 1 })}</span>
+            <span style={{ fontSize: 16, fontWeight: 800, color: '#64748b' }}>{money(data.unit_price)} <span style={{ fontSize: 12 }}>({t('normalPrice')})</span></span>
+          </div>
+          {priceRows.map(q => (
+            <div key={q} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <label htmlFor={`of-t${q}`} style={label}>{t('pieces', { count: q })}</label>
+                <input id={`of-t${q}`} className="wz-input" inputMode="decimal" autoComplete="off" value={totals[q] ?? ''}
+                  onChange={e => setTotals(v => ({ ...v, [q]: typed(e.target.value) }))}
+                  style={{ ...inputStyle(!!errors[`tiers.${q}`]), fontSize: 18, fontWeight: 800, maxWidth: 160, minHeight: 52 }} />
+                <span style={{ fontSize: 14, fontWeight: 800, color: '#64748b' }}>{t('dt')}</span>
+              </div>
+              {fieldError(`tiers.${q}`)}
             </div>
-          )}
-          <SectionLabel>{t('choosePreset')}</SectionLabel>
-          <div role="radiogroup" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {PRESETS.map(p => (
-              <button key={p} type="button" className="of-pick" role="radio" aria-checked={preset === p} onClick={() => setPreset(p)}
-                style={{ minHeight: 56, textAlign: 'start', padding: '10px 14px', borderRadius: 14, border: `1.5px solid ${preset === p ? BRAND : '#e5e7eb'}`, background: preset === p ? 'rgba(219,20,46,0.05)' : '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 900, color: '#0f172a' }}>{t(`presets.${p}.title`)}</span>
-                <span style={{ display: 'block', fontSize: 12, color: '#64748b' }}>{t(`presets.${p}.hint`)}</span>
+          ))}
+          <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>{t('totalHelp')}</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {([2, 3] as const).map(q => (
+              <button key={q} type="button" className="of-pick" style={{ ...choice(false), minHeight: 44, fontSize: 13 }}
+                onClick={() => setTotals(v => ({ ...v, [q]: shown(data.shortcuts[q], locale) }))}>
+                {t(q === 2 ? 'shortcutSecond' : 'shortcutThird')}
               </button>
             ))}
           </div>
+        </div>
+      )}
 
-          {preset === 'second_discount' && (
-            <Field label={t('percent')} htmlFor="of-percent">
-              <input id="of-percent" className="wz-input" inputMode="numeric" value={percent}
-                onChange={e => setPercent(e.target.value.replace(/[^\d]/g, '').slice(0, 2))} />
-            </Field>
-          )}
-          {preset === 'quantity_price' && [2, 3, 4].map(q => (
-            <Field key={q} label={t('totalFor', { count: q, currency })} htmlFor={`of-t${q}`} hint={q > 2 ? t('optional') : undefined}>
-              <input id={`of-t${q}`} className="wz-input" inputMode="decimal" value={totals[q]}
-                onChange={e => setTotals(v => ({ ...v, [q]: e.target.value.replace(',', '.') }))} />
-            </Field>
-          ))}
+      {/* Variants with different prices: a fixed total is not possible */}
+      {data?.prices_differ && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="of-percent" style={{ fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{t('percent')}</label>
+          <input id="of-percent" className="wz-input" inputMode="numeric" value={percent}
+            onChange={e => setPercent(e.target.value.replace(/\D/g, '').slice(0, 2))} style={{ fontSize: 18, fontWeight: 800, maxWidth: 160 }} />
+          {fieldError('percent')}
+          <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>{t('percentHelp')}</p>
+          {offer?.preset === 'third_free' && !percent && <Notice tone="info">{t('keepThird')}</Notice>}
+        </div>
+      )}
 
-          {quantities.map(parcelQuestion)}
-
-          <details>
-            <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 13, fontWeight: 800, color: '#475569' }}>{t('dates')}</summary>
-            <div className="wz-two">
-              <Field label={t('startsAt')} htmlFor="of-start">
-                <input id="of-start" type="datetime-local" className="wz-input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />
-              </Field>
-              <Field label={t('endsAt')} htmlFor="of-end">
-                <input id="of-end" type="datetime-local" className="wz-input" value={endsAt} onChange={e => setEndsAt(e.target.value)} />
-              </Field>
+      {/* Parcel */}
+      {data && data.bigger_sizes.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 900, color: '#0f172a' }}>{t('sameParcel')}</p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[true, false].map(yes => (
+              <button key={String(yes)} type="button" className="of-pick" aria-pressed={sameParcel === yes} style={choice(sameParcel === yes)}
+                onClick={() => setSameParcel(yes)}>{t(yes ? 'yes' : 'no')}</button>
+            ))}
+          </div>
+          {!sameParcel && (shape?.quantities ?? []).map(q => (
+            <div key={q} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={label}>{t('pieces', { count: q })}</span>
+              {['', ...data.bigger_sizes].map(size => (
+                <button key={size || 'same'} type="button" className="of-pick" aria-pressed={(sizes[q] ?? '') === size}
+                  style={{ ...choice((sizes[q] ?? '') === size), minHeight: 44, padding: '0 14px', fontSize: 13 }}
+                  onClick={() => setSizes(s => ({ ...s, [q]: size }))}>
+                  {size ? t('size', { size }) : t('sameSize')}
+                </button>
+              ))}
             </div>
-          </details>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 14, fontWeight: 800, color: '#0f172a', cursor: 'pointer' }}>
-            <input type="checkbox" checked={isActive} onChange={e => setIsActive(e.target.checked)} style={{ width: 22, height: 22, accentColor: BRAND }} />
-            {t('activeLabel')}
-          </label>
-          {amounts}
-        </>
+          ))}
+        </div>
       )}
 
-      {stepIdx === 2 && rows && (
-        <>
-          <SectionLabel>{t('buyersSee')}</SectionLabel>
-          <p style={{ margin: 0, fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{t('blockTitle')}</p>
-          <OfferCards cards={visible} selected={picked} onSelect={setPicked} />
-          <SectionLabel>{t('yourSide')}</SectionLabel>
-          {amounts}
-        </>
-      )}
+      {/* Dates */}
+      {data && (dated ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="wz-two">
+            <label style={{ fontSize: 12.5, fontWeight: 800, color: '#475569' }}>{t('startsAt')}
+              <input type="datetime-local" className="wz-input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />
+            </label>
+            <label style={{ fontSize: 12.5, fontWeight: 800, color: '#475569' }}>{t('endsAt')}
+              <input type="datetime-local" className="wz-input" value={endsAt} onChange={e => setEndsAt(e.target.value)} />
+            </label>
+          </div>
+          {fieldError('ends_at')}
+          <button type="button" style={link} onClick={() => { setDated(false); setStartsAt(''); setEndsAt('') }}>{t('removeDates')}</button>
+        </div>
+      ) : (
+        <button type="button" style={link} onClick={() => setDated(true)}>{t('addDates')}</button>
+      ))}
+
+      {/* Result */}
+      <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {results.map(r => (
+          <div key={r.quantity} style={{ border: '1.5px solid rgba(25,143,65,0.35)', background: 'rgba(25,143,65,0.05)', borderRadius: 14, padding: '12px 14px', fontSize: 14.5, color: '#0f172a', lineHeight: 1.6 }}>
+            {t.rich('result', { count: r.quantity, client: money(r.client_pays), you: money(r.you_receive), b: chunks => <strong style={{ whiteSpace: 'nowrap' }}>{chunks}</strong> })}
+            <span style={{ display: 'block', fontSize: 12, color: '#64748b' }}>{t('deliveryIncluded')}</span>
+            {r.hidden && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#92400e' }}>{t('hiddenTier')}</span>}
+          </div>
+        ))}
+      </div>
     </WizardShell>
-  )
-}
-
-function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontWeight: strong ? 900 : 600, color: strong ? '#198f41' : undefined }}>
-      <span>{label}</span><span style={{ whiteSpace: 'nowrap' }}>{value}</span>
-    </span>
   )
 }
