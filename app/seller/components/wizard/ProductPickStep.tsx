@@ -31,6 +31,7 @@ export interface WizProduct {
   stock: number | null
   /** "Sur commande": never out of stock (stock is then null) */
   made_to_order?: boolean
+  parcel_size?: string | null
   primary_image_url: string | null
   is_active: boolean
   is_approved: boolean
@@ -60,6 +61,7 @@ export function toWizProduct(p: any): WizProduct {
     price: Number(p.price) || 0,
     stock: !p.is_made_to_order && typeof p.stock === 'number' ? p.stock : null,
     made_to_order: !!p.is_made_to_order,
+    parcel_size: p.parcel_size ?? null,
     primary_image_url: p.primary_image_url ?? null,
     is_active: p.is_active !== false,
     is_approved: p.is_approved !== false,

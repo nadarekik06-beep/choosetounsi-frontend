@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { packsApi } from '@/lib/sellerApi'
+import { packsApi, offersApi, type OfferRow } from '@/lib/sellerApi'
+import OfferModal from '@/app/seller/packs/OfferModal'
+import OfferList from '@/app/seller/packs/OfferList'
 import { useTheme } from '../SellerShell'
 import {
   Package2, Plus, Edit2, Trash2, AlertCircle,
@@ -21,15 +23,18 @@ function useFmt() {
   return (n: number) => price(n, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
 
-/** `?create=1` (quick action on the seller overview) opens an empty pack form. */
-function CreateFromQuery({ onCreate }: { onCreate: () => void }) {
-  const create = useSearchParams().get('create') === '1'
+/** `?create=1` (seller overview) asks what to create; `?offer=<product id>` (product list) opens an offer. */
+function CreateFromQuery({ onCreate, onOffer }: { onCreate: () => void; onOffer: (productId: number) => void }) {
+  const params = useSearchParams()
+  const create = params.get('create') === '1'
+  const product = Number(params.get('offer')) || 0
   const router = useRouter()
   useEffect(() => {
-    if (!create) return
-    onCreate()
+    if (!create && !product) return
+    if (product) onOffer(product)
+    else onCreate()
     router.replace('/seller/packs', { scroll: false })
-  }, [create, onCreate, router])
+  }, [create, product, onCreate, onOffer, router])
   return null
 }
 
@@ -46,6 +51,15 @@ export default function PacksPage() {
   })
   const [deleting, setDeleting] = useState<number | null>(null)
   const { toast, show: showToast } = useSellerToast()
+  const to = useTranslations('seller.offers')
+  const [tab,        setTab]        = useState<'offers' | 'packs'>('offers')
+  const [offers,     setOffers]     = useState<OfferRow[]>([])
+  const [offerModal, setOfferModal] = useState<{ offer: OfferRow | null; productId: number | null } | null>(null)
+  const [choosing,   setChoosing]   = useState(false)
+  const loadOffers = useCallback(() => { offersApi.list().then(res => setOffers(res.data.data)).catch(() => {}) }, [])
+  useEffect(() => { loadOffers() }, [loadOffers])
+  const openOffer = useCallback((productId: number) => setOfferModal({ offer: null, productId }), [])
+  const openChoice = useCallback(() => setChoosing(true), [])
 
   const bg        = dark ? '#0D1117' : '#f0f2f5'
   const cardBg    = dark ? '#161b27' : '#ffffff'
@@ -62,7 +76,6 @@ export default function PacksPage() {
   }
 
   useEffect(load, [])
-  const openCreate = useCallback(() => setModal({ open: true, pack: null }), [])
 
   const handleDelete = async (id: number) => {
     if (!confirm(t('confirmDelete'))) return
@@ -89,10 +102,10 @@ export default function PacksPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <Suspense fallback={null}><CreateFromQuery onCreate={openCreate} /></Suspense>
+      <Suspense fallback={null}><CreateFromQuery onCreate={openChoice} onOffer={openOffer} /></Suspense>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 900, color: textMain, margin: 0 }}>{t('title')}</h1>
           <p style={{ fontSize: 12, color: textMuted, margin: '3px 0 0' }}>
@@ -100,7 +113,7 @@ export default function PacksPage() {
           </p>
         </div>
         <button
-          onClick={() => setModal({ open: true, pack: null })}
+          onClick={openChoice}
           style={{
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '10px 18px',
@@ -110,12 +123,35 @@ export default function PacksPage() {
             boxShadow: '0 6px 20px rgba(219,20,46,0.35)',
           }}
         >
-          <Plus size={15} /> {t('create')}
+          <Plus size={15} /> {to('create')}
         </button>
       </div>
 
+      <div role="tablist" style={{ display: 'flex', gap: 8 }}>
+        {(['offers', 'packs'] as const).map(key => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            style={{ minHeight: 44, padding: '0 18px', borderRadius: 12, border: `1.5px solid ${tab === key ? '#db142e' : border}`, background: tab === key ? 'rgba(219,20,46,0.08)' : cardBg, color: tab === key ? '#db142e' : textMuted, fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {to(`tabs.${key}`)} ({key === 'offers' ? offers.length : packs.length})
+          </button>
+        ))}
+      </div>
+
+      {tab === 'offers' && (offers.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '40px 20px', background: cardBg, borderRadius: 18, border: `1px solid ${border}` }}>
+          <p style={{ fontWeight: 800, color: textMain, fontSize: 15, margin: '0 0 6px' }}>{to('empty')}</p>
+          <p style={{ fontSize: 13, color: textMuted, margin: '0 0 16px' }}>{to('choiceOfferHint')}</p>
+          <button type="button" onClick={() => setOfferModal({ offer: null, productId: null })}
+            style={{ minHeight: 44, padding: '0 20px', background: 'linear-gradient(135deg,#db142e,#a00f22)', color: '#fff', fontWeight: 800, fontSize: 13, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+            {to('createTitle')}
+          </button>
+        </div>
+      ) : (
+        <OfferList offers={offers} dark={dark} onEdit={offer => setOfferModal({ offer, productId: null })}
+          onChanged={(msg, ok) => { showToast(msg, ok); loadOffers() }} />
+      ))}
+
       {/* Content */}
-      <div style={{ position: 'relative' }}>
+      <div style={{ position: 'relative', display: tab === 'packs' ? undefined : 'none' }}>
         <RefreshCover active={loading} theme={dark ? 'dark' : 'light'} />
         {firstLoad ? (
           <BrandLoader variant="section" label={t('loading')} minHeight={220} theme={dark ? 'dark' : 'light'} />
@@ -183,6 +219,36 @@ export default function PacksPage() {
           onClose={() => setModal({ open: false, pack: null })}
           onSaved={(msg) => { setModal({ open: false, pack: null }); load(); if (msg) showToast(msg) }}
         />
+      )}
+      {offerModal && (
+        <OfferModal
+          offer={offerModal.offer}
+          productId={offerModal.productId}
+          taken={offers.map(o => o.product?.id ?? 0)}
+          onClose={() => setOfferModal(null)}
+          onSaved={msg => { setOfferModal(null); setTab('offers'); loadOffers(); showToast(msg) }}
+        />
+      )}
+
+      {choosing && (
+        <div data-ct-modal="" onClick={() => setChoosing(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div role="dialog" aria-modal="true" aria-label={to('create')} onClick={e => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 420, background: '#fff', borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {(['offer', 'pack'] as const).map(kind => (
+              <button key={kind} type="button"
+                onClick={() => {
+                  setChoosing(false)
+                  if (kind === 'offer') setOfferModal({ offer: null, productId: null })
+                  else { setTab('packs'); setModal({ open: true, pack: null }) }
+                }}
+                style={{ minHeight: 76, textAlign: 'start', padding: '14px 16px', borderRadius: 14, border: '1.5px solid #e5e7eb', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 900, color: '#db142e' }}>{to(kind === 'offer' ? 'choiceOffer' : 'choicePack')}</span>
+                <span style={{ display: 'block', fontSize: 13, color: '#475569', marginTop: 2 }}>{to(kind === 'offer' ? 'choiceOfferHint' : 'choicePackHint')}</span>
+              </button>
+            ))}
+            <button type="button" onClick={() => setChoosing(false)} style={{ minHeight: 44, border: 'none', background: 'none', color: '#64748b', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>{to('cancel')}</button>
+          </div>
+        </div>
       )}
       {toast}
     </div>

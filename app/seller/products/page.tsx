@@ -23,7 +23,7 @@ import {
   Plus, Search, Filter, Edit2, Trash2, Package,
   CheckCircle, XCircle, ChevronLeft, ChevronRight,
   Clock, Image as ImageIcon, Eye, Layers,
-  RefreshCw, Pencil, AlertTriangle,
+  RefreshCw, Pencil, AlertTriangle, Percent,
 } from 'lucide-react';
 import ProductModal, { PRODUCT_FORM_FOCUS, type ProductFormFocus, type ProductRadarPrefill } from './ProductModal';
 import { growthRadarApi } from '@/lib/growthRadarApi';
@@ -54,6 +54,7 @@ export default function ProductsPage() {
   const { dark } = useTheme();
   const t = useTranslations('seller.products');
   const td = useTranslations('deliveryEstimate');
+  const tso = useTranslations('seller.offers')
   const tc = useTranslations('seller.commission');
   const locale = useLocale();
   const { price, number: fmtNumber, date: fmtDate } = useFormat();
@@ -620,6 +621,15 @@ export default function ProductsPage() {
                                   <Edit2 size={13} />
                                 </button>
   
+                                {/* Quantity offer for this product */}
+                                <button
+                                  onClick={() => router.push(`/seller/packs?offer=${product.id}`)}
+                                  className="act-btn"
+                                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 6, borderRadius: 8, color: ink('#db142e', dark), display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 800, whiteSpace: 'nowrap', fontFamily: 'inherit' }}
+                                >
+                                  <Percent size={13} aria-hidden /> {tso('createForProduct')}
+                                </button>
+
                                 {/* ── Restock button (only when out of stock) ── */}
                                 {isOutOfStock && (
                                   <button

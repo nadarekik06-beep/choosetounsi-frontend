@@ -2807,6 +2807,86 @@
     }
   },
   "seller": {
+    "offers": {
+      "create": "أنشئ",
+      "createTitle": "أنشئ عرض كمية",
+      "editTitle": "بدّل العرض",
+      "choiceOffer": "عرض كمية",
+      "choiceOfferHint": "نفس المنتج، برشا قطع",
+      "choicePack": "باك",
+      "choicePackHint": "برشا منتجات مختلفة مع بعضها",
+      "cancel": "إلغاء",
+      "tabs": {
+        "offers": "عروض الكمية",
+        "packs": "الباكات"
+      },
+      "empty": "مازال ما فماش عرض كمية",
+      "createForProduct": "أنشئ عرض",
+      "steps": {
+        "product": "المنتج",
+        "offer": "العرض",
+        "preview": "المعاينة"
+      },
+      "next": "التالي",
+      "publish": "انشر",
+      "save": "سجّل",
+      "published": "العرض تنشر",
+      "saved": "تسجّل",
+      "deleted": "العرض تفسخ",
+      "pickProduct": "اختار منتج.",
+      "fillOffer": "كمّل العرض.",
+      "nothingCheaper": "حتى كمية ما هي أرخص من اللي ياخذو الحريف توّا.",
+      "hasOffer": "عندو عرض",
+      "choosePreset": "اختار العرض",
+      "presets": {
+        "second_discount": {
+          "title": "القطعة الثانية بتخفيض",
+          "hint": "تخفيض على القطعة الثانية"
+        },
+        "third_free": {
+          "title": "اشري زوز والثالثة بلاش",
+          "hint": "ثلاثة قطع بسوم زوز"
+        },
+        "quantity_price": {
+          "title": "سوم حسب الكمية",
+          "hint": "السوم الجملي متاعك لزوز، ثلاثة ولا أربعة قطع"
+        }
+      },
+      "percent": "التخفيض على القطعة الثانية (%)",
+      "totalFor": "السوم لـ {count} قطع ({currency})",
+      "optional": "اختياري",
+      "sameParcel": "{count} قطع يدخلو في نفس الكولي؟",
+      "yes": "إيه",
+      "noSize": "لا، حجم {size}",
+      "dates": "تاريخ البداية والنهاية (اختياري)",
+      "startsAt": "البداية",
+      "endsAt": "النهاية",
+      "activeLabel": "العرض مفعّل",
+      "pieces": "{count, plural, one {قطعة وحدة} two {زوز قطع} few {# قطع} other {# قطعة}}",
+      "clientPays": "الحريف يخلّص",
+      "afterDiscount": "منتجاتك بعد التخفيض",
+      "commission": "العمولة",
+      "youReceive": "تاخذ",
+      "hiddenTier": "الحرفاء ما يشوفوش الكمية هاذي: ماهيش أرخص.",
+      "buyersSee": "شنوة يشوف الحريف",
+      "blockTitle": "اشري أكثر ووفّر أكثر",
+      "yourSide": "شنوة تاخذ",
+      "status": {
+        "active": "مباشر",
+        "scheduled": "مبرمج",
+        "ended": "وفى",
+        "paused": "موقوف",
+        "disabled": "وقّفو الأدمين"
+      },
+      "sold": "{count, plural, one {قطعة مباعة} two {زوز قطع مباعين} few {# قطع مباعة} other {# قطعة مباعة}}",
+      "byAdmin": "أنشأو الأدمين",
+      "productNotLive": "المنتج ما يظهرش",
+      "edit": "بدّل",
+      "pause": "وقّف",
+      "resume": "كمّل",
+      "delete": "افسخ",
+      "confirmDelete": "تفسخ العرض؟ الطلبيات القديمة ما تتبدّلش."
+    },
     "nav": {
       "sections": {
         "store": "متجري",
@@ -2816,7 +2896,7 @@
       "overview": "نظرة عامة",
       "settings": "إعدادات المتجر",
       "products": "المنتجات",
-      "packs": "الحزم",
+      "packs": "الباكات والعروض",
       "orders": "الطلبات",
       "earnings": "الأرباح",
       "subscription": "الاشتراك",
@@ -3704,7 +3784,7 @@
       "warning": "تنبيه"
     },
     "packs": {
-      "title": "الحزم",
+      "title": "الباكات والعروض",
       "subtitle": "اجمع منتجاتك في حزم ووفّر على حرفائك",
       "create": "إنشاء حزمة",
       "loading": "جارٍ التحميل…",

@@ -2807,6 +2807,86 @@
     }
   },
   "seller": {
+    "offers": {
+      "create": "Créer",
+      "createTitle": "Créer une offre quantité",
+      "editTitle": "Modifier l’offre",
+      "choiceOffer": "Offre quantité",
+      "choiceOfferHint": "Le même produit, plusieurs pièces",
+      "choicePack": "Pack",
+      "choicePackHint": "Plusieurs produits différents ensemble",
+      "cancel": "Annuler",
+      "tabs": {
+        "offers": "Offres quantité",
+        "packs": "Packs"
+      },
+      "empty": "Aucune offre quantité pour le moment",
+      "createForProduct": "Créer une offre",
+      "steps": {
+        "product": "Produit",
+        "offer": "Offre",
+        "preview": "Aperçu"
+      },
+      "next": "Suivant",
+      "publish": "Publier",
+      "save": "Enregistrer",
+      "published": "Offre publiée",
+      "saved": "Enregistré",
+      "deleted": "Offre supprimée",
+      "pickProduct": "Choisissez un produit.",
+      "fillOffer": "Complétez l’offre.",
+      "nothingCheaper": "Aucun palier n’est moins cher que ce que le client a déjà.",
+      "hasOffer": "A déjà une offre",
+      "choosePreset": "Choisissez l’offre",
+      "presets": {
+        "second_discount": {
+          "title": "2e article à -X %",
+          "hint": "La deuxième pièce est remisée"
+        },
+        "third_free": {
+          "title": "2 achetés = 3e offert",
+          "hint": "Trois pièces au prix de deux"
+        },
+        "quantity_price": {
+          "title": "Prix par quantité",
+          "hint": "Votre prix total pour 2, 3 ou 4 pièces"
+        }
+      },
+      "percent": "Remise sur la 2e pièce (%)",
+      "totalFor": "Prix pour {count} pièces ({currency})",
+      "optional": "Facultatif",
+      "sameParcel": "Les {count} pièces tiennent dans le même colis ?",
+      "yes": "Oui",
+      "noSize": "Non, taille {size}",
+      "dates": "Dates de début et de fin (facultatif)",
+      "startsAt": "Début",
+      "endsAt": "Fin",
+      "activeLabel": "Offre activée",
+      "pieces": "{count, plural, one {# pièce} other {# pièces}}",
+      "clientPays": "Le client paie",
+      "afterDiscount": "Vos produits après remise",
+      "commission": "Commission",
+      "youReceive": "Vous recevez",
+      "hiddenTier": "Les clients ne verront pas cette quantité : elle n’est pas moins chère.",
+      "buyersSee": "Ce que voient les clients",
+      "blockTitle": "Achetez plus, économisez plus",
+      "yourSide": "Ce que vous recevez",
+      "status": {
+        "active": "En ligne",
+        "scheduled": "Programmée",
+        "ended": "Terminée",
+        "paused": "En pause",
+        "disabled": "Désactivée par l’admin"
+      },
+      "sold": "{count, plural, one {# unité vendue} other {# unités vendues}}",
+      "byAdmin": "créée par l’admin",
+      "productNotLive": "produit non visible",
+      "edit": "Modifier",
+      "pause": "Pause",
+      "resume": "Reprendre",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer cette offre ? Les commandes passées ne changent pas."
+    },
     "nav": {
       "sections": {
         "store": "Ma boutique",
@@ -2816,7 +2896,7 @@
       "overview": "Vue d'ensemble",
       "settings": "Paramètres de la boutique",
       "products": "Produits",
-      "packs": "Packs",
+      "packs": "Packs & offres",
       "orders": "Commandes",
       "earnings": "Revenus",
       "subscription": "Abonnement",
@@ -3704,7 +3784,7 @@
       "warning": "Attention"
     },
     "packs": {
-      "title": "Packs",
+      "title": "Packs & offres",
       "subtitle": "Regroupez vos produits et faites économiser vos clients",
       "create": "Créer un pack",
       "loading": "Chargement…",

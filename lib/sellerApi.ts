@@ -545,6 +545,58 @@ function buildPackFormData(payload: PackPayload, isUpdate = false): FormData {
   return fd
 }
 
+// ─── Quantity offers ("Offre quantité") ───────────────────────────────────────
+
+export interface OfferInput {
+  product_id: number
+  preset: 'second_discount' | 'third_free' | 'quantity_price'
+  percent?: number
+  tiers?: { quantity: number; value?: string; parcel_size?: string }[]
+  /** Tunis wall time, "YYYY-MM-DDTHH:mm" */
+  starts_at?: string | null
+  ends_at?: string | null
+  is_active?: boolean
+}
+
+export interface OfferRow {
+  id: number
+  preset: OfferInput['preset']
+  label: string
+  status: 'active' | 'scheduled' | 'ended' | 'paused' | 'disabled'
+  is_active: boolean
+  starts_at: string | null
+  ends_at: string | null
+  created_by: 'seller' | 'admin'
+  units_sold: number
+  tiers: { quantity: number; type: 'percent_unit' | 'total_price'; value: number; parcel_size: string | null }[]
+  product: { id: number; name: string; price: number; image_url: string | null; is_live: boolean } | null
+}
+
+/** One quantity of a draft offer, priced by the server */
+export interface OfferPreviewRow {
+  quantity: number
+  total: number
+  normal_total: number | null
+  savings: number
+  per_piece: number
+  products_total: number
+  commission: number
+  you_receive: number
+  /** Not cheaper than what buyers already get: they will not see it */
+  hidden: boolean
+  available: boolean
+  best: boolean
+}
+
+export const offersApi = {
+  list: (page = 1) => jsonRequest<{ data: { data: OfferRow[]; last_page: number } }>('GET', `/seller/offers?per_page=50&page=${page}`),
+  preview: (input: OfferInput) => jsonRequest<{ data: OfferPreviewRow[] }>('POST', '/seller/offers/preview', input),
+  create: (input: OfferInput) => jsonRequest<{ data: OfferRow }>('POST', '/seller/offers', input),
+  update: (id: number, input: OfferInput) => jsonRequest<{ data: OfferRow }>('PUT', `/seller/offers/${id}`, input),
+  toggle: (id: number) => jsonRequest<{ data: OfferRow }>('PATCH', `/seller/offers/${id}/toggle`),
+  delete: (id: number) => jsonRequest<{ success: boolean }>('DELETE', `/seller/offers/${id}`),
+}
+
 export const packsApi = {
   getAll: (params: Record<string, any> = {}) => {
     const qs = new URLSearchParams(

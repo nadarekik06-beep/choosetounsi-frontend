@@ -2807,6 +2807,86 @@
     }
   },
   "seller": {
+    "offers": {
+      "create": "Create",
+      "createTitle": "Create a quantity offer",
+      "editTitle": "Edit the offer",
+      "choiceOffer": "Quantity offer",
+      "choiceOfferHint": "The same product, several pieces",
+      "choicePack": "Pack",
+      "choicePackHint": "Several different products together",
+      "cancel": "Cancel",
+      "tabs": {
+        "offers": "Quantity offers",
+        "packs": "Packs"
+      },
+      "empty": "No quantity offer yet",
+      "createForProduct": "Create an offer",
+      "steps": {
+        "product": "Product",
+        "offer": "Offer",
+        "preview": "Preview"
+      },
+      "next": "Next",
+      "publish": "Publish",
+      "save": "Save",
+      "published": "Offer published",
+      "saved": "Saved",
+      "deleted": "Offer deleted",
+      "pickProduct": "Choose one product.",
+      "fillOffer": "Fill in the offer.",
+      "nothingCheaper": "No tier is cheaper than what buyers already get.",
+      "hasOffer": "Already has an offer",
+      "choosePreset": "Choose the offer",
+      "presets": {
+        "second_discount": {
+          "title": "2nd item at -X%",
+          "hint": "The second piece is discounted"
+        },
+        "third_free": {
+          "title": "Buy 2, get the 3rd free",
+          "hint": "Three pieces for the price of two"
+        },
+        "quantity_price": {
+          "title": "Price by quantity",
+          "hint": "Your total price for 2, 3 or 4 pieces"
+        }
+      },
+      "percent": "Discount on the 2nd piece (%)",
+      "totalFor": "Price for {count} pieces ({currency})",
+      "optional": "Optional",
+      "sameParcel": "Do the {count} pieces fit in the same parcel?",
+      "yes": "Yes",
+      "noSize": "No, size {size}",
+      "dates": "Start and end dates (optional)",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "activeLabel": "Offer switched on",
+      "pieces": "{count, plural, one {# piece} other {# pieces}}",
+      "clientPays": "The buyer pays",
+      "afterDiscount": "Your products after discount",
+      "commission": "Commission",
+      "youReceive": "You receive",
+      "hiddenTier": "Buyers will not see this quantity: it is not cheaper.",
+      "buyersSee": "What buyers see",
+      "blockTitle": "Buy more, save more",
+      "yourSide": "What you receive",
+      "status": {
+        "active": "Live",
+        "scheduled": "Scheduled",
+        "ended": "Ended",
+        "paused": "Paused",
+        "disabled": "Disabled by admin"
+      },
+      "sold": "{count, plural, one {# unit sold} other {# units sold}}",
+      "byAdmin": "created by the admin",
+      "productNotLive": "product not visible",
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete",
+      "confirmDelete": "Delete this offer? Past orders do not change."
+    },
     "nav": {
       "sections": {
         "store": "My Store",
@@ -2816,7 +2896,7 @@
       "overview": "Overview",
       "settings": "Store Settings",
       "products": "Products",
-      "packs": "Packs",
+      "packs": "Packs & offers",
       "orders": "Orders",
       "earnings": "Earnings",
       "subscription": "Subscription",
@@ -3704,7 +3784,7 @@
       "warning": "Warning"
     },
     "packs": {
-      "title": "Packs",
+      "title": "Packs & offers",
       "subtitle": "Bundle your products and offer savings to customers",
       "create": "Create Pack",
       "loading": "Loading…",
