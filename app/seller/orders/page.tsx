@@ -231,6 +231,7 @@ function OrderItemCard({ item, dark, border, textMain, textMuted, bgSub }: {
   item: OrderItem; dark: boolean; border: string; textMain: string; textMuted: string; bgSub: string;
 }) {
   const t = useTranslations('seller.orders');
+  const to = useTranslations('offers');
   const tx = useTranslations('exchange');
   const tm = useTranslations('deliveryEstimate');
   const { dt, bare } = useDt();
@@ -298,7 +299,10 @@ function OrderItemCard({ item, dark, border, textMain, textMuted, bgSub }: {
           <span style={{ fontSize: 11, fontWeight: 700, color: dark ? 'rgba(255,255,255,0.5)' : '#5b6472', background: dark ? 'rgba(255,255,255,0.06)' : '#f1f5f9', border: `1px solid ${border}`, padding: '2px 8px', borderRadius: 5 }}>
             {t('qty', { count: item.ordered_quantity ?? item.quantity })}
           </span>
-          <span style={{ fontSize: 11, color: textMuted }}>{t('perUnit', { price: dt(item.unit_price) })}</span>
+          {/* An offer line has no single unit price: name the offer and its stored discount */}
+          {item.offer_discount
+            ? <span style={{ fontSize: 11, fontWeight: 800, color: '#198f41' }}>{to('offerLine')} <span dir="auto">({item.offer_label})</span> −{dt(item.offer_discount)}</span>
+            : <span style={{ fontSize: 11, color: textMuted }}>{t('perUnit', { price: dt(item.unit_price) })}</span>}
         </div>
         <CommissionItemBadge item={item} dark={dark} />
       </div>

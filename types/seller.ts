@@ -259,6 +259,9 @@ export interface VariantAttribute {
  * items that have no variant (simple products).
  */
 export interface OrderItem {
+  /** Quantity offer frozen on the line (total is already after it) */
+  offer_label?: string | null
+  offer_discount?: number | null
   exchange?: import('./exchange').ExchangeMarker | null;
   id: number;
   /** Discount that priced the line (frozen at checkout); null on older orders */
