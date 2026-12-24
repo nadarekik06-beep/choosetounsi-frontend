@@ -55,7 +55,7 @@ export default function CartOffer({ block, units, onUnits, short = false }: {
         {picking && (
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <select value={chosen} onChange={e => setExtra(Number(e.target.value))} aria-label={t('choose')}
-              style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', padding: '0 10px', fontSize: 16, fontFamily: 'inherit' }}>
+              style={{ flex: '1 1 0', width: 0, minWidth: 0, height: 44, borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', padding: '0 10px', fontSize: 16, fontFamily: 'inherit' }}>
               {block.variants.map(v => <option key={v.id} value={v.id} disabled={v.stock < 1}>{v.label}</option>)}
             </select>
             <button type="button" disabled={busy} onClick={() => apply([...units, chosen])}

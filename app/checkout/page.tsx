@@ -1347,7 +1347,7 @@ export default function CheckoutPage() {
 
               <div style={{ padding: '4px 16px' }}>
                 {isBuyNow && bnProduct && (
-                  <div style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: quote?.offers?.length ? 'none' : '1px solid #f1f5f9' }}>
                     <div style={{ width: 72, height: 72, flexShrink: 0, borderRadius: 10, overflow: 'hidden', background: '#f8fafc', border: '1px solid #f1f5f9', position: 'relative' }}>
                       {bnImage ? <img src={bnImage} alt={bnProduct.name} style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#f5f5f5' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Package size={18} color="#e2e8f0" /></div>}
                       <LineBadge line={quoteLineFor(null)} />
@@ -1370,11 +1370,13 @@ export default function CheckoutPage() {
                         </div>
                         <span style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{fmt(bnLineTotal)}</span>
                       </div>
-                      {quote?.offers?.[0] && (
-                        <CartOffer block={quote.offers[0]} units={bnUnits}
-                          onUnits={async next => replaceBnLines(next.length, next)} />
-                      )}
                     </div>
+                  </div>
+                )}
+                {isBuyNow && bnProduct && quote?.offers?.[0] && (
+                  <div style={{ paddingBottom: 10, borderBottom: '1px solid #f1f5f9' }}>
+                    <CartOffer block={quote.offers[0]} units={bnUnits}
+                      onUnits={async next => replaceBnLines(next.length, next)} />
                   </div>
                 )}
 
@@ -1383,7 +1385,8 @@ export default function CheckoutPage() {
                   const img = resolveImg(item.image_url)
                   const variantEntries = item.variant_options ? Object.values(item.variant_options) : []
                   return (
-                    <div key={`${item.id}-${item.variant_id ?? 'base'}`} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
+                    <div key={`${item.id}-${item.variant_id ?? 'base'}`} style={{ padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
+                    <div style={{ display: 'flex', gap: 12 }}>
                       <div style={{ width: 56, height: 56, flexShrink: 0, borderRadius: 8, overflow: 'hidden', background: '#f8fafc', border: '1px solid #f1f5f9', position: 'relative' }}>
                         {img ? <img src={img} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#f5f5f5' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Package size={16} color="#e2e8f0" /></div>}
                         <LineBadge line={quoteLineFor(item.id)} />
@@ -1402,12 +1405,13 @@ export default function CheckoutPage() {
                         <p style={{ fontSize: 12, color: '#64748b', margin: '3px 0 0' }}>{item.quantity} × {fmt(quoteLineFor(item.id)?.unit_price ?? item.price)}</p>
                         <PromoBreakdown line={quoteLineFor(item.id)} fmt={fmt} t={t} />
                         <MadeToOrderLine line={quoteLineFor(item.id) ?? item} parcelDays={parcelDaysOf(item.id)} />
-                        {offerForRow(item.id) && item.product_id !== null && (
-                          <CartOffer block={offerForRow(item.id)!} units={rowUnits(item.product_id)}
-                            onUnits={next => setRowUnits(item.product_id!, next)} />
-                        )}
                       </div>
                       <span style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a', flexShrink: 0 }}>{fmt(quoteLineFor(item.id)?.total ?? item.line_total)}</span>
+                    </div>
+                    {offerForRow(item.id) && item.product_id !== null && (
+                      <CartOffer block={offerForRow(item.id)!} units={rowUnits(item.product_id)}
+                        onUnits={next => setRowUnits(item.product_id!, next)} />
+                    )}
                     </div>
                   )
                 })}

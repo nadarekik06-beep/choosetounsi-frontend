@@ -19,7 +19,7 @@ export default function PieceRows({ units, variants, onChange, busy = false }: {
         <label key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ width: 64, flexShrink: 0, fontSize: 13, fontWeight: 800, color: '#374151' }}>{t('piece', { n: i + 1 })}</span>
           <select value={unit || ''} disabled={busy} onChange={e => onChange(i, Number(e.target.value))}
-            style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', padding: '0 10px', fontSize: 16, fontWeight: 600, color: '#0f172a', fontFamily: 'inherit' }}>
+            style={{ flex: '1 1 0', width: 0, minWidth: 0, height: 44, borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', padding: '0 10px', fontSize: 16, fontWeight: 600, color: '#0f172a', fontFamily: 'inherit' }}>
             {!unit && <option value="" disabled>{t('choose')}</option>}
             {variants.map(v => <option key={v.id} value={v.id} disabled={v.stock < 1 && v.id !== unit}>{v.label}</option>)}
           </select>
