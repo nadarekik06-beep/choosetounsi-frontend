@@ -21,6 +21,7 @@ import ProductPrice, { ProductPromoBadges, type PricedProduct } from '@/app/comp
 import FreeDeliveryBadge from '@/app/components/product/FreeDeliveryBadge'
 import DeliveryEstimateBox from '@/app/components/delivery/DeliveryEstimateBox'
 import MadeToOrderBlock from '@/app/components/delivery/MadeToOrderBlock'
+import MadeToOrderBadge from '@/app/components/delivery/MadeToOrderBadge'
 import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import ProductReviewsSection from '@/app/components/reviews/ProductReviewsSection';
 import { useLocale, useTranslations } from 'next-intl'
@@ -324,6 +325,8 @@ export default function ProductDetailPage() {
   const [offer, setOffer] = useState<OfferBlock | null>(null)
   const [extraPieces, setExtraPieces] = useState<number[]>([])
   const [otherQuantity, setOtherQuantity] = useState(false)
+  // The API said this product has nothing to offer right now (flash sale, better promotion)
+  const [offerEmpty, setOfferEmpty] = useState(false)
   // Axes still to pick after a Buy / Add to cart tap (highlighted + scrolled to)
   const [missingAxes,     setMissingAxes]     = useState<string[]>([])
   const [shakeKey,        setShakeKey]        = useState(0)
@@ -347,7 +350,7 @@ export default function ProductDetailPage() {
     if (!slug) return
     setLoading(true)
     setSelectedOptions({})
-    setQuantity(1); setOffer(null); setExtraPieces([]); setOtherQuantity(false)
+    setQuantity(1); setOffer(null); setOfferEmpty(false); setExtraPieces([]); setOtherQuantity(false)
     setGalleryLeadColor(undefined)
     setGalleryFocus(null)
     setPreviewColorKey(null)
@@ -554,10 +557,14 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!offerProductId) { setOffer(null); return }
     const ctl = new AbortController()
-    fetchOffer(offerProductId, unitsKey.split(',').map(Number), locale, ctl.signal).then(setOffer).catch(() => {})
+    fetchOffer(offerProductId, unitsKey.split(',').map(Number), locale, ctl.signal)
+      .then(o => { setOffer(o); setOfferEmpty(!o) }).catch(() => {})
     return () => ctl.abort()
   }, [offerProductId, unitsKey, locale])
   const maxCard = offer ? Math.max(...offer.cards.map(c => c.quantity)) : 0
+  // With an offer, the cards follow the price and options directly; the rest moves under the buttons.
+  // Known from the product itself, so the page does not jump when the cards arrive.
+  const offerLayout = !!offer || (!!offerProductId && !offerEmpty)
 
   const handleToggleFavorite = () => { if (product) toggleFavorite(product.id, selectedVariant?.id ?? null) }
 
@@ -578,6 +585,21 @@ export default function ProductDetailPage() {
       </div>
     </div>
   )
+
+  // Blocks of the buy column that change place when the product has a quantity offer
+  const deliveryBlock = madeToOrder
+    ? <MadeToOrderBlock preparationDays={product.preparation_days} />
+    : <DeliveryEstimateBox />
+  const skuLine = product.sku ? (
+    <p style={{ fontSize: 11, color: '#94a3b8', margin: '6px 0 0', fontFamily: 'monospace' }}>
+      {t('sku', { sku: selectedVariant?.sku ?? product.sku })}
+    </p>
+  ) : null
+  const shortDescription = product.short_description ? (
+    <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: '0 0 20px', fontWeight: 500 }}>
+      {product.short_description}
+    </p>
+  ) : null
 
   return (
     <>
@@ -756,28 +778,17 @@ export default function ProductDetailPage() {
               )}
               {/* Product page: only the "free delivery" badge; a separate delivery fee is shown in the cart and at checkout */}
               {product.free_delivery && <div style={{ marginTop: 8 }}><FreeDeliveryBadge size="md" free /></div>}
-              <div style={{ marginTop: 12 }}>
-                {madeToOrder
-                  ? <MadeToOrderBlock preparationDays={product.preparation_days} />
-                  : <DeliveryEstimateBox />}
-              </div>
+              {!offerLayout && <div style={{ marginTop: 12 }}>{deliveryBlock}</div>}
+              {offerLayout && madeToOrder && <div style={{ marginTop: 8 }}><MadeToOrderBadge /></div>}
               {product.returns_mode === 'defect_only' && (
                 <p style={{ margin: '6px 0 0', fontSize: 12.5, fontWeight: 700, color: '#b45309', lineHeight: 1.45 }}>
                   🔁 {t('returnsDefectOnly')}
                 </p>
               )}
-              {product.sku && (
-                <p style={{ fontSize: 11, color: '#94a3b8', margin: '6px 0 0', fontFamily: 'monospace' }}>
-                  {t('sku', { sku: selectedVariant?.sku ?? product.sku })}
-                </p>
-              )}
+              {!offerLayout && skuLine}
             </div>
 
-            {product.short_description && (
-              <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: '0 0 20px', fontWeight: 500 }}>
-                {product.short_description}
-              </p>
-            )}
+            {!offerLayout && shortDescription}
 
             {hasVariants && (
               <VariantSelector
@@ -874,6 +885,14 @@ export default function ProductDetailPage() {
                 </>
               )}
             </div>
+
+            {offerLayout && (
+              <div style={{ marginBottom: 20 }}>
+                {deliveryBlock}
+                {skuLine}
+                {product.short_description && <div style={{ marginTop: 12 }}>{shortDescription}</div>}
+              </div>
+            )}
 
             <PacksOnProduct packs={product.in_packs ?? []} />
 

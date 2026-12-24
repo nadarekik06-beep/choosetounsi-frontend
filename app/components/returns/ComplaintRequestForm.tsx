@@ -364,8 +364,21 @@ export default function ComplaintRequestForm({
         )}
       </section>
 
+      {/* 4 — Offer pieces worth nothing back: the offer is the reason, not the return fee */}
+      {nothingBack && (
+        <div role="alert" style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#92400e', lineHeight: 1.5 }}>
+          {nothingBack}
+          {exchangeOn !== false && !exchangeBlocked && (
+            <button type="button" onClick={() => { setResolution('exchange'); clear('items') }}
+              style={{ display: 'block', marginTop: 10, minHeight: 40, padding: '0 16px', borderRadius: 9, border: 'none', background: INDIGO, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
+              🔁 {t('exchange')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 4 — The fee, before confirming */}
-      {chosen.length > 0 && (
+      {chosen.length > 0 && !nothingBack && (
         <section aria-live="polite" style={{
           padding: '12px 14px', borderRadius: 12, fontSize: 13, lineHeight: 1.6,
           background: !type ? '#f8fafc' : shopPays ? 'rgba(16,185,129,0.07)' : 'rgba(245,158,11,0.08)',
@@ -419,18 +432,6 @@ export default function ComplaintRequestForm({
       </p>
 
       {/* Submit */}
-      {nothingBack && (
-        <div role="alert" style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 14px', fontSize: 13, fontWeight: 600, color: '#92400e', lineHeight: 1.5 }}>
-          {nothingBack}
-          {exchangeOn !== false && !exchangeBlocked && (
-            <button type="button" onClick={() => { setResolution('exchange'); clear('items') }}
-              style={{ display: 'block', marginTop: 10, minHeight: 40, padding: '0 16px', borderRadius: 9, border: 'none', background: INDIGO, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-              🔁 {t('exchange')}
-            </button>
-          )}
-        </div>
-      )}
-
       <div style={{
         display: 'flex', gap: 10, flexDirection: drawer ? 'column' : 'row-reverse',
         ...(drawer ? { position: 'sticky', bottom: -22, background: '#fff', padding: '12px 0 4px', marginBottom: -4 } : {}),
