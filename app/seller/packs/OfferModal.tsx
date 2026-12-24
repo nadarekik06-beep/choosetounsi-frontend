@@ -2,7 +2,7 @@
 
 /**
  * "Offre quantité" on one short screen: the product, the total price typed for
- * 2 and 3 pieces, the parcel question, Publier. Every amount shown comes from
+ * 2 to 7 pieces, the parcel question, Publier. Every amount shown comes from
  * the server (nothing is computed here), including the shortcut prices.
  */
 
@@ -27,6 +27,9 @@ const shown = (v: string | undefined, locale: string) => {
   const s = (v ?? '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
   return locale === 'en' ? s : s.replace('.', ',')
 }
+
+/** Quantities an offer can cover; 2 and 3 are always on screen. */
+const QUANTITIES = [2, 3, 4, 5, 6, 7]
 
 type Errors = Record<string, string>
 const errorsOf = (err: any): Errors => {
@@ -64,9 +67,13 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
 
   // ── What the server says about this product ────────────────────────────────
   const [data, setData] = useState<OfferFormData | null>(null)
-  const [totals, setTotals] = useState<Record<number, string>>({ 2: '', 3: '', 4: '' })
+  const [totals, setTotals] = useState<Record<number, string>>({})
+  // Lines added under 2 and 3 (an existing offer's lines are there already)
+  const [added, setAdded] = useState<number[]>(() => (offer?.tiers ?? []).map(x => x.quantity).filter(q => q > 3))
   const [percent, setPercent] = useState(offer?.preset === 'second_discount' ? String(offer.tiers[0]?.value ?? '') : '')
-  const [sameParcel, setSameParcel] = useState(!offer?.tiers.some(x => x.parcel_size))
+  // null = not answered: "yes" is assumed for 2 and 3 pieces only
+  const [parcelAnswer, setParcelAnswer] = useState<boolean | null>(
+    offer?.tiers.some(x => x.parcel_size) ? false : offer?.tiers.some(x => x.quantity > 3) ? true : null)
   const [sizes, setSizes] = useState<Record<number, string>>(() => Object.fromEntries(
     (offer?.tiers ?? []).map(x => [x.quantity, x.parcel_size ?? ''])))
   const [startsAt, setStartsAt] = useState(tunisLocal(offer?.starts_at))
@@ -81,7 +88,7 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
       .then(res => {
         if (stale) return
         setData(res.data)
-        setTotals(Object.fromEntries([2, 3, 4].map(q => [q, shown(res.data.current[q], locale)])))
+        setTotals(Object.fromEntries(QUANTITIES.map(q => [q, shown(res.data.current[q], locale)])))
       })
       .catch(err => { if (!stale) setLoadError(Object.values(errorsOf(err))[0]) })
     return () => { stale = true }
@@ -91,16 +98,19 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
   // ── What will be saved ─────────────────────────────────────────────────────
   // An old percentage offer stays one until a price is really changed
   const untouched = !!offer && offer.preset !== 'quantity_price' && !!data
-    && [2, 3, 4].every(q => sent(totals[q] ?? '') === sent(shown(data.current[q], locale)))
+    && QUANTITIES.every(q => sent(totals[q] ?? '') === sent(shown(data.current[q], locale)))
   let shape: Pick<OfferInput, 'preset' | 'percent'> & { quantities: number[] } | null = null
   if (data?.prices_differ) {
     if (percent) shape = { preset: 'second_discount', percent: Number(percent), quantities: [2] }
     else if (offer?.preset === 'third_free') shape = { preset: 'third_free', quantities: [3] }
   } else if (data) {
-    const filled = [2, 3, 4].filter(q => sent(totals[q] ?? ''))
+    const filled = QUANTITIES.filter(q => sent(totals[q] ?? ''))
     if (untouched) shape = { preset: offer!.preset, ...(offer!.preset === 'second_discount' ? { percent: offer!.tiers[0].value } : {}), quantities: offer!.tiers.map(x => x.quantity) }
     else if (filled.length) shape = { preset: 'quantity_price', quantities: filled }
   }
+  // From 4 pieces the parcel is often bigger: the answer must be given
+  const askParcel = !!data && data.bigger_sizes.length > 0
+  const sameParcel = parcelAnswer ?? ((shape?.quantities ?? []).some(q => q > 3) ? null : true)
   const input: OfferInput | null = !chosen || !shape ? null : {
     product_id: chosen,
     preset: shape.preset,
@@ -108,7 +118,7 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
     tiers: shape.quantities.map(q => ({
       quantity: q,
       ...(shape!.preset === 'quantity_price' ? { value: sent(totals[q]) } : {}),
-      ...(!sameParcel && sizes[q] ? { parcel_size: sizes[q] } : {}),
+      ...(sameParcel === false && sizes[q] ? { parcel_size: sizes[q] } : {}),
     })),
     starts_at: (dated && startsAt) || null,
     ends_at: (dated && endsAt) || null,
@@ -145,13 +155,19 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
   }
 
   const results = (rows ?? []).filter(r => r.quantity > 1)
-  const canPublish = !!input && !!rows && results.some(r => !r.hidden)
-  const hint = !chosen ? t('pickProduct') : !input ? t('needPrice') : rows && !canPublish ? t('nothingCheaper') : null
+  const unanswered = askParcel && sameParcel === null
+  const canPublish = !!input && !!rows && !unanswered && results.some(r => !r.hidden)
+  const hint = !chosen ? t('pickProduct') : !input ? t('needPrice') : unanswered ? t('answerParcel') : rows && !canPublish ? t('nothingCheaper') : null
   // Errors shown under their own field; the others above the button
-  const placed = ['tiers.2', 'tiers.3', 'tiers.4', 'percent', 'ends_at']
+  const placed = [...QUANTITIES.map(q => `tiers.${q}`), 'percent', 'ends_at']
   const otherError = loadError || Object.entries(errors).find(([k]) => !placed.includes(k))?.[1] || ''
 
-  const priceRows = [2, 3, ...(data?.current[4] ? [4] : [])]
+  const priceRows = [...new Set([2, 3, ...added])].sort((a, b) => a - b)
+  const nextQuantity = QUANTITIES.find(q => !priceRows.includes(q))
+  const removeRow = (q: number) => {
+    setAdded(list => list.filter(x => x !== q))
+    setTotals(v => ({ ...v, [q]: '' }))
+  }
   const listed = products.filter(p => p.name.toLowerCase().includes(search.trim().toLowerCase()))
 
   const choice = (on: boolean): React.CSSProperties => ({
@@ -183,7 +199,7 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
             <span dir="auto" style={{ display: 'block', fontSize: 14.5, fontWeight: 900, color: '#0f172a' }}>{product?.name ?? offer?.product?.name}</span>
             {data && <span style={{ fontSize: 14, fontWeight: 800, color: BRAND }}>{money(data.unit_price)}</span>}
           </span>
-          {!offer && <button type="button" style={link} onClick={() => { setChosen(null); setPercent(''); setSizes({}) }}>{t('change')}</button>}
+          {!offer && <button type="button" style={link} onClick={() => { setChosen(null); setPercent(''); setSizes({}); setAdded([]) }}>{t('change')}</button>}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -219,10 +235,18 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
                   onChange={e => setTotals(v => ({ ...v, [q]: typed(e.target.value) }))}
                   style={{ ...inputStyle(!!errors[`tiers.${q}`]), fontSize: 18, fontWeight: 800, maxWidth: 160, minHeight: 52 }} />
                 <span style={{ fontSize: 14, fontWeight: 800, color: '#64748b' }}>{t('dt')}</span>
+                {q > 3 && (
+                  <button type="button" className="of-pick" onClick={() => removeRow(q)} aria-label={t('removeQuantity', { count: q })} title={t('removeQuantity', { count: q })}
+                    style={{ ...choice(false), marginInlineStart: 'auto', width: 44, minHeight: 44, padding: 0, flexShrink: 0 }}>×</button>
+                )}
               </div>
               {fieldError(`tiers.${q}`)}
             </div>
           ))}
+          {nextQuantity && (
+            <button type="button" className="of-pick" onClick={() => setAdded(list => [...list, nextQuantity])}
+              style={{ ...choice(false), borderStyle: 'dashed', color: BRAND }}>+ {t('addQuantity')}</button>
+          )}
           <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>{t('totalHelp')}</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {([2, 3] as const).map(q => (
@@ -254,10 +278,10 @@ export default function OfferModal({ offer, productId, taken, onClose, onSaved }
           <div style={{ display: 'flex', gap: 8 }}>
             {[true, false].map(yes => (
               <button key={String(yes)} type="button" className="of-pick" aria-pressed={sameParcel === yes} style={choice(sameParcel === yes)}
-                onClick={() => setSameParcel(yes)}>{t(yes ? 'yes' : 'no')}</button>
+                onClick={() => setParcelAnswer(yes)}>{t(yes ? 'yes' : 'no')}</button>
             ))}
           </div>
-          {!sameParcel && (shape?.quantities ?? []).map(q => (
+          {sameParcel === false && (shape?.quantities ?? []).map(q => (
             <div key={q} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span style={label}>{t('pieces', { count: q })}</span>
               {['', ...data.bigger_sizes].map(size => (

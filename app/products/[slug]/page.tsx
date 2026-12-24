@@ -26,7 +26,9 @@ import { MTO_MAX_PER_LINE } from '@/lib/madeToOrder'
 import ProductReviewsSection from '@/app/components/reviews/ProductReviewsSection';
 import { useLocale, useTranslations } from 'next-intl'
 import OfferCards from '@/components/offers/OfferCards'
-import PieceRows from '@/components/offers/PieceRows'
+import PiecePicker, { scrollToPiece, type OpenPiece } from '@/components/offers/PiecePicker'
+import VariantSelector from '@/components/product/VariantSelector'
+import { optionAvailable, selectionOf, settlePieces, singleOptions, variantFor, type ColorOption, type Selection } from '@/lib/variantSelection'
 import PacksOnProduct from '@/components/offers/PacksOnProduct'
 import { fetchOffer, groupUnits, type OfferBlock, type PackOnProduct } from '@/lib/offers'
 import { useFormat } from '@/lib/i18n/useFormat'
@@ -50,16 +52,6 @@ interface ProductImage {
 
 interface AttributeData {
   slug: string; name: string; type: string; value: any; label: string
-}
-
-interface ColorOption {
-  id: number
-  group_key: string
-  ids: number[]
-  value: string
-  color_hex?: string | null
-  primary_image?: string | null
-  swatches?: { id: number; value: string; color_hex?: string | null }[]
 }
 
 interface ActivePromotion {
@@ -160,143 +152,6 @@ function AttributeRow({ attr }: { attr: AttributeData }) {
   )
 }
 
-// ─── VariantSelector ──────────────────────────────────────────────────────────
-
-function VariantSelector({
-  axes, selectedOptions, onSelect, isOptionAvailable, missingAxes, shakeKey, previewColorKey,
-}: {
-  axes: Product['selectable_axes']
-  selectedOptions: Record<string, string>
-  onSelect: (axisSlug: string, value: string) => void
-  isOptionAvailable: (axisSlug: string, value: string) => boolean
-  /** Axes the buyer must still pick (after tapping Buy / Add to cart) */
-  missingAxes: string[]
-  /** Changes on every failed tap so the shake replays */
-  shakeKey: number
-  /** Color of the gallery photo on screen: display only (soft outline + reminder line) */
-  previewColorKey?: string | null
-}) {
-  const t = useTranslations('product')
-  if (axes.length === 0) return null
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginBottom: 20 }}>
-      {axes.map(axis => {
-        const isColor  = axis.type === 'color'
-        const selKey   = selectedOptions[axis.slug]
-        const selName  = selKey === undefined ? null
-          : isColor
-            ? (axis.options as ColorOption[]).find(o => (o.group_key ?? String(o.id)) === selKey)?.value ?? null
-            : axis.options.find(o => String(o.id) === selKey)?.value ?? null
-        const missing  = missingAxes.includes(axis.slug)
-        return (
-          <div
-            key={axis.slug}
-            data-axis={axis.slug}
-            className={missing ? 'pd-axis pd-axis--missing' : 'pd-axis'}
-            // key on the wrapper's animation: a new shakeKey replays the shake
-            style={missing ? { animation: `pdShake${shakeKey % 2} 0.45s ease` } : undefined}
-          >
-            <p style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b', margin: '0 0 10px', display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-              <span>{t('axisLabel', { axis: axis.name })}</span>
-              {selName ? (
-                <span style={{ color: '#0f172a', textTransform: 'none', letterSpacing: 0, fontSize: 14, fontWeight: 800 }}>{selName}</span>
-              ) : (
-                <span style={{ color: missing ? '#db142e' : '#94a3b8', textTransform: 'none', letterSpacing: 0, fontSize: 13, fontWeight: 600 }}>
-                  {isColor ? t('colorHint') : t('optionHint')}
-                </span>
-              )}
-            </p>
-
-            {isColor ? (
-              <div role="radiogroup" aria-label={axis.name} style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                {(axis.options as ColorOption[]).map(opt => {
-                  const selectionKey = opt.group_key ?? String(opt.id)
-                  const chosen       = selKey === selectionKey
-                  const available    = isOptionAvailable(axis.slug, selectionKey)
-                  const swatches     = opt.swatches ?? [{ id: opt.id, value: opt.value, color_hex: opt.color_hex }]
-                  // Shown in the gallery but not chosen: soft dashed outline, no check, not red
-                  const previewed    = !chosen && previewColorKey === selectionKey
-                  return (
-                    <button
-                      key={`${axis.slug}-${selectionKey}`}
-                      type="button"
-                      role="radio"
-                      aria-checked={chosen}
-                      aria-label={available ? opt.value : `${opt.value} — ${t('unavailable')}`}
-                      title={opt.value}
-                      disabled={!available}
-                      onClick={() => onSelect(axis.slug, selectionKey)}
-                      className={`pd-swatch${chosen ? ' is-on' : ''}${previewed ? ' is-preview' : ''}`}
-                    >
-                      <span className="pd-swatch__fill">
-                        {opt.primary_image ? (
-                          <img src={opt.primary_image} alt="" />
-                        ) : swatches.length > 1 ? (
-                          swatches.slice(0, 2).map(s => <span key={s.id} style={{ flex: 1, background: s.color_hex ?? '#e5e7eb' }} />)
-                        ) : (
-                          <span style={{ flex: 1, background: opt.color_hex ?? '#e5e7eb' }} />
-                        )}
-                      </span>
-                      {!available && (
-                        <svg viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-                          <line x1="6" y1="54" x2="54" y2="6" stroke="#94a3b8" strokeWidth="2" />
-                        </svg>
-                      )}
-                      {chosen && (
-                        <span className="pd-swatch__check" aria-hidden="true">
-                          <Check size={12} strokeWidth={3.5} />
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            ) : (
-              <div role="radiogroup" aria-label={axis.name} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {sortSizeOptions(axis, axis.options).map(opt => {
-                  const selectionKey = String(opt.id)
-                  const chosen       = selKey === selectionKey
-                  const available    = isOptionAvailable(axis.slug, selectionKey)
-                  return (
-                    <button
-                      key={`${axis.slug}-${opt.id}`}
-                      type="button"
-                      role="radio"
-                      aria-checked={chosen}
-                      aria-label={available ? opt.value : `${opt.value} — ${t('unavailable')}`}
-                      disabled={!available}
-                      onClick={() => onSelect(axis.slug, selectionKey)}
-                      className={`pd-size${chosen ? ' is-on' : ''}`}
-                    >
-                      {opt.value}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* The gallery shows another color than the one chosen: say what is being bought.
-                (Nothing chosen yet: the "Choose a color" hint above already says it.) */}
-            {isColor && selName && previewColorKey && previewColorKey !== selKey
-              && (axis.options as ColorOption[]).some(o => (o.group_key ?? String(o.id)) === previewColorKey) && (
-              <p className="pd-preview-note" data-testid="preview-note">
-                {t('galleryChosenColor', { color: selName })}
-              </p>
-            )}
-
-            {missing && (
-              <p role="alert" style={{ fontSize: 12.5, color: '#db142e', fontWeight: 700, margin: '8px 0 0' }}>
-                {t('selectOptions', { options: axis.name })}
-              </p>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ProductDetailPage() {
@@ -323,7 +178,10 @@ export default function ProductDetailPage() {
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({})
   // Quantity offer (cards, per-piece colors / sizes)
   const [offer, setOffer] = useState<OfferBlock | null>(null)
-  const [extraPieces, setExtraPieces] = useState<number[]>([])
+  // Pieces 2, 3… of the offer (piece 1 is selectedOptions); kept when the quantity changes
+  const [extraPieces, setExtraPieces] = useState<Selection[]>([])
+  const [openPiece, setOpenPiece] = useState<OpenPiece>('auto')
+  const [flaggedPiece, setFlaggedPiece] = useState<number | null>(null)
   const [otherQuantity, setOtherQuantity] = useState(false)
   // The API said this product has nothing to offer right now (flash sale, better promotion)
   const [offerEmpty, setOfferEmpty] = useState(false)
@@ -350,7 +208,10 @@ export default function ProductDetailPage() {
     if (!slug) return
     setLoading(true)
     setSelectedOptions({})
-    setQuantity(1); setOffer(null); setOfferEmpty(false); setExtraPieces([]); setOtherQuantity(false)
+    // ?qty=3: the quantity tapped in the product popup
+    const wantedQuantity = Number(new URLSearchParams(window.location.search).get('qty'))
+    setQuantity(wantedQuantity >= 1 && wantedQuantity <= 100 ? Math.floor(wantedQuantity) : 1)
+    setOffer(null); setOfferEmpty(false); setExtraPieces([]); setOtherQuantity(false); setOpenPiece('auto'); setFlaggedPiece(null)
     setGalleryLeadColor(undefined)
     setGalleryFocus(null)
     setPreviewColorKey(null)
@@ -399,39 +260,12 @@ export default function ProductDetailPage() {
 
   const selectedColorKey = colorAxis ? selectedOptions[colorAxis.slug] : undefined
 
-  const selectedVariant = (() => {
-    if (!hasVariants || axes.length === 0) return undefined
-    if (Object.keys(selectedOptions).length < axes.length) return undefined
-    return variants.find(v =>
-      axes.every(axis => {
-        const selVal = selectedOptions[axis.slug]
-        if (selVal === undefined) return false
-        if (axis.type === 'color') return v.color_group_key === selVal
-        const mapEntry = v.option_map[axis.slug]
-        return mapEntry && String(mapEntry.id) === selVal
-      })
-    )
-  })()
+  const selectedVariant = hasVariants ? variantFor(axes, variants, selectedOptions) : undefined
 
-  const isOptionAvailable = useCallback((axisSlug: string, selectionValue: string): boolean => {
-    const axis = axes.find(a => a.slug === axisSlug)
-    return variants.some(v => {
-      if (!product?.is_made_to_order && v.stock <= 0) return false   // out of stock: greyed, not clickable
-      if (axis?.type === 'color') {
-        if (v.color_group_key !== selectionValue) return false
-      } else {
-        const entry = v.option_map[axisSlug]
-        if (!entry || String(entry.id) !== selectionValue) return false
-      }
-      return Object.entries(selectedOptions).every(([slug, selVal]) => {
-        if (slug === axisSlug) return true
-        const otherAxis = axes.find(a => a.slug === slug)
-        if (otherAxis?.type === 'color') return v.color_group_key === selVal
-        const otherEntry = v.option_map[slug]
-        return otherEntry && String(otherEntry.id) === selVal
-      })
-    })
-  }, [variants, selectedOptions, axes, product?.is_made_to_order])
+  const isOptionAvailable = useCallback((axisSlug: string, selectionValue: string): boolean =>
+    // out of stock: greyed, not clickable
+    optionAvailable(axes, variants, selectedOptions, !!product?.is_made_to_order, axisSlug, selectionValue),
+  [variants, selectedOptions, axes, product?.is_made_to_order])
 
   // One gallery with every photo: each color's set (swatch order, sizes share a color's
   // photos) + the general photos. Built once per product, so tapping a swatch scrolls to
@@ -458,11 +292,26 @@ export default function ProductDetailPage() {
   const currentUser    = getUser()
   const isOwnProduct   = !!(currentUser && product && currentUser.id === product.seller?.id)
   const madeToOrder    = !!product?.is_made_to_order
-  const effectiveStock = madeToOrder ? MTO_MAX_PER_LINE : selectedVariant
-    ? selectedVariant.stock
-    : hasVariants
-      ? variants.reduce((s, v) => s + v.stock, 0)
-      : (product?.stock ?? 0)
+
+  // ── Pieces of a quantity offer ─────────────────────────────────────────────
+  // From 2 pieces, one block per piece replaces the normal selectors
+  const pieceMode = !!offer && hasVariants && variants.length > 1 && quantity >= 2
+  const pieces = pieceMode
+    ? settlePieces(axes, variants, [selectedOptions, ...Array.from({ length: quantity - 1 }, (_, i) => extraPieces[i] ?? singleOptions(axes))], madeToOrder)
+    : []
+  const setPieces = (next: Selection[]) => {
+    setSelectedOptions(next[0])
+    setExtraPieces(prev => [...next.slice(1), ...prev.slice(next.length - 1)])
+  }
+  const totalStock = variants.reduce((s, v) => s + v.stock, 0)
+
+  const effectiveStock = madeToOrder ? MTO_MAX_PER_LINE : pieceMode
+    ? totalStock
+    : selectedVariant
+      ? selectedVariant.stock
+      : hasVariants
+        ? totalStock
+        : (product?.stock ?? 0)
 
   // Same prices as cart/checkout: the promotion applies to the selected variant too,
   // and the crossed-out price is the current price (product or variant).
@@ -491,26 +340,21 @@ export default function ProductDetailPage() {
     pack_quantity:  product?.pack_quantity ?? null,
   }
 
+  const variantPrices = variants.map(v => Number(activePromotion && v.effective_price != null ? v.effective_price : v.price))
+  const fromPrice = !!product?.offer_badge && !selectedVariant && new Set(variantPrices).size > 1 ? Math.min(...variantPrices) : null
+
   const outOfStock = effectiveStock <= 0
   const lowStock   = effectiveStock > 0 && effectiveStock <= 10
   const favorited  = product ? isFavorited(product.id, selectedVariant?.id ?? null) : false
 
   /** A required option is missing: scroll to the first one and shake it. Returns true when blocked. */
-  /** Point the swatches / sizes at this variant (piece 1 chosen from the offer lines). */
-  const selectVariant = (id: number) => {
-    const v = variants.find(x => x.id === id)
-    if (!v) return
-    const next: Record<string, string> = {}
-    for (const axis of axes) {
-      const entry = v.option_map[axis.slug]
-      if (!entry) continue
-      const color = axis.type === 'color' ? (axis.options as ColorOption[]).find(o => o.id === entry.id || o.ids?.includes(entry.id)) : undefined
-      next[axis.slug] = color?.group_key ?? String(color?.id ?? entry.id)
-    }
-    setSelectedOptions(next)
-  }
-
   const flagMissingOptions = (): boolean => {
+    if (pieceMode) {
+      const i = pieces.findIndex(p => !variantFor(axes, variants, p))
+      if (i < 0) return false
+      setOpenPiece(i); setFlaggedPiece(i); scrollToPiece(i)
+      return true
+    }
     if (!hasVariants || selectedVariant) return false
     const missing = axes.filter(a => selectedOptions[a.slug] === undefined).map(a => a.slug)
     // Every axis picked but no variant matches: flag them all
@@ -538,11 +382,11 @@ export default function ProductDetailPage() {
     if (!product || outOfStock || buyNowLoading || buyNowRef.current) return
     if (mustLogIn()) { router.push('/auth/login?redirect=' + window.location.pathname); return }
     if (flagMissingOptions()) return
-    if (!madeToOrder && selectedVariant && selectedVariant.stock <= 0) return
+    if (!madeToOrder && !pieceMode && selectedVariant && selectedVariant.stock <= 0) return
     buyNowRef.current = true; setBuyNowLoading(true); setMissingAxes([])
     try {
       const qp = new URLSearchParams({ buy_now: '1', product_slug: product.slug, quantity: String(quantity) })
-      if (selectedVariant?.id) qp.set('variant_id', String(selectedVariant.id))
+      if (units[0]) qp.set('variant_id', String(units[0]))
       if (new Set(units).size > 1) qp.set('pieces', units.join(','))
       await new Promise(r => setTimeout(r, 180))
       router.push(`/checkout?${qp.toString()}`)
@@ -550,8 +394,10 @@ export default function ProductDetailPage() {
   }
 
   // ── Quantity offer: cards and amounts come from the API for the chosen pieces ──
-  const firstPiece = selectedVariant?.id ?? 0
-  const units = Array.from({ length: quantity }, (_, i) => (i === 0 || !offer ? firstPiece : extraPieces[i] ?? firstPiece))
+  // Variant id of each piece; 0 = not chosen yet (the API prices it as "from")
+  const units = pieceMode
+    ? pieces.map(p => variantFor(axes, variants, p)?.id ?? 0)
+    : Array<number>(quantity).fill(selectedVariant?.id ?? 0)
   const unitsKey = units.join(',')
   const offerProductId = product && !isOwnProduct && product.offer_badge ? product.id : null
   useEffect(() => {
@@ -601,6 +447,27 @@ export default function ProductDetailPage() {
     </p>
   ) : null
 
+  // The color / size selectors: before the quantity on an ordinary product, after the offer cards otherwise
+  const selectorBlock = hasVariants && !pieceMode ? (
+    <VariantSelector
+      axes={axes}
+      selectedOptions={selectedOptions}
+      // The ONLY place the selection changes: an explicit tap on a swatch / size
+      onSelect={(axisSlug, value) => {
+        setMissingAxes(m => m.filter(s => s !== axisSlug))
+        setSelectedOptions(prev => ({ ...prev, [axisSlug]: value }))
+        // variant → gallery: show the tapped color's first photo
+        if (axisSlug === colorAxis?.slug) {
+          setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))
+        }
+      }}
+      isOptionAvailable={isOptionAvailable}
+      missingAxes={missingAxes}
+      shakeKey={shakeKey}
+      previewColorKey={previewColorKey}
+    />
+  ) : null
+
   return (
     <>
       <style>{`
@@ -614,27 +481,6 @@ export default function ProductDetailPage() {
         .buy-now-btn:hover:not(:disabled){filter:brightness(0.94)}
         .add-cart-btn:hover:not(:disabled){background:rgba(219,20,46,0.05)!important}
         @media(max-width:900px){.pd-grid{grid-template-columns:1fr!important}}
-        /* Color swatches: big tiles, the variant photo fills them */
-        .pd-swatch{position:relative;width:60px;height:60px;padding:0;border-radius:14px;border:1.5px solid #e5e7eb;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s;flex-shrink:0}
-        .pd-swatch__fill{position:absolute;inset:4px;border-radius:10px;overflow:hidden;display:flex;background:#f5f5f5;pointer-events:none}
-        .pd-swatch__fill img{width:100%;height:100%;object-fit:contain}
-        .pd-swatch:hover:not(:disabled){border-color:#94a3b8}
-        .pd-swatch.is-on{border-color:#db142e;box-shadow:0 0 0 1.5px #db142e}
-        .pd-swatch:disabled{cursor:not-allowed;opacity:.4}
-        /* On screen in the gallery but NOT chosen: grey dashed outline (chosen = red + check) */
-        .pd-swatch.is-preview{border-color:#64748b;border-style:dashed}
-        .pd-preview-note{font-size:12.5px;color:#64748b;font-weight:600;margin:8px 0 0;line-height:1.45}
-        .pd-swatch__check{position:absolute;top:-7px;inset-inline-end:-7px;width:20px;height:20px;border-radius:50%;background:#db142e;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-        .pd-size{min-height:44px;min-width:52px;padding:0 16px;border-radius:10px;border:1.5px solid #e5e7eb;background:#fff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:border-color .15s,box-shadow .15s}
-        .pd-size:hover:not(:disabled){border-color:#94a3b8}
-        .pd-size.is-on{border-color:#db142e;box-shadow:0 0 0 1.5px #db142e;background:rgba(219,20,46,.06);color:#db142e;font-weight:800}
-        .pd-size:disabled{background:#f1f5f9;color:#b6bfcc;border-color:#f1f5f9;text-decoration:line-through;cursor:not-allowed}
-        .pd-swatch:focus-visible,.pd-size:focus-visible{outline:2px solid #0f172a;outline-offset:3px}
-        .pd-axis{scroll-margin:120px}
-        .pd-axis--missing{outline:2px solid #db142e;outline-offset:6px;border-radius:12px}
-        @keyframes pdShake0{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-        @keyframes pdShake1{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-        @media(prefers-reduced-motion:reduce){.pd-axis--missing{animation:none!important}}
         /* Phones: price + Buy now + cart in a bar stuck to the bottom */
         .pd-sticky{display:none}
         @media(max-width:768px){
@@ -766,7 +612,9 @@ export default function ProductDetailPage() {
             {/* Price block */}
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <ProductPrice product={linePrice} size="xl" pack style={{ gap: 10 }} />
+                {fromPrice !== null
+                  ? <span style={{ fontSize: 28, fontWeight: 900, color: '#0f172a' }}>{to('from', { price: format.price(fromPrice) })}</span>
+                  : <ProductPrice product={linePrice} size="xl" pack style={{ gap: 10 }} />}
                 {selectedVariant?.price_override && !activePromotion && (
                   <span style={{ fontSize: 12, color: '#94a3b8' }}>{t('variantPrice')}</span>
                 )}
@@ -790,47 +638,20 @@ export default function ProductDetailPage() {
 
             {!offerLayout && shortDescription}
 
-            {hasVariants && (
-              <VariantSelector
-                axes={axes}
-                selectedOptions={selectedOptions}
-                // The ONLY place the selection changes: an explicit tap on a swatch / size
-                onSelect={(axisSlug, value) => {
-                  setMissingAxes(m => m.filter(s => s !== axisSlug))
-                  setSelectedOptions(prev => ({ ...prev, [axisSlug]: value }))
-                  // variant → gallery: show the tapped color's first photo
-                  if (axisSlug === colorAxis?.slug) {
-                    setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))
-                  }
-                }}
-                isOptionAvailable={isOptionAvailable}
-                missingAxes={missingAxes}
-                shakeKey={shakeKey}
-                previewColorKey={previewColorKey}
-              />
-            )}
+            {!offerLayout && selectorBlock}
 
             {/* Quantity offer: one card per quantity replaces the stepper (4+ under "other quantity") */}
             {offer && (
               <div style={{ marginBottom: 16 }}>
                 <p style={{ fontSize: 15, fontWeight: 900, color: '#0f172a', margin: '0 0 14px' }}>{to('title')}</p>
-                <OfferCards cards={offer.cards} selected={quantity} onSelect={n => { setOtherQuantity(false); setQuantity(n) }} />
-                {quantity >= 2 && offer.variants.length > 0 && (
-                  <div style={{ marginTop: 12 }}>
-                    <PieceRows units={units} variants={offer.variants} onChange={(i, id) => {
-                      // Piece 1 is the selection above
-                      if (i === 0) selectVariant(id)
-                      else setExtraPieces(prev => { const next = units.slice(); next[i] = id; return next })
-                    }} />
-                  </div>
-                )}
-                {quantity > maxCard && offer.selection && offer.quantity === quantity && (
+                <OfferCards cards={offer.cards} selected={quantity} onSelect={n => { setOtherQuantity(false); setQuantity(n); setOpenPiece('auto'); setFlaggedPiece(null) }} />
+                {!offer.cards.some(c => c.quantity === quantity) && offer.selection && offer.quantity === quantity && (
                   <p style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
-                    {to('pieces', { count: quantity })} : {format.price(offer.selection.total)}
-                    {offer.selection.savings > 0 && <span style={{ color: '#198f41', marginInlineStart: 8 }}>{to('save', { amount: format.price(offer.selection.savings) })}</span>}
+                    {to('pieces', { count: quantity })} : {offer.selection.from ? to('from', { price: format.price(offer.selection.total) }) : format.price(offer.selection.total)}
+                    {!offer.selection.from && offer.selection.savings > 0 && <span style={{ color: '#198f41', marginInlineStart: 8 }}>{to('save', { amount: format.price(offer.selection.savings) })}</span>}
                   </p>
                 )}
-                {!otherQuantity && quantity <= maxCard && (
+                {!otherQuantity && offer.cards.some(c => c.quantity === quantity) && (
                   <button type="button" onClick={() => { setOtherQuantity(true); setQuantity(Math.min(effectiveStock, maxCard + 1)) }}
                     style={{ marginTop: 10, background: 'none', border: 'none', padding: '6px 0', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#db142e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                     {to('otherQuantity')}
@@ -839,7 +660,7 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {(!offer || otherQuantity || quantity > maxCard) && (
+            {(!offer || otherQuantity || !offer.cards.some(c => c.quantity === quantity)) && (
             <div style={{ marginBottom: 20 }}>
               <p style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#94a3b8', marginBottom: 10 }}>{tc('quantity')}</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: 'fit-content', border: '1.5px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
@@ -859,6 +680,16 @@ export default function ProductDetailPage() {
                 </p>
               )}
             </div>
+            )}
+
+            {offerLayout && selectorBlock}
+
+            {pieceMode && (
+              <div style={{ marginBottom: 20 }}>
+                <PiecePicker axes={axes} variants={variants} colorImages={product.color_images} fallbackImage={resolveImg(product.primary_image_url)}
+                  madeToOrder={madeToOrder} pieces={pieces} onChange={setPieces} open={openPiece} onOpen={setOpenPiece} flagged={flaggedPiece}
+                  onColorPick={value => setGalleryFocus(f => ({ colorKey: value, nonce: (f?.nonce ?? 0) + 1 }))} />
+              </div>
             )}
 
             <div className="pd-actions" style={{ display: 'flex', gap: 10, marginBottom: 24, alignItems: 'center' }}>
@@ -967,10 +798,12 @@ export default function ProductDetailPage() {
       {!isOwnProduct && (
         <div className="pd-sticky">
           <div style={{ minWidth: 0, flexShrink: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-            {originalPrice > Number(effectivePrice) && (
+            {fromPrice === null && originalPrice > Number(effectivePrice) && (
               <span style={{ fontSize: 11, color: '#94a3b8', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>{format.price(originalPrice)}</span>
             )}
-            <span style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap' }}>{format.price(offer?.selection && quantity > 1 && offer.quantity === quantity ? offer.selection.total : Number(effectivePrice))}</span>
+            <span style={{ fontSize: 17, fontWeight: 900, color: '#0f172a', whiteSpace: 'nowrap' }}>{offer?.selection && quantity > 1 && offer.quantity === quantity
+              ? (offer.selection.from ? to('from', { price: format.price(offer.selection.total) }) : format.price(offer.selection.total))
+              : fromPrice !== null ? to('from', { price: format.price(fromPrice) }) : format.price(Number(effectivePrice))}</span>
           </div>
           <button type="button" onClick={handleAddToCart} disabled={outOfStock || cartLoading}
             aria-label={addedToCart ? tc('added') : tc('addToCart')} title={tc('addToCart')}

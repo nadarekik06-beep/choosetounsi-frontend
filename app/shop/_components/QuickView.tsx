@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Heart, ShoppingBag, X, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useFormat } from '@/lib/i18n/useFormat'
+import OfferCards from '@/components/offers/OfferCards'
+import { fetchOffer, type OfferBlock } from '@/lib/offers'
 import { useCart } from '@/context/CartContext'
 import { API_BASE } from '@/lib/constants'
 import { currentLocale } from '@/lib/i18n/clientLocale'
@@ -27,7 +30,10 @@ interface QuickProduct extends PricedProduct {
   category?: { name: string } | null
   seller?: { id: number; business_name?: string | null; name?: string } | null
   has_variants?: boolean
-  variants?: { id: number; stock: number }[]
+  variants?: { id: number; stock: number; price?: number; effective_price?: number }[]
+  /** Set when the product has a live quantity offer */
+  offer_badge?: string | null
+  promo_type?: 'flash_sale' | 'promotion' | null
   /** "Sur commande": business days to make it (null for regular products) */
   is_made_to_order?: boolean
   preparation_days?: number | null
@@ -71,6 +77,8 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   const t  = useTranslations('shopPage.quickView')
   const tc = useTranslations('shopPage.card')
   const tp = useTranslations('productCard')
+  const to = useTranslations('offers')
+  const { price } = useFormat()
   const router = useRouter()
   const { addToCart, isFavorited, toggleFavorite, mustLogIn } = useCart()
   const [product, setProduct] = useState<QuickProduct | null>(null)
@@ -78,6 +86,9 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   const [active, setActive] = useState(0)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
+  // Quantity offer: visible without choosing anything, "1 piece" selected
+  const [offer, setOffer] = useState<OfferBlock | null>(null)
+  const [quantity, setQuantity] = useState(1)
   const dialog = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -91,6 +102,16 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
       .catch(e => { if (e?.name !== 'AbortError') setFailed(true) })
     return () => ctrl.abort()
   }, [seed.slug])
+
+  const offerId = product?.offer_badge && !product.promo_type ? product.id : null
+  const onlyVariant = product?.variants?.length === 1 ? product.variants[0].id : 0
+  useEffect(() => {
+    if (!offerId) return
+    const ctrl = new AbortController()
+    fetchOffer(offerId, Array<number>(quantity).fill(onlyVariant), currentLocale(), ctrl.signal)
+      .then(setOffer).catch(() => {})
+    return () => ctrl.abort()
+  }, [offerId, onlyVariant, quantity])
 
   // Escape closes, Tab stays inside, body doesn't scroll behind
   useEffect(() => {
@@ -121,6 +142,8 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
   })()
   const variants = product?.variants ?? []
   const needsOptions = variants.length > 1
+  const variantPrices = variants.map(v => Number(v.effective_price ?? v.price))
+  const fromPrice = offer && new Set(variantPrices).size > 1 ? Math.min(...variantPrices) : null
   const soldOut = product ? isSoldOut(product) : false
   const fav = product ? isFavorited(product.id) : false
   const tier = asTier(seed.plan)
@@ -128,11 +151,12 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
 
   const add = async () => {
     if (!product || adding || soldOut) return
-    if (needsOptions) { router.push(`/products/${product.slug}`); return }
+    // Colors / sizes are chosen on the product page, with the quantity kept
+    if (needsOptions) { router.push(`/products/${product.slug}${quantity > 1 ? `?qty=${quantity}` : ''}`); return }
     if (mustLogIn()) { router.push(`/auth/login?redirect=${encodeURIComponent('/shop')}`); return }
     setAdding(true)
     try {
-      if (await addToCart(product.id, 1, variants.length === 1 ? variants[0].id : null)) {
+      if (await addToCart(product.id, quantity, onlyVariant || null)) {
         setAdded(true)
         setTimeout(onClose, 700)
       }
@@ -188,12 +212,14 @@ function QuickViewModal({ seed, onClose }: { seed: QuickSeed; onClose: () => voi
 
           {product && (
             <>
-              <ProductPrice product={product} size="lg" pack />
-              {/* Quantity offer: the badge leads to the product page, where the choice is */}
-              {(product as { offer_badge?: string | null }).offer_badge && !(product as { promo_type?: string | null }).promo_type && (
-                <Link href={`/products/${product.slug}`} style={{ display: 'inline-block', marginTop: 8, padding: '6px 12px', borderRadius: 20, background: '#198f41', color: '#fff', fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>
-                  <span dir="auto">{(product as { offer_badge?: string }).offer_badge}</span> →
-                </Link>
+              {fromPrice !== null
+                ? <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: '#0f172a' }}>{to('from', { price: price(fromPrice) })}</p>
+                : <ProductPrice product={product} size="lg" pack />}
+              {offer && (
+                <div style={{ marginTop: 12 }}>
+                  <p style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', margin: '0 0 6px' }}>{to('title')}</p>
+                  <OfferCards cards={offer.cards} selected={quantity} onSelect={setQuantity} />
+                </div>
               )}
               {!madeToOrder && <p className={`sp-qv__stock${soldOut ? ' is-out' : ''}`}>{soldOut ? tp('soldOut') : t('inStock')}</p>}
               {(product.short_description || product.description) && (

@@ -8,6 +8,8 @@ export interface OfferCard {
   savings: number
   per_piece: number
   available: boolean
+  /** Pieces still to choose have different prices: the total is a "from" price */
+  from?: boolean
   best?: boolean
 }
 
@@ -16,6 +18,7 @@ export interface OfferVariant { id: number; label: string; stock: number }
 export interface OfferBlock {
   product_id: number
   product_name: string
+  product_slug: string
   offer_id: number
   preset: string
   label: string
@@ -50,7 +53,7 @@ export async function fetchOffer(productId: number, units: number[], locale: str
   const res = await fetch(`${API_BASE}/products/${productId}/offer`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': locale },
-    body: JSON.stringify(units[0] ? { variant_id: units[0], pieces: groupUnits(units) } : { pieces: groupUnits(units) }),
+    body: JSON.stringify({ pieces: groupUnits(units) }),
     signal,
   })
   if (!res.ok) return null
